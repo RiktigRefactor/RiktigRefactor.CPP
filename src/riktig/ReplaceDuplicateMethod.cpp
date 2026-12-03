@@ -192,7 +192,8 @@ SourceLocation nameLocationOf(const Expr *expression) {
 }
 
 bool isInsideFunction(const Reference &reference, const FunctionDecl *function) {
-    return reference.enclosingFunction && reference.enclosingFunction->getCanonicalDecl() == function->getCanonicalDecl();
+    return reference.enclosingFunction &&
+           reference.enclosingFunction->getCanonicalDecl() == function->getCanonicalDecl();
 }
 
 struct Hazards : RecursiveASTVisitor<Hazards> {
