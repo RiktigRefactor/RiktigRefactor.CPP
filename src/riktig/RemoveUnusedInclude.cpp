@@ -36,9 +36,10 @@ struct Problem {
 // initialized at startup, and nothing here can read what a header outside the workspace does.
 const std::set<std::string> &standardHeadersWithoutSideEffects() {
     static const std::set<std::string> headers = {
-        "cstddef", "cstdint", "climits", "cfloat",   "limits",  "type_traits", "utility",    "tuple",   "array",
-        "vector",  "string",  "string_view", "map", "set",     "unordered_map", "optional", "variant", "initializer_list",
-        "stddef.h", "stdint.h", "limits.h", "float.h"};
+        "cstddef",  "cstdint",  "climits",       "cfloat",   "limits",  "type_traits",
+        "utility",  "tuple",    "array",         "vector",   "string",  "string_view",
+        "map",      "set",      "unordered_map", "optional", "variant", "initializer_list",
+        "stddef.h", "stdint.h", "limits.h",      "float.h"};
     return headers;
 }
 
@@ -118,7 +119,8 @@ std::vector<DirectiveLine> directiveLinesOf(const std::vector<std::string> &line
         auto text = trimmed(line);
         if (!inBlockComment && text.starts_with("#")) {
             auto afterHash = text.drop_front(1).ltrim(" \t");
-            auto word = afterHash.take_while([](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
+            auto word =
+                afterHash.take_while([](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
             directives.push_back({index, word.str(), trimmed(afterHash.drop_front(word.size())).str()});
         }
         auto open = line.rfind("/*");
@@ -222,8 +224,8 @@ std::vector<Inclusion> inclusionsOf(ASTUnit &unit) {
             continue;
         }
         std::string included = directive->getFile() ? absolutePathOf(sourceManager, *directive->getFile()) : "";
-        result.push_back({*at, included, directive->getFileName().str(), directive->getKind(),
-                          directive->importedModule()});
+        result.push_back(
+            {*at, included, directive->getFileName().str(), directive->getKind(), directive->importedModule()});
     }
     return result;
 }
@@ -295,7 +297,8 @@ std::optional<Problem> problemWithHeadersOutsideWorkspace(const Workspace &works
     for (const auto &inclusion : reach.inclusions) {
         if (reach.filesIncluded.count(inclusion.directive.file) && workspace.contains(inclusion.directive.file)) {
             if (inclusion.kind != InclusionDirective::Include) {
-                return Problem{codes::IncludeHasSideEffects, "A header reached through the include uses #import or #include_next."};
+                return Problem{codes::IncludeHasSideEffects,
+                               "A header reached through the include uses #import or #include_next."};
             }
             if (auto problem = check(inclusion)) {
                 return problem;
@@ -331,12 +334,14 @@ std::optional<std::string> sideEffectOf(const NamedDecl *declaration) {
     };
     if (const auto *specialization = dyn_cast<ClassTemplateSpecializationDecl>(declaration)) {
         if (isSpecializationOrExplicitInstantiation(specialization->getSpecializationKind())) {
-            return "is an explicit specialization or instantiation, which changes how templates are instantiated elsewhere";
+            return "is an explicit specialization or instantiation, which changes how templates are instantiated "
+                   "elsewhere";
         }
     }
     if (const auto *function = dyn_cast<FunctionDecl>(declaration)) {
         if (isSpecializationOrExplicitInstantiation(function->getTemplateSpecializationKind())) {
-            return "is an explicit specialization or instantiation, which changes how templates are instantiated elsewhere";
+            return "is an explicit specialization or instantiation, which changes how templates are instantiated "
+                   "elsewhere";
         }
         if (function->getTemplateSpecializationKind() == TSK_ImplicitInstantiation || function->isTemplated()) {
             return std::nullopt;
@@ -362,18 +367,19 @@ std::optional<std::string> sideEffectOf(const NamedDecl *declaration) {
         }
         auto kind = variable->getTemplateSpecializationKind();
         if (isSpecializationOrExplicitInstantiation(kind)) {
-            return "is an explicit specialization or instantiation, which changes how templates are instantiated elsewhere";
+            return "is an explicit specialization or instantiation, which changes how templates are instantiated "
+                   "elsewhere";
         }
-        if (kind == TSK_ImplicitInstantiation ||
-            variable->isThisDeclarationADefinition() != VarDecl::Definition || variable->isConstexpr()) {
+        if (kind == TSK_ImplicitInstantiation || variable->isThisDeclarationADefinition() != VarDecl::Definition ||
+            variable->isConstexpr()) {
             return std::nullopt;
         }
         if (variable->isExternallyVisible() && !variable->isInline()) {
             return "is a variable definition with external linkage that other translation units may rely on";
         }
         bool hasDynamicInitialization =
-            variable->hasInit() && !variable->getInit()->isConstantInitializer(
-                                       variable->getASTContext(), variable->getType()->isReferenceType());
+            variable->hasInit() && !variable->getInit()->isConstantInitializer(variable->getASTContext(),
+                                                                               variable->getType()->isReferenceType());
         if (hasDynamicInitialization || variable->getType().isDestructedType()) {
             return "is an object that runs code when the program starts or ends";
         }
@@ -401,8 +407,7 @@ std::optional<std::string> directiveWithGlobalEffect(const std::string &text) {
     return std::nullopt;
 }
 
-std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &workspace,
-                                                              const LoadedWorkspace &loaded,
+std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &workspace, const LoadedWorkspace &loaded,
                                                               const std::set<std::string> &files) {
     for (const auto &file : files) {
         if (!workspace.contains(file)) {
@@ -419,15 +424,16 @@ std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &w
     }
     for (const auto &unit : loaded.units) {
         for (const auto *declaration : unit.declarations) {
-            auto written = fileOffsetOf(declaration->getASTContext().getSourceManager(),
-                                        declaration->getASTContext().getSourceManager().getFileLoc(declaration->getLocation()));
+            auto written =
+                fileOffsetOf(declaration->getASTContext().getSourceManager(),
+                             declaration->getASTContext().getSourceManager().getFileLoc(declaration->getLocation()));
             if (!written || !files.count(written->file) || !workspace.contains(written->file)) {
                 continue;
             }
             const auto &file = written->file;
             if (auto effect = sideEffectOf(declaration)) {
                 return Problem{codes::IncludeHasSideEffects, "'" + declaration->getNameAsString() + "' in " +
-                                                                workspace.displayPath(file) + " " + *effect + "."};
+                                                                 workspace.displayPath(file) + " " + *effect + "."};
             }
         }
     }
@@ -588,11 +594,11 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
             }
             for (const auto &identity : identities) {
                 if (filesIncluded.count(identity.location.file) && !enteredInUnit.count(identity.location.file)) {
-                    return refuse(makeRefusal(
-                        codes::NameIsUsed,
-                        "'" + nameBoundAt(unit, key, identity) + "' declared in " +
-                            workspace.displayPath(identity.location.file) + " is used here, and nothing else provides it.",
-                        rangeOf(workspace, key.location)));
+                    return refuse(makeRefusal(codes::NameIsUsed,
+                                              "'" + nameBoundAt(unit, key, identity) + "' declared in " +
+                                                  workspace.displayPath(identity.location.file) +
+                                                  " is used here, and nothing else provides it.",
+                                              rangeOf(workspace, key.location)));
                 }
             }
         }
@@ -619,8 +625,8 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
             continue;
         }
         for (auto member : {&TranslationUnitBindings::macroExpansionRanges, &TranslationUnitBindings::skippedRanges}) {
-            if (auto changedFile = fileWithDifferentRanges(before.*member, counterpart->second->*member, edits,
-                                                           droppedFiles)) {
+            if (auto changedFile =
+                    fileWithDifferentRanges(before.*member, counterpart->second->*member, edits, droppedFiles)) {
                 return refuseWith({codes::IncludeHasSideEffects,
                                    "Without it, a macro expands differently or a conditional branch is compiled "
                                    "differently in " +
@@ -630,9 +636,10 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     }
 
     if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
-        std::string firstError = parsedAfter.errors.empty() ? "a translation unit could not be parsed" : parsedAfter.errors[0];
-        return refuseWith({codes::WouldIntroduceErrors,
-                           "Without the include, the code would not compile: " + firstError + "."});
+        std::string firstError =
+            parsedAfter.errors.empty() ? "a translation unit could not be parsed" : parsedAfter.errors[0];
+        return refuseWith(
+            {codes::WouldIntroduceErrors, "Without the include, the code would not compile: " + firstError + "."});
     }
 
     BindingExpectations expectations;
@@ -640,9 +647,10 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
         return droppedFiles.count(key.location.file) != 0;
     };
     if (auto difference = compareBindings(loaded.units, after, edits, expectations)) {
-        return refuse(makeRefusal(codes::BindingWouldChange,
-                                  "Without the include, a name would bind differently: " + difference->description + ".",
-                                  rangeOf(workspace, edits.unmap(difference->location))));
+        return refuse(
+            makeRefusal(codes::BindingWouldChange,
+                        "Without the include, a name would bind differently: " + difference->description + ".",
+                        rangeOf(workspace, edits.unmap(difference->location))));
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
 }

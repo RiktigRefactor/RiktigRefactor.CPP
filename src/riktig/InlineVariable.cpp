@@ -182,9 +182,10 @@ const Expr *withoutValueConversions(const Expr *initializer, bool &isConverted) 
 
 // True when nothing can change what a copy of the source variable reads between the declaration and the end of its
 // block: it is a local of scalar type that is never aliased, captured, or assigned after the declaration.
-bool isUnchangedLocalAfter(ASTContext &context, const VarDecl *source, const Stmt *functionBody, const std::string &file,
-                           unsigned declarationEnd, unsigned blockEnd) {
-    if (!source->hasLocalStorage() || !isScalarVariableType(source->getType()) || source->getType()->isReferenceType()) {
+bool isUnchangedLocalAfter(ASTContext &context, const VarDecl *source, const Stmt *functionBody,
+                           const std::string &file, unsigned declarationEnd, unsigned blockEnd) {
+    if (!source->hasLocalStorage() || !isScalarVariableType(source->getType()) ||
+        source->getType()->isReferenceType()) {
         return false;
     }
     for (const DeclRefExpr *use : usesOf(source, functionBody)) {
@@ -325,10 +326,12 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                              declarationBegin);
         }
         if (variable->isConstexpr() || variable->isStaticLocal() || variable->getTLSKind() != VarDecl::TLS_None ||
-            variable->hasAttrs() || variable->getType()->isReferenceType() || variable->getType().isVolatileQualified()) {
-            return problemAt(codes::UnsupportedContext,
-                             "The variable is constexpr, static, thread-local, volatile, a reference or has attributes.",
-                             variableRange->begin);
+            variable->hasAttrs() || variable->getType()->isReferenceType() ||
+            variable->getType().isVolatileQualified()) {
+            return problemAt(
+                codes::UnsupportedContext,
+                "The variable is constexpr, static, thread-local, volatile, a reference or has attributes.",
+                variableRange->begin);
         }
         if (!variable->hasInit()) {
             return problemAt(codes::NotAssignedOnce, "The variable has no initializer.", variableRange->begin);
@@ -415,7 +418,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         auto rest = llvm::StringRef(text).substr(declarationEnd, endOfLine(text, declarationEnd) - declarationEnd);
         rest = rest.ltrim(" \t");
         return problemAt(rest.starts_with("//") || rest.starts_with("/*") ? codes::CommentWouldBeLost
-                                                                           : codes::UnsupportedContext,
+                                                                          : codes::UnsupportedContext,
                          "The declaration shares its line with a comment or other code.", declarationEnd);
     }
 
@@ -445,7 +448,8 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         for (auto it = unit->namedAtToken.lower_bound(FileOffset{file, declarationEnd});
              it != unit->namedAtToken.end() && it->first.file == file && it->first.offset < blockRange->end; ++it) {
             for (const NamedDecl *candidate : it->second) {
-                if (candidate->getCanonicalDecl() == variable->getCanonicalDecl() && !useOffsets.count(it->first.offset)) {
+                if (candidate->getCanonicalDecl() == variable->getCanonicalDecl() &&
+                    !useOffsets.count(it->first.offset)) {
                     return problemAt(codes::UnsupportedContext,
                                      "The variable is named where the tool cannot replace it, such as a lambda "
                                      "capture list.",
@@ -470,8 +474,8 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         if (!isStable) {
             if (auto *reference = dyn_cast<DeclRefExpr>(initializerValue)) {
                 if (auto *source = dyn_cast<VarDecl>(reference->getDecl())) {
-                    isStable = isUnchangedLocalAfter(context, source, functionBody, file, declarationEnd,
-                                                     blockRange->end);
+                    isStable =
+                        isUnchangedLocalAfter(context, source, functionBody, file, declarationEnd, blockRange->end);
                 }
             }
         }
@@ -524,9 +528,9 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
     bool added = edits.add(file, Replacement{lineStart, lineEnd - lineStart, ""});
     for (std::size_t index = 0; index < uses.size(); ++index) {
         std::string copy = parenthesizedAt(index) ? "(" + initializerText + ")" : initializerText;
-        added = edits.add(file, Replacement{useRanges[index].begin, useRanges[index].end - useRanges[index].begin,
-                                            copy}) &&
-                added;
+        added =
+            edits.add(file, Replacement{useRanges[index].begin, useRanges[index].end - useRanges[index].begin, copy}) &&
+            added;
     }
     if (!added) {
         return problemAt(codes::UnsupportedContext, "The edits overlap.", declarationBegin);
@@ -567,7 +571,8 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                 return false;
             }
             for (std::size_t index = 1; index < copyStarts.size(); ++index) {
-                if (copyStarts[index] <= key.location.offset && key.location.offset < copyStarts[index] + initializerLength) {
+                if (copyStarts[index] <= key.location.offset &&
+                    key.location.offset < copyStarts[index] + initializerLength) {
                     return true;
                 }
             }

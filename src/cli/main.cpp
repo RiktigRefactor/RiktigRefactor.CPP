@@ -331,7 +331,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{file, *at}), json, apply);
+        return report(*workspace, removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{file, *at}), json,
+                      apply);
     }
     if (command == "inline-variable") {
         auto at = parsePosition(options["at"]);
@@ -355,7 +356,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, introduceGuardClause(*workspace, IntroduceGuardClauseRequest{file, *at}), json, apply);
+        return report(*workspace, introduceGuardClause(*workspace, IntroduceGuardClauseRequest{file, *at}), json,
+                      apply);
     }
     llvm::errs() << "Unknown command " << command << "\n" << usage;
     return ExitError;

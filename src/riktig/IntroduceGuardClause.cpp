@@ -303,8 +303,7 @@ class GuardClauseIntroducer {
         auto trimmed = conditionText.ltrim(" \t\r\n");
         layout.conditionBegin = layout.openParenthesis + 1 + (conditionText.size() - trimmed.size());
         layout.conditionEnd = layout.conditionBegin + trimmed.rtrim(" \t\r\n").size();
-        auto betweenParenthesisAndBrace =
-            llvm::StringRef(text_).slice(layout.closeParenthesis + 1, layout.openBrace);
+        auto betweenParenthesisAndBrace = llvm::StringRef(text_).slice(layout.closeParenthesis + 1, layout.openBrace);
         if (betweenParenthesisAndBrace.find_first_not_of(" \t\r\n") != llvm::StringRef::npos) {
             refuse(codes::UnsupportedLayout, "Something other than whitespace is between the condition and the brace.");
         }
@@ -392,8 +391,8 @@ class GuardClauseIntroducer {
             if (text_.compare(lineBegin, prefix.size(), prefix) != 0) {
                 refuse(codes::UnsupportedLayout, "A line of the body is not indented one level deeper than the if.");
             }
-            edits.push_back({lineBegin + static_cast<unsigned>(ifIndentation->size()),
-                             static_cast<unsigned>(unit.size()), ""});
+            edits.push_back(
+                {lineBegin + static_cast<unsigned>(ifIndentation->size()), static_cast<unsigned>(unit.size()), ""});
         }
         if (!naive_ && layout.braceOnItsOwnLine) {
             auto body = text_.substr(bodyBegin, bodyEnd - bodyBegin);

@@ -164,7 +164,7 @@ std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *ex
         }
         if (kind == CK_ArrayToPointerDecay) {
             return isa<StringLiteral>(operand->IgnoreParens()) ? std::nullopt
-                                                                : mayDo("an array is converted to a pointer");
+                                                               : mayDo("an array is converted to a pointer");
         }
         bool needsConstant = isFloatingConversionThatMayBeUndefined(kind) ||
                              (kind == CK_IntegralCast && expression->getType()->isEnumeralType());
@@ -286,8 +286,8 @@ class UnitAnalysis {
   public:
     UnitAnalysis(const Workspace &workspace, TranslationUnitBindings &unit, std::string file, const std::string &text,
                  unsigned tokenStart, unsigned tokenLength, bool naive)
-        : workspace_(workspace), context_(unit.unit->getASTContext()), unit_(unit), file_(std::move(file)),
-          text_(text), tokenStart_(tokenStart), tokenLength_(tokenLength), naive_(naive) {}
+        : workspace_(workspace), context_(unit.unit->getASTContext()), unit_(unit), file_(std::move(file)), text_(text),
+          tokenStart_(tokenStart), tokenLength_(tokenLength), naive_(naive) {}
 
     Outcome run(const std::vector<const NamedDecl *> &named) {
         const VarDecl *variable = nullptr;
@@ -334,7 +334,8 @@ class UnitAnalysis {
             }
         }
         if (!onDeclaration && !target) {
-            return problem(codes::NotADeadAssignment, "The cursor is not on a variable's declaration or on an assigned name.");
+            return problem(codes::NotADeadAssignment,
+                           "The cursor is not on a variable's declaration or on an assigned name.");
         }
 
         if (!naive_) {
@@ -354,10 +355,11 @@ class UnitAnalysis {
             }
             value = variable->getInit();
         } else {
-            auto assignment = naive_ ? assignmentTargeting(context_, target) : assignmentStatementTargeting(context_, target);
+            auto assignment =
+                naive_ ? assignmentTargeting(context_, target) : assignmentStatementTargeting(context_, target);
             if (!assignment) {
                 return problem(isPlainAssignmentTarget(context_, target) ? codes::UnsupportedContext
-                                                                          : codes::NotADeadAssignment,
+                                                                         : codes::NotADeadAssignment,
                                isPlainAssignmentTarget(context_, target)
                                    ? "The assignment is not a statement directly in a block."
                                    : "The name is not the target of a plain assignment statement.");
@@ -374,9 +376,9 @@ class UnitAnalysis {
                 return refusal;
             }
             const Expr *effectiveValue = initializerValue(value);
-            std::optional<std::string> why =
-                effectiveValue ? whyValueHasEffect(context_, effectiveValue)
-                               : std::optional<std::string>("it is a list of several values");
+            std::optional<std::string> why = effectiveValue
+                                                 ? whyValueHasEffect(context_, effectiveValue)
+                                                 : std::optional<std::string>("it is a list of several values");
             if (why) {
                 return problem(codes::ValueHasEffect, "Evaluating the value could do something or fail: " + *why + ".");
             }
@@ -422,8 +424,8 @@ class UnitAnalysis {
                 return problem(codes::VariableIsRead, "The variable is referenced through a macro.");
             }
             accountedOffsets.insert(at->offset);
-            bool isOtherDeadWrite = !onDeclaration && reference != target &&
-                                    assignmentStatementTargeting(context_, reference).has_value();
+            bool isOtherDeadWrite =
+                !onDeclaration && reference != target && assignmentStatementTargeting(context_, reference).has_value();
             if (reference != target && !isOtherDeadWrite) {
                 return problem(codes::VariableIsRead,
                                "The variable is used elsewhere: read, modified, borrowed or captured.");
@@ -437,11 +439,12 @@ class UnitAnalysis {
         }
         auto body = fileRangeOf(context_, function->getBody()->getSourceRange());
         std::set<unsigned> spelledOffsets;
-        forEachRawIdentifier(llvm::StringRef(text_).slice(body->begin, body->end), [&](const RawIdentifier &identifier) {
-            if (identifier.text == variable->getName()) {
-                spelledOffsets.insert(body->begin + identifier.offset);
-            }
-        });
+        forEachRawIdentifier(llvm::StringRef(text_).slice(body->begin, body->end),
+                             [&](const RawIdentifier &identifier) {
+                                 if (identifier.text == variable->getName()) {
+                                     spelledOffsets.insert(body->begin + identifier.offset);
+                                 }
+                             });
         if (spelledOffsets != accountedOffsets) {
             return problem(codes::VariableIsRead,
                            "The name is spelled where the tool cannot tell what it refers to (a macro argument, a "
