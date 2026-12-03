@@ -1,5 +1,7 @@
 # RiktigRefactor.Cpp
 
+**Safe refactoring, built for AI agents.**
+
 [![Build and test](https://github.com/RiktigRefactor/riktigrefactor.cpp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/RiktigRefactor/riktigrefactor.cpp/actions/workflows/build-and-test.yml)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
@@ -25,6 +27,14 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
 ## What it can do
 
 The tool has these refactorings:
+
+    * [Rename](#rename)
+    * [Extract IIFE](#extract-iife)
+    * [Make method static](#make-method-static)
+    * [Move static member](#move-static-member)
+    * [Convert static method to instance method](#convert-static-method-to-instance-method)
+    * [Extract object from arguments](#extract-object-from-arguments)
+
 
 ### Rename
 
