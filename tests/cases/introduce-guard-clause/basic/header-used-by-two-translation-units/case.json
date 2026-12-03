@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "An inline function in a header seen by two translation units."
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [basic.start.term]",
+    "C++ [class.dtor]"
+  ],
+  "notes": "The header defines an object with a destructor, which runs when the program ends and is observable through the exit code.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

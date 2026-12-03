@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "The variable is declared in a for header, not in a block."
+}

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [cpp.include]"
+  ],
+  "notes": "The header only declares a function that nothing calls."
+}

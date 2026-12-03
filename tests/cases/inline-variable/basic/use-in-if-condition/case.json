@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "The condition of an if is evaluated exactly once."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.prim.id]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "A constant local is replaced at every use; the cursor is on a use."
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [expr.call]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "A call evaluated at every use would run twice."
+}

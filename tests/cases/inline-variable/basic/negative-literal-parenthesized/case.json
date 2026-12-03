@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.unary.op]",
+    "C++ [expr.add]"
+  ],
+  "notes": "A signed literal is parenthesized after a binary minus."
+}

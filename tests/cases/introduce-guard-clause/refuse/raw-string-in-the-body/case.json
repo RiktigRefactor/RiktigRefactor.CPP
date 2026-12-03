@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.string]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "Un-indenting would change the lines of the raw string."
+}

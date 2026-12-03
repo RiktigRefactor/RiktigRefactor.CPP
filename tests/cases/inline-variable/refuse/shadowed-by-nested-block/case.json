@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [basic.scope.hiding]",
+    "C++ [basic.scope.block]"
+  ],
+  "refuse": "binding-would-change",
+  "naiveShouldFail": true,
+  "notes": "The copied name would find a nested declaration at the use."
+}

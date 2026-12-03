@@ -1,0 +1,7 @@
+{
+  "refuse": "comment-would-be-lost",
+  "spec": [
+    "C++ [stmt.stmt]"
+  ],
+  "notes": "Another statement on the same line would be disturbed."
+}

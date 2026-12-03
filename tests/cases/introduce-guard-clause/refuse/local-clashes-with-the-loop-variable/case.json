@@ -1,0 +1,10 @@
+{
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.for]",
+    "C++ [basic.scope.block]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A name declared in the outermost block of a for body cannot redeclare the loop variable."
+}

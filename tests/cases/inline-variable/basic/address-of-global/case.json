@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.unary.op]",
+    "C++ [basic.def]"
+  ],
+  "notes": "The address of a global is a constant value."
+}

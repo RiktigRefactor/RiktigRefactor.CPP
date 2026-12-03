@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [expr.call]"
+  ],
+  "notes": "A call used once, in the next statement, is evaluated there exactly once."
+}

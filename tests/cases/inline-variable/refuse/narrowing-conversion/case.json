@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [conv.fpint]",
+    "C++ [dcl.init]"
+  ],
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "notes": "The double initializer is converted to int, so its own type is not the variable's."
+}

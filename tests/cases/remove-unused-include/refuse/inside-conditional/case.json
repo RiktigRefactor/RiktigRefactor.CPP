@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [cpp.cond]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "Another configuration may compile the include.",
+  "refuse": "preprocessor-region"
+}

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "The opening brace line is removed with the closing brace line."
+}

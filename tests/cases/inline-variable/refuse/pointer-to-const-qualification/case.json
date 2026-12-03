@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [conv.qual]"
+  ],
+  "refuse": "target-typed-expression",
+  "notes": "The initializer is converted by a qualification conversion."
+}

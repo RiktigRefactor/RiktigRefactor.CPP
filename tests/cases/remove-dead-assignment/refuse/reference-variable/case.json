@@ -1,0 +1,9 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.ref]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "Assigning through a reference writes the object it names."
+}

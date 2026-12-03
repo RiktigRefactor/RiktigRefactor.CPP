@@ -1,0 +1,9 @@
+{
+  "refuse": "value-has-effect",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.dtor]",
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "The destructor of the unused guard runs at the end of the scope."
+}

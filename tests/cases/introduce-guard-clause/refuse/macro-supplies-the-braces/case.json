@@ -1,0 +1,8 @@
+{
+  "refuse": "macro-involved",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [cpp.replace]"
+  ],
+  "notes": "A brace is written by a macro."
+}

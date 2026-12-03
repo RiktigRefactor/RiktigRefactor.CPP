@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.init]"
+  ],
+  "refuse": "no-symbol",
+  "notes": "A variable with no use has nothing to inline."
+}

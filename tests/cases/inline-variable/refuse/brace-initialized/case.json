@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.init.list]"
+  ],
+  "refuse": "target-typed-expression",
+  "notes": "Brace initialization has its own conversion rules."
+}

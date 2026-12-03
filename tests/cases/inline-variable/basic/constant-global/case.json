@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [basic.def]",
+    "C++ [dcl.type.cv]"
+  ],
+  "notes": "A const global with a constant initializer is stable."
+}

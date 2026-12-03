@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.expr]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "A statement spanning several lines is deleted with all its lines."
+}

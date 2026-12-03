@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "A write to the source variable before the declaration does not matter."
+}

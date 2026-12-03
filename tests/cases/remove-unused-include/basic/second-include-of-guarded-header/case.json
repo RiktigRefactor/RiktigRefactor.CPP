@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The second include of a guarded header is redundant: the first one still provides everything."
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.cont]",
+    "C++ [stmt.while]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "continue goes back to the while condition."
+}

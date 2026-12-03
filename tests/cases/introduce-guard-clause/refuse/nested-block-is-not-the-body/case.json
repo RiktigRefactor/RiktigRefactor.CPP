@@ -1,0 +1,9 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.block]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The block is not the function body, so a return would skip the code after it."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.type.cv]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "Every read of a volatile variable is observable."
+}

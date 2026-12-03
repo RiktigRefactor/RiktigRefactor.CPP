@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.unary.op]"
+  ],
+  "notes": "!x becomes x."
+}

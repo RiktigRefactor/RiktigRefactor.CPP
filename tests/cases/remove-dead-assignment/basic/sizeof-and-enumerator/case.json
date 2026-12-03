@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.sizeof]",
+    "C++ [dcl.enum]"
+  ],
+  "notes": "sizeof does not evaluate its operand and an enumerator is a constant."
+}

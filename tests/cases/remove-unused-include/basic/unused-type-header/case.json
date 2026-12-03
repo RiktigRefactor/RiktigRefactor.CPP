@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [class.mem]"
+  ],
+  "notes": "The header defines a class that nothing names."
+}

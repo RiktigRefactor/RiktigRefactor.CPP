@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [conv.ptr]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "A pointer variable that is only reset to null."
+}

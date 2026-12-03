@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.pre]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The variable declared by the condition would leave its scope."
+}

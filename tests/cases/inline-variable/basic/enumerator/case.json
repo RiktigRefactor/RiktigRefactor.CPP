@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.enum]",
+    "C++ [stmt.if]"
+  ],
+  "notes": "An enumerator is a stable value."
+}

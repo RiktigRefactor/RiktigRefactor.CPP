@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A comment on its own line above the declaration is not part of the declaration."
+}

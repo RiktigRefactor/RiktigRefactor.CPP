@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.rel]"
+  ],
+  "notes": "a < b becomes !(a < b), not a >= b, which differs when a value is NaN."
+}

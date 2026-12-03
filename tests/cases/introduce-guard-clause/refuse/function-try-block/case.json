@@ -1,0 +1,8 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [except.pre]"
+  ],
+  "notes": "The body of a function-try-block is inside a try."
+}

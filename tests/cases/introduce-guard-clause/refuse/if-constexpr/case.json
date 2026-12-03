@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "An if constexpr cannot be inverted."
+}

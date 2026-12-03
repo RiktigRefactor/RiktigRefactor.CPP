@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [expr.add]"
+  ],
+  "notes": "A signed expression that is a constant cannot overflow."
+}

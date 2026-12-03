@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.dcl]",
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "Deleting the declaration would also delete the other declarator."
+}

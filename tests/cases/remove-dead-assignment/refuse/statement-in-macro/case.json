@@ -1,0 +1,7 @@
+{
+  "refuse": "macro-involved",
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The assignment is written in a macro argument."
+}

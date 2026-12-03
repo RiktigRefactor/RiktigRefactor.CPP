@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.while]",
+    "C++ [stmt.for]"
+  ],
+  "notes": "A write that is never read stays dead even inside a loop."
+}

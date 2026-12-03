@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.ref]",
+    "C++ [basic.life]"
+  ],
+  "notes": "A reference binds to the variable and reads the assigned value."
+}

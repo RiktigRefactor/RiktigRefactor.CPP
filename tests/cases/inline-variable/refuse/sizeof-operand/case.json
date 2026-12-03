@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.sizeof]"
+  ],
+  "refuse": "unevaluated-operand",
+  "notes": "The use is not evaluated."
+}

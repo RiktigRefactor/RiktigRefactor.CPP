@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "The indentation unit is taken from the file."
+}

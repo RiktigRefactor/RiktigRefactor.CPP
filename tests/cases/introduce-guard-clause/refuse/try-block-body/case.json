@@ -1,0 +1,9 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [except.handle]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The body of a try is not the function body, so a return would skip code after the handlers."
+}

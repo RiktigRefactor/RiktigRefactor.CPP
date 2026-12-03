@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The if is the last statement of a void function."
+}

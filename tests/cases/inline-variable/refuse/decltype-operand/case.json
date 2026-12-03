@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.type.decltype]"
+  ],
+  "refuse": "unevaluated-operand",
+  "notes": "The use is named in decltype, which does not evaluate it."
+}

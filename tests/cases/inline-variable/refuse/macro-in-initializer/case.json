@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "refuse": "macro-involved",
+  "notes": "The initializer is a macro, whose meaning can differ at each use."
+}

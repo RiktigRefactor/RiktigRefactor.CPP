@@ -80,6 +80,25 @@ inline constexpr const char *ReturnConversion = "return-conversion";
 inline constexpr const char *SignatureDiffers = "signature-differs";
 inline constexpr const char *NotEquivalent = "not-equivalent";
 
+// Remove dead assignment
+inline constexpr const char *NotADeadAssignment = "not-a-dead-assignment";
+inline constexpr const char *VariableIsRead = "variable-is-read";
+inline constexpr const char *ValueHasEffect = "value-has-effect";
+inline constexpr const char *CommentWouldBeLost = "comment-would-be-lost";
+
+// Inline variable
+inline constexpr const char *NotAssignedOnce = "not-assigned-once";
+inline constexpr const char *ValueNotStable = "value-not-stable";
+
+// Remove unused include
+inline constexpr const char *NotAnInclude = "not-an-include";
+inline constexpr const char *NameIsUsed = "name-is-used";
+inline constexpr const char *IncludeHasSideEffects = "include-has-side-effects";
+
+// Introduce guard clause
+inline constexpr const char *NoGuardForm = "no-guard-form";
+inline constexpr const char *UnsupportedLayout = "unsupported-layout";
+
 inline constexpr const char *InternalVerificationFailed = "internal-verification-failed";
 
 } // namespace riktig::refusal_codes

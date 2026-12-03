@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.unary.op]"
+  ],
+  "refuse": "not-assigned-once",
+  "naiveShouldFail": true,
+  "notes": "The address of the variable is taken, so a write through a pointer is possible."
+}

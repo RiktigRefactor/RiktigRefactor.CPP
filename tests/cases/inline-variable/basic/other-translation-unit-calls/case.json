@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The function is defined in a source file and called from another."
+}

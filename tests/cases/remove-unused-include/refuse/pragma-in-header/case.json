@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.pragma]",
+    "C++ [class.mem]"
+  ],
+  "notes": "The header packs the structure that follows, which changes its size.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

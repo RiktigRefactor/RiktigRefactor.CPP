@@ -1,0 +1,8 @@
+{
+  "refuse": "contains-coroutine-keyword",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [dcl.fct.def.coroutine]"
+  ],
+  "notes": "A return in a coroutine is not a bare return."
+}

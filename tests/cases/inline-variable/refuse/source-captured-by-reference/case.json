@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.prim.lambda.capture]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "A lambda that captures the source by reference can change it at any time."
+}

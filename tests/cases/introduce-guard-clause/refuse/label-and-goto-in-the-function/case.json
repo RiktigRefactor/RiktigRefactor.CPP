@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.goto]",
+    "C++ [stmt.label]"
+  ],
+  "notes": "A function with a label or goto is refused."
+}

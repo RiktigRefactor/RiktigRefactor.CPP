@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.while]"
+  ],
+  "refuse": "evaluation-count",
+  "notes": "A loop condition is evaluated several times."
+}

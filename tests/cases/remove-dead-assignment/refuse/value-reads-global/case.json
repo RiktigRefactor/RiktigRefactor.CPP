@@ -1,0 +1,8 @@
+{
+  "refuse": "value-has-effect",
+  "spec": [
+    "C++ [basic.stc]",
+    "C++ [intro.races]"
+  ],
+  "notes": "Only locals and parameters are read without effect."
+}

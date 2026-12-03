@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [basic.lval]",
+    "C++ [expr.ass]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "A write through a pointer between the declaration and the use changes what is read."
+}

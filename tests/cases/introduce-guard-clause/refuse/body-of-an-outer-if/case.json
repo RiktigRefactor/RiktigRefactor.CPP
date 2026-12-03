@@ -1,0 +1,8 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The inner if is last in the body of another if; a return would skip what follows that if."
+}

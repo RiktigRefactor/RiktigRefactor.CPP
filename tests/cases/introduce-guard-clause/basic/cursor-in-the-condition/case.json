@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "The cursor may be anywhere in the header."
+}

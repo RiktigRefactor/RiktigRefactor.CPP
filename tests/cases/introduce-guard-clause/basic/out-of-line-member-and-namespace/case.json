@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [class.mfct]",
+    "C++ [namespace.def]"
+  ],
+  "notes": "A member function defined outside its class, in a namespace."
+}

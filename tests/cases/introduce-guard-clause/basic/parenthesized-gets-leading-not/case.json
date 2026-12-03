@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.unary.op]"
+  ],
+  "notes": "A parenthesized condition gets a leading ! and keeps its parentheses."
+}

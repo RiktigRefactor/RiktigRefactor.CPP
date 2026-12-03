@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [over.match.oper]"
+  ],
+  "notes": "An overloaded binary operator is wrapped, not given a leading !."
+}

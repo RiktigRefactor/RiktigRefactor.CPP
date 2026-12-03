@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.expr]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "The overwritten value is never read, so the assignment is deleted and the earlier initialization stays."
+}

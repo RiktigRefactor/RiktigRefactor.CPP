@@ -1,0 +1,9 @@
+{
+  "refuse": "value-has-effect",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.dtor]",
+    "C++ [class.copy.assign]"
+  ],
+  "notes": "Assigning a class object runs its assignment operator."
+}

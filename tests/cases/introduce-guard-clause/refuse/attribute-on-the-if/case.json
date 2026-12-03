@@ -1,0 +1,8 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [dcl.attr.likelihood]"
+  ],
+  "notes": "An if with a statement attribute is not directly in the block."
+}

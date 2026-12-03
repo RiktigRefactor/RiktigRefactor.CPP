@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [dcl.init.ref]"
+  ],
+  "refuse": "not-assigned-once",
+  "naiveShouldFail": true,
+  "notes": "A reference to the variable can change it."
+}

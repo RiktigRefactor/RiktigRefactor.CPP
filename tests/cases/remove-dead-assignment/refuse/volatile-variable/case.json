@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "spec": [
+    "C++ [dcl.type.cv]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "Writes to a volatile object are observable behavior."
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [basic.link]"
+  ],
+  "notes": "Another translation unit declares the function that this header defines without inline.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

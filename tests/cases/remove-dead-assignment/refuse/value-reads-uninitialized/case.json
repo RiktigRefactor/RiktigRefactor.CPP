@@ -1,0 +1,8 @@
+{
+  "refuse": "value-has-effect",
+  "spec": [
+    "C++ [basic.indet]",
+    "C++ [conv.lval]"
+  ],
+  "notes": "Reading an uninitialized variable is undefined behavior."
+}

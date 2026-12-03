@@ -6,7 +6,11 @@
 #include "ExtractConstant.h"
 #include "ExtractVariable.h"
 #include "InlineFunction.h"
+#include "InlineVariable.h"
+#include "IntroduceGuardClause.h"
 #include "Naive.h"
+#include "RemoveDeadAssignment.h"
+#include "RemoveUnusedInclude.h"
 #include "Rename.h"
 #include "ReplaceDuplicateMethod.h"
 #include "ReplaceParameterWithValue.h"
@@ -319,6 +323,18 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
     }
     if (definition.refactoring == "unroll-loop") {
         return unrollLoop(*workspace, UnrollLoopRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "remove-dead-assignment") {
+        return removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "inline-variable") {
+        return inlineVariable(*workspace, InlineVariableRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "remove-unused-include") {
+        return removeUnusedInclude(*workspace, RemoveUnusedIncludeRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "introduce-guard-clause") {
+        return introduceGuardClause(*workspace, IntroduceGuardClauseRequest{markers.file, cursor, naive});
     }
     throw Failure{"Unknown refactoring " + definition.refactoring};
 }

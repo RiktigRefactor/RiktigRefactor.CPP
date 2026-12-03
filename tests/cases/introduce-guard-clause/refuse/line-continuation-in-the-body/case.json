@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "A line continuation inside a string literal would change with the indentation."
+}

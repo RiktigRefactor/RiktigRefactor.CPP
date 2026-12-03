@@ -31,3 +31,7 @@ There are no release binaries yet; build from a clone and run `build/riktig-cpp`
 - [Replace parameter with value](replace-parameter-with-value.md): `replace-parameter-with-value`
 - [Return from each branch](return-from-each-branch.md): `return-from-each-branch`
 - [Unroll loop](unroll-loop.md): `unroll-loop`
+- [Remove dead assignment](remove-dead-assignment.md): `remove-dead-assignment`
+- [Inline variable](inline-variable.md): `inline-variable`
+- [Remove unused import (C++: `#include`)](remove-unused-include.md): `remove-unused-include`
+- [Introduce guard clause](introduce-guard-clause.md): `introduce-guard-clause`

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [basic.link]"
+  ],
+  "notes": "Another translation unit declares the variable that this header defines, so removing the definition breaks linking.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

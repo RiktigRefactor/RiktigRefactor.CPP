@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [dcl.inline]"
+  ],
+  "notes": "An inline function in a header is analyzed in every translation unit that includes it."
+}

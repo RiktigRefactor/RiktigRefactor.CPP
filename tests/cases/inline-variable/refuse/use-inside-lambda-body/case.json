@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.prim.lambda]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "The use is in a lambda, which may run at another time or many times."
+}

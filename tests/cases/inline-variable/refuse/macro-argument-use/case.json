@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "refuse": "macro-involved",
+  "notes": "A use is the argument of a macro."
+}

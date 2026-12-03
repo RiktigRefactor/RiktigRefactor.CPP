@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [expr.add]"
+  ],
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "notes": "The call tick() that the statement evaluates first would run before the moved call."
+}

@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.block]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "Locals declared in the body enter the enclosing block, which ends at the same moment."
+}

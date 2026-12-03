@@ -77,6 +77,10 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/ExtractConstant.cpp
     src/riktig/ExtractVariable.cpp
     src/riktig/ReturnFromEachBranch.cpp
+    src/riktig/RemoveDeadAssignment.cpp
+    src/riktig/InlineVariable.cpp
+    src/riktig/RemoveUnusedInclude.cpp
+    src/riktig/IntroduceGuardClause.cpp
     src/riktig/SourceText.cpp
     src/riktig/Verification.cpp
     src/riktig/Workspace.cpp

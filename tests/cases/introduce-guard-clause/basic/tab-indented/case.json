@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.pptoken]"
+  ],
+  "notes": "Tabs are removed one level at a time."
+}

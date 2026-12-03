@@ -1,0 +1,8 @@
+{
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.ass]"
+  ],
+  "notes": "A compound assignment reads the variable."
+}

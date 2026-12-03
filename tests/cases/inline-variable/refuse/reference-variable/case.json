@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.ref]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "A reference is not a value variable."
+}

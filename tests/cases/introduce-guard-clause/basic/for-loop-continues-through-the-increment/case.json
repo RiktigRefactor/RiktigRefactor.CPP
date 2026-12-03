@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.cont]",
+    "C++ [stmt.for]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "continue runs the for increment; a return would leave the loop."
+}

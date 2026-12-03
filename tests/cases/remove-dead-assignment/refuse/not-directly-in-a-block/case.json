@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.stmt]"
+  ],
+  "notes": "Deleting the controlled statement would change which statement the if controls."
+}

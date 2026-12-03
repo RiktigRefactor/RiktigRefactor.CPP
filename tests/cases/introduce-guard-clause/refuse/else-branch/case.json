@@ -1,0 +1,8 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "An if with else has no guard form; the naive rewrite leaves a dangling else."
+}

@@ -1,0 +1,9 @@
+{
+  "refuse": "value-has-effect",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.post.incr]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "The value modifies another variable."
+}

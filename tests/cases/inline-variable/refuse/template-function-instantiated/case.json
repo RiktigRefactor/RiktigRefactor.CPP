@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [temp.inst]"
+  ],
+  "refuse": "ambiguous-symbol",
+  "notes": "Every instantiation has its own variable, so the cursor names more than one."
+}

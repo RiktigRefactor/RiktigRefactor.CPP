@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.sub]"
+  ],
+  "notes": "An element access gets a leading !."
+}

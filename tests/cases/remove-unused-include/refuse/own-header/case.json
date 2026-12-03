@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [basic.def]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "The source file includes the header that declares what it defines.",
+  "refuse": "name-is-used"
+}

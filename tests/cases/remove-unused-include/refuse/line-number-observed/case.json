@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.predefined]",
+    "C++ [cpp.line]"
+  ],
+  "notes": "Removing the line changes __LINE__ in the code after it.",
+  "refuse": "macro-involved",
+  "naiveShouldFail": true
+}

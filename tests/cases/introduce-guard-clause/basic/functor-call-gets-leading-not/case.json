@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [over.call]"
+  ],
+  "notes": "A call of an overloaded operator() gets a leading !."
+}

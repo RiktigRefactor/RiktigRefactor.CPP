@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.cont]",
+    "C++ [stmt.ranged]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "continue in a range-based for loop."
+}

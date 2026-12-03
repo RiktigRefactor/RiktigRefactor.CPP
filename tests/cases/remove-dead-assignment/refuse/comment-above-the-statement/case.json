@@ -1,0 +1,7 @@
+{
+  "refuse": "comment-would-be-lost",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The comment above describes the statement and would be orphaned."
+}

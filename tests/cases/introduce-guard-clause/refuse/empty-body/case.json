@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "An empty body leaves nothing to un-nest."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.cond]"
+  ],
+  "notes": "A conditional expression is wrapped."
+}

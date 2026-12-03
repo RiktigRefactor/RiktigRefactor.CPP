@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.stmt]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "Another statement is on the declaration line."
+}

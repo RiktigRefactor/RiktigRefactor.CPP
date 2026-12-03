@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [dcl.type.cv]",
+    "C++ [intro.execution]"
+  ],
+  "refuse": "value-not-stable",
+  "notes": "Reading a volatile object is observable."
+}

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "A literal is stable, so evaluating it in every iteration is the same."
+}

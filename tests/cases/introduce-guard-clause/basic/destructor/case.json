@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [class.dtor]"
+  ],
+  "notes": "A destructor body is a void context."
+}

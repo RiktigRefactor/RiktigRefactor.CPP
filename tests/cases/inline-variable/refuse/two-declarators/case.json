@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.dcl]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "The declaration declares more than one variable."
+}

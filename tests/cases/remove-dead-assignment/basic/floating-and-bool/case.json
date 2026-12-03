@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [conv.double]",
+    "C++ [conv.bool]"
+  ],
+  "notes": "Literals of other scalar types convert without effect."
+}

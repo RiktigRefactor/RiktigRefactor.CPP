@@ -1,0 +1,7 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "An inactive region may read the variable under another configuration."
+}

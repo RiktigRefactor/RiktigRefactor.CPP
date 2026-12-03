@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [conv.bool]"
+  ],
+  "notes": "An integer condition gets a leading !."
+}

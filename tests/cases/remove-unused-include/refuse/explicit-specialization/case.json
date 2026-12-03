@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [temp.expl.spec]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "An explicit specialization in the header changes what the template returns for int.",
+  "refuse": "name-is-used",
+  "naiveShouldFail": true
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "A later header uses a type that it expects an earlier include to have declared.",
+  "refuse": "name-is-used",
+  "naiveShouldFail": true
+}

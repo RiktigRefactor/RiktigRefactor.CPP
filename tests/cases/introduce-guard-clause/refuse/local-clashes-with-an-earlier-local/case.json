@@ -1,0 +1,9 @@
+{
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [basic.scope.block]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The body shadows an earlier local; un-nested, it would be a redefinition."
+}

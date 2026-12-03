@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [over.match]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "The header declares a better overload; without it the call silently picks the long overload and still compiles.",
+  "refuse": "name-is-used",
+  "naiveShouldFail": true
+}

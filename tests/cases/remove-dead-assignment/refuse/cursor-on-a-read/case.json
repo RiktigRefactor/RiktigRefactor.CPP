@@ -1,0 +1,7 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "spec": [
+    "C++ [conv.lval]"
+  ],
+  "notes": "The cursor is on a read, not an assignment target."
+}

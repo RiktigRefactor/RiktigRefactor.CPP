@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [dcl.type.cv]"
+  ],
+  "notes": "A volatile read stays one read."
+}

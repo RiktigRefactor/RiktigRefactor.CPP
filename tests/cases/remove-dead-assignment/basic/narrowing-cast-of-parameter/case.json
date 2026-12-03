@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.static.cast]",
+    "C++ [conv.integral]"
+  ],
+  "notes": "An integral conversion of a parameter does not fail."
+}

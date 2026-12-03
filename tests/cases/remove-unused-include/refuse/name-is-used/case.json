@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The file calls a function that only this header declares.",
+  "refuse": "name-is-used",
+  "naiveShouldFail": true
+}

@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [cpp]",
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The cursor is on another directive.",
+  "refuse": "not-an-include"
+}

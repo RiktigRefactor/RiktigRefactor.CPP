@@ -1,0 +1,7 @@
+{
+  "refuse": "variable-is-read",
+  "spec": [
+    "C++ [expr.prim.lambda.capture]"
+  ],
+  "notes": "A capture of the variable, even unused, is treated as a read."
+}

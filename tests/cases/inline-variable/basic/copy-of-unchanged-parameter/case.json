@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [expr.prim.id]"
+  ],
+  "notes": "A read of a parameter that nothing writes is copied to each use."
+}

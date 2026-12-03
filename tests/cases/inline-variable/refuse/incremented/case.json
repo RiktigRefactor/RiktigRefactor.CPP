@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.pre.incr]"
+  ],
+  "refuse": "not-assigned-once",
+  "naiveShouldFail": true,
+  "notes": "The variable is incremented."
+}

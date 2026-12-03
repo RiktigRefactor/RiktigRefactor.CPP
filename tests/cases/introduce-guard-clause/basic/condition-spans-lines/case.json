@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.log.and]"
+  ],
+  "notes": "A multi-line condition is wrapped as written."
+}

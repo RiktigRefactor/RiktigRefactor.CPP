@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.expr]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "Only the assignment under the cursor is deleted; the other dead assignments stay."
+}

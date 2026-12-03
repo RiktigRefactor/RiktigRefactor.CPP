@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The file uses a type that it only gets through the wrapper header.",
+  "refuse": "name-is-used",
+  "naiveShouldFail": true
+}

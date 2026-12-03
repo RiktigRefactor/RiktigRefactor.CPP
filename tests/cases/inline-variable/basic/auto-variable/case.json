@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "An auto variable whose initializer has its own type."
+}

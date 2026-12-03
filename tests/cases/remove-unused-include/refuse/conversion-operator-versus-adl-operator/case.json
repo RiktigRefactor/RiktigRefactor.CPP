@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [over.match.oper]",
+    "C++ [basic.lookup.argdep]"
+  ],
+  "notes": "The header supplies an operator found by argument-dependent lookup; without it the built-in comparison through a conversion operator compiles but compares differently.",
+  "refuse": "name-is-used",
+  "naiveShouldFail": true
+}

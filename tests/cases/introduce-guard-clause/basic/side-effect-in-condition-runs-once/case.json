@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "The condition is evaluated once, before the body, as before."
+}

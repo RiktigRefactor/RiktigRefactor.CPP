@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [expr.call]"
+  ],
+  "notes": "A use that is a call argument takes a sum without parentheses."
+}

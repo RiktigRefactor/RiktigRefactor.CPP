@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.init]"
+  ],
+  "refuse": "not-assigned-once",
+  "notes": "There is no initializer to copy."
+}

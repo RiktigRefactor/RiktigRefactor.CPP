@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "A body without braces is not supported."
+}

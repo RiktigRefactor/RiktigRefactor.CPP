@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [headers]",
+    "C++ [basic.start.dynamic]"
+  ],
+  "notes": "A workspace header drags in <iostream>; the include of the workspace header is refused too.",
+  "refuse": "include-has-side-effects"
+}

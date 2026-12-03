@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.replace]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "A macro that expands to the variable reads it."
+}

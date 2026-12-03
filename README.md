@@ -53,10 +53,10 @@ The tool has these refactorings:
 | Move to module level | N/A: C++ functions and variables already live at namespace scope; see Move static member |
 | Move to module | N/A: C++ has no per-file module; Move static member moves between classes and namespaces |
 | Extract generator | N/A: needs C++23 `std::generator` coroutines, whose frames change object lifetimes |
-| Remove dead assignment | ❌ not yet |
-| Inline variable | ❌ not yet |
-| Remove unused import (C++: `#include`) | ❌ not yet |
-| Introduce guard clause | ❌ not yet |
+| [Remove dead assignment](docs/remove-dead-assignment.md) | ✅ |
+| [Inline variable](docs/inline-variable.md) | ✅ |
+| [Remove unused import (C++: `#include`)](docs/remove-unused-include.md) | ✅ |
+| [Introduce guard clause](docs/introduce-guard-clause.md) | ✅ |
 
 ✅ available · ❌ not yet · N/A not applicable to C++
 

@@ -1,0 +1,7 @@
+{
+  "refuse": "value-has-effect",
+  "spec": [
+    "C++ [expr.mul]"
+  ],
+  "notes": "Division may trap."
+}

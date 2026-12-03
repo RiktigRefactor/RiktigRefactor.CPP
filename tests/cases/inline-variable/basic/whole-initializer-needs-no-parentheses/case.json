@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [expr.add]"
+  ],
+  "notes": "A use that is a whole return operand takes the sum without parentheses."
+}

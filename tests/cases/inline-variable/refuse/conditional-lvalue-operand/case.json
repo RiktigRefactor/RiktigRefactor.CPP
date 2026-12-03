@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.cond]",
+    "C++ [basic.lval]"
+  ],
+  "refuse": "not-assigned-once",
+  "notes": "Both operands of ?: are lvalues, so the result is an lvalue that a value would replace."
+}

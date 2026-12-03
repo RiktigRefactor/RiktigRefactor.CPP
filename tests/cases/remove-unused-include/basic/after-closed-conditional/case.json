@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "A conditional block earlier in the file has ended, so the directive is not inside conditional compilation."
+}

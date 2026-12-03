@@ -1,0 +1,8 @@
+{
+  "refuse": "value-has-effect",
+  "spec": [
+    "C++ [expr.pre]",
+    "C++ [expr.mul]"
+  ],
+  "notes": "Signed arithmetic on unknown operands may overflow."
+}

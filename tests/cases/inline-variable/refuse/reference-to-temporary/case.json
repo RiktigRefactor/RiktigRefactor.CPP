@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [dcl.init.ref]"
+  ],
+  "refuse": "temporary-lifetime",
+  "notes": "A temporary is bound to a reference parameter in the initializer."
+}

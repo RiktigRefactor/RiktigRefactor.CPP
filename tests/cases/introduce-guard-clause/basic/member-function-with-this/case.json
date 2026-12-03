@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [class.this]"
+  ],
+  "notes": "A member named without this-> is a member access and gets a leading !."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.comment]"
+  ],
+  "notes": "Comment lines in the body are un-indented with the code."
+}

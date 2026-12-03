@@ -1,0 +1,8 @@
+{
+  "refuse": "template-involved",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [temp.pre]"
+  ],
+  "notes": "Templates are refused."
+}

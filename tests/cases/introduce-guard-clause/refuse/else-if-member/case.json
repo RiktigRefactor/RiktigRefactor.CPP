@@ -1,0 +1,7 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "An else if is not directly in a block."
+}

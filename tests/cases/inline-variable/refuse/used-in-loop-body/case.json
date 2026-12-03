@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [intro.execution]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "The call would run in every iteration."
+}

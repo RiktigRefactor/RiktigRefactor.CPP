@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [dcl.attr.likelihood]"
+  ],
+  "notes": "A likelihood attribute on the body would have to be moved."
+}

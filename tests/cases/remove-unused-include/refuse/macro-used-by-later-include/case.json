@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.replace]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "A header included later expands a macro that the removed header defines.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

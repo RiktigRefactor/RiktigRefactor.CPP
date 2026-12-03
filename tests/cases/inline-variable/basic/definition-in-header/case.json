@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [dcl.inline]"
+  ],
+  "notes": "The variable is in an inline function of a header and the program includes it."
+}

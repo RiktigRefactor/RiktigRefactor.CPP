@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.cont]",
+    "C++ [stmt.do]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "continue in a do loop goes to its condition, as reaching the end of the body did."
+}

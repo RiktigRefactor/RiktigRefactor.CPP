@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [class.copy.ctor]",
+    "C++ [dcl.init]"
+  ],
+  "refuse": "target-typed-expression",
+  "notes": "Only scalar variables are inlined."
+}

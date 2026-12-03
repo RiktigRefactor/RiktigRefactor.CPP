@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.stc]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "A static local keeps its value across calls."
+}

@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [conv.fpint]"
+  ],
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "notes": "The integer division happens in the initializer, the conversion to double at the declaration."
+}

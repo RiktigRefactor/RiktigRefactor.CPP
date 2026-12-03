@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [basic.link]"
+  ],
+  "notes": "Two translation units include the header; removing the include from the header that includes it is checked in both."
+}

@@ -1,0 +1,9 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.switch]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The switch body is not a function or loop body."
+}

@@ -1,0 +1,7 @@
+{
+  "refuse": "value-has-effect",
+  "spec": [
+    "C++ [expr.unary.op]"
+  ],
+  "notes": "A dereference may fault."
+}

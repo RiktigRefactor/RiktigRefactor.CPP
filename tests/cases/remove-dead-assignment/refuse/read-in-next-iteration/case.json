@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "The value assigned in one iteration is read in the next."
+}

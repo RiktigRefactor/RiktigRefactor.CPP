@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The directive is in a header, inside its include guard, which is not conditional compilation another configuration could skip."
+}

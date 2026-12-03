@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The header name is produced by a macro.",
+  "refuse": "macro-involved"
+}

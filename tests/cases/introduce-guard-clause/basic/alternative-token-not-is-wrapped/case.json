@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.digraph]"
+  ],
+  "notes": "The alternative token not is not recognized as a negation; the condition is wrapped."
+}

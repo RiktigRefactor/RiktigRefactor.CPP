@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "Cursor on the declaration of a variable that is never used."
+}

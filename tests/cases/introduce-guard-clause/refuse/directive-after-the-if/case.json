@@ -1,0 +1,8 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "Another configuration has code after the if, which a guard would skip."
+}

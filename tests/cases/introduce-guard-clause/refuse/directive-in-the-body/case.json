@@ -1,0 +1,8 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "Conditional compilation inside the body."
+}

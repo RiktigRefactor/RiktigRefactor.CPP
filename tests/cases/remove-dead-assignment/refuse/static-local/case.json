@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "spec": [
+    "C++ [basic.stc.static]",
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "A static variable outlives the call."
+}

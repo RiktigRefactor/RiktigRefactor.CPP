@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "spec": [
+    "C++ [basic.stc]",
+    "C++ [basic.scope.namespace]"
+  ],
+  "notes": "Other functions may read a global."
+}

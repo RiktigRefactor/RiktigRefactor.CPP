@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The header defines macros that nothing expands or tests."
+}

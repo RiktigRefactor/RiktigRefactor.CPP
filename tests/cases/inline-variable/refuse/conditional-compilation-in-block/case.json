@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "refuse": "preprocessor-region",
+  "notes": "The block has conditional compilation that could hide a use."
+}

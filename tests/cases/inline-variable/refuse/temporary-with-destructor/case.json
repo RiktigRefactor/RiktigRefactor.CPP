@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [class.dtor]"
+  ],
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "notes": "The temporary would be destroyed at the end of the use statement instead of the declaration."
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [expr.ass]",
+    "C++ [intro.execution]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "The local that was read is assigned before the variable is used."
+}

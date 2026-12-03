@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "Another header included right after includes the same header, so the name is still declared before its use."
+}

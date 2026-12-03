@@ -1,0 +1,7 @@
+{
+  "refuse": "variable-is-read",
+  "spec": [
+    "C++ [expr.pre.incr]"
+  ],
+  "notes": "An increment reads the variable."
+}

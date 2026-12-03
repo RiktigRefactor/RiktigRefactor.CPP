@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "Lambdas are refused."
+}

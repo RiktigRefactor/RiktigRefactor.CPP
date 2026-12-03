@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "Deleting the declaration would leave another assignment without a variable."
+}

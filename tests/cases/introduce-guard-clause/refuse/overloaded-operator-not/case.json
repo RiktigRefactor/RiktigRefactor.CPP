@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [over.match.oper]",
+    "C++ [over.unary]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "Removing the ! would call explicit operator bool instead of operator!, which here disagree."
+}

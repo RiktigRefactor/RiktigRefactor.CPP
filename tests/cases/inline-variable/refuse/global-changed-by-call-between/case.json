@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [basic.stc.static]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "A call between the declaration and the use writes the global that was read."
+}

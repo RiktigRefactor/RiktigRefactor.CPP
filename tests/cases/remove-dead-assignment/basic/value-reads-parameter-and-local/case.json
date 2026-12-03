@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.ass]",
+    "C++ [conv.lval]"
+  ],
+  "notes": "Reading an initialized local or a parameter has no effect."
+}

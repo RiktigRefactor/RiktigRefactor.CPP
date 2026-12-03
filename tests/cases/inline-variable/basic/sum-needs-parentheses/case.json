@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.mul]",
+    "C++ [expr.add]"
+  ],
+  "notes": "The sum is parenthesized where the use is an operand of a product."
+}

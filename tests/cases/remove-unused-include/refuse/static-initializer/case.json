@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [basic.start.dynamic]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "The header defines an object whose constructor runs at startup, although no name of the header is used.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

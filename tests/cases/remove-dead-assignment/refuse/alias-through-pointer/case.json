@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.unary.op]",
+    "C++ [basic.life]"
+  ],
+  "notes": "The address of the variable is taken, so another name may read it."
+}

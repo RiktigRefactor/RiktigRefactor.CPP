@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [headers]",
+    "C++ [basic.start.dynamic]"
+  ],
+  "notes": "<iostream> initializes the standard streams at startup, so it is never removed.",
+  "refuse": "include-has-side-effects"
+}

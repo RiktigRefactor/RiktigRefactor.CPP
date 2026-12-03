@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.break]",
+    "C++ [stmt.cont]"
+  ],
+  "notes": "A break in the body still leaves the loop."
+}

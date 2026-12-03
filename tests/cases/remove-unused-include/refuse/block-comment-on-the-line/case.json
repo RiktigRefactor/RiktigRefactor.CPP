@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [lex.comment]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "A block comment before the directive would be deleted with the line.",
+  "refuse": "comment-would-be-lost"
+}

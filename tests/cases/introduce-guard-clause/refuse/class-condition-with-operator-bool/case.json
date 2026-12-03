@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [class.conv.fct]",
+    "C++ [over.match.oper]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "Adding a ! to a class would call its operator!, which here disagrees with operator bool."
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.cond]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "Both branches of the conditional compile, so only the compiled branch tells that the header mattered.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

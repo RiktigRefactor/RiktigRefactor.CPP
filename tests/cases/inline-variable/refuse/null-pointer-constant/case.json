@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [conv.ptr]",
+    "C++ [over.ics.rank]"
+  ],
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "notes": "The literal 0 could become a null pointer constant and change overload resolution."
+}

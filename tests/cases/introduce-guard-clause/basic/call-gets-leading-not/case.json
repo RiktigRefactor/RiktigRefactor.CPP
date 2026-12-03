@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.call]"
+  ],
+  "notes": "A call gets a leading !."
+}

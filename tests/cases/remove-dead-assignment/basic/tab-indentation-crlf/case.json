@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [stmt.expr]"
+  ],
+  "notes": "Tabs and CRLF line endings are preserved around the deleted line."
+}

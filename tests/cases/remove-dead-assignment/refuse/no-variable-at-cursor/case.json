@@ -1,0 +1,7 @@
+{
+  "refuse": "no-symbol",
+  "spec": [
+    "C++ [basic.lookup]"
+  ],
+  "notes": "The cursor is on a function name."
+}

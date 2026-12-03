@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.constexpr]"
+  ],
+  "refuse": "unsupported-context",
+  "notes": "A constexpr variable is not supported."
+}

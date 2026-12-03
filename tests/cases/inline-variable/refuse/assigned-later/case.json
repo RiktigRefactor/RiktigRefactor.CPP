@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.ass]"
+  ],
+  "refuse": "not-assigned-once",
+  "naiveShouldFail": true,
+  "notes": "The variable is assigned after its declaration."
+}

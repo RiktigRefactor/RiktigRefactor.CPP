@@ -1,0 +1,9 @@
+{
+  "refuse": "value-has-effect",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "The call counts how often it runs."
+}

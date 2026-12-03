@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.log.or]"
+  ],
+  "notes": "A disjunction is wrapped, not given a leading ! that would bind to its first operand only."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "Line endings are kept."
+}

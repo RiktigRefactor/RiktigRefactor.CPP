@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "Only local variables are handled."
+}

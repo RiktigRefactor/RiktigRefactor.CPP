@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [cpp.subst]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "The header undefines a macro defined before it, which changes what later code sees.",
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true
+}

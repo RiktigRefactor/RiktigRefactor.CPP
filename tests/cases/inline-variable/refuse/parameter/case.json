@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.fct]"
+  ],
+  "refuse": "no-symbol",
+  "notes": "The cursor is on a parameter."
+}

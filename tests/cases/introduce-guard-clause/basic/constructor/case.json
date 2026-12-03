@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [class.ctor]"
+  ],
+  "notes": "A constructor body is a void context."
+}

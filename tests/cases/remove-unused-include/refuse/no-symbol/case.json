@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]"
+  ],
+  "notes": "The cursor is on code, not on a directive.",
+  "refuse": "no-symbol"
+}

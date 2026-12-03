@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-dead-assignment",
+  "spec": [
+    "C++ [dcl.init]",
+    "C++ [basic.indet]"
+  ],
+  "notes": "There is no value to delete."
+}

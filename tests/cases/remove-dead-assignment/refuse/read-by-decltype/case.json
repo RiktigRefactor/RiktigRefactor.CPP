@@ -1,0 +1,7 @@
+{
+  "refuse": "variable-is-read",
+  "spec": [
+    "C++ [dcl.type.decltype]"
+  ],
+  "notes": "A use in an unevaluated operand is still a use."
+}

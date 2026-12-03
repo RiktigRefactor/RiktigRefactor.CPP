@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [conv.array]",
+    "C++ [lex.string]"
+  ],
+  "refuse": "target-typed-expression",
+  "notes": "The array decays to a pointer at the declaration."
+}

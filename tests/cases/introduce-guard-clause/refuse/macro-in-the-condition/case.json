@@ -1,0 +1,9 @@
+{
+  "refuse": "macro-involved",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [cpp.replace]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The macro expands to a disjunction, which a leading ! would bind to the first operand only."
+}

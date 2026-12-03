@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [basic.fundamental]",
+    "C++ [expr.add]",
+    "C++ [expr.mul]"
+  ],
+  "notes": "Unsigned arithmetic wraps and cannot fail."
+}

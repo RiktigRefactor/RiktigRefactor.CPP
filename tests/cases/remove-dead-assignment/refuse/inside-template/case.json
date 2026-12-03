@@ -1,0 +1,7 @@
+{
+  "refuse": "template-involved",
+  "spec": [
+    "C++ [temp.res]"
+  ],
+  "notes": "The function is a template."
+}

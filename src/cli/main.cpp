@@ -4,8 +4,12 @@
 #include "ExtractObjectFromArguments.h"
 #include "ExtractVariable.h"
 #include "InlineFunction.h"
+#include "InlineVariable.h"
+#include "IntroduceGuardClause.h"
 #include "MakeMethodStatic.h"
 #include "MoveStaticMember.h"
+#include "RemoveDeadAssignment.h"
+#include "RemoveUnusedInclude.h"
 #include "Rename.h"
 #include "ReplaceDuplicateMethod.h"
 #include "ReplaceParameterWithValue.h"
@@ -45,6 +49,10 @@ const char *usage = R"(Usage:
   riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--duplicate-file <file>] --duplicate-at <line>:<column> [--apply] [--json]
+  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
 
 The workspace is a compile_commands.json file, or the directory holding it.
@@ -316,6 +324,38 @@ int main(int argc, char **argv) {
             return ExitError;
         }
         return report(*workspace, unrollLoop(*workspace, UnrollLoopRequest{file, *at}), json, apply);
+    }
+    if (command == "remove-dead-assignment") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{file, *at}), json, apply);
+    }
+    if (command == "inline-variable") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, inlineVariable(*workspace, InlineVariableRequest{file, *at}), json, apply);
+    }
+    if (command == "remove-unused-include") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, removeUnusedInclude(*workspace, RemoveUnusedIncludeRequest{file, *at}), json, apply);
+    }
+    if (command == "introduce-guard-clause") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, introduceGuardClause(*workspace, IntroduceGuardClauseRequest{file, *at}), json, apply);
     }
     llvm::errs() << "Unknown command " << command << "\n" << usage;
     return ExitError;

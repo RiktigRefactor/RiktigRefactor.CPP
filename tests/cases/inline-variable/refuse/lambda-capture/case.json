@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.prim.lambda.capture]"
+  ],
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "notes": "The variable is captured by a lambda, whose capture would stay behind."
+}

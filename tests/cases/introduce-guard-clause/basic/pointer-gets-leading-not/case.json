@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [conv.ptr]"
+  ],
+  "notes": "A pointer condition gets a leading !."
+}

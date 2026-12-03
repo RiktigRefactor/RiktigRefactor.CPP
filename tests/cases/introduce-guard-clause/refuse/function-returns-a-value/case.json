@@ -1,0 +1,9 @@
+{
+  "refuse": "no-guard-form",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A bare return is not allowed in a function returning int."
+}

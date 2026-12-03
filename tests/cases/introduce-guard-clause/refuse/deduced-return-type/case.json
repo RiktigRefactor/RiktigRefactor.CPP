@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "A deduced return type could stop being void."
+}

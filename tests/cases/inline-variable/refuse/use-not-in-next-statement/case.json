@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [intro.execution]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "Another statement runs between the declaration and the use."
+}

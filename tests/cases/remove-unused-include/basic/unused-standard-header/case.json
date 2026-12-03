@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [headers]"
+  ],
+  "notes": "A standard header that only declares templates and defines no objects."
+}
