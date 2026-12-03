@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.unary.op]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "A negative literal is a unary minus applied to a literal and is accepted."
+}

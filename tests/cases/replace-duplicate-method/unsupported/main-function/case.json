@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.start.main]"
+  ],
+  "refuse": "unsupported-method",
+  "notes": "main cannot be the duplicate."
+}

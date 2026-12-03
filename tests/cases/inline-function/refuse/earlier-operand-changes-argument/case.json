@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [expr.add]"
+  ],
+  "notes": "g() runs before f(x) is evaluated... in the original order the call is evaluated after g() in this statement, but argument local would be read before g() changes x.",
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

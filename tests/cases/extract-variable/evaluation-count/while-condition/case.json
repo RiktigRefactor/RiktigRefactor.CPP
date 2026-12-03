@@ -1,0 +1,10 @@
+{
+  "refuse": "evaluation-count",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [stmt.while]"
+  ],
+  "notes": "The condition runs on every iteration."
+}

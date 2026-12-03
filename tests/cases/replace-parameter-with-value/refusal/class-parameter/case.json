@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [class.copy.ctor]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "A class-type parameter is not a scalar.",
+  "refuse": "unsupported-parameter"
+}

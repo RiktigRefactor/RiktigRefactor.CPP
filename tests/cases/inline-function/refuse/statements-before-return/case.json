@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]"
+  ],
+  "notes": "The body has a statement besides the return.",
+  "refuse": "body-not-simple"
+}

@@ -1,0 +1,40 @@
+# Inline function
+
+Inline function replaces one call of a function with the function's body:
+
+```cpp
+// Before
+int fence = perimeter(w, h) + 1;
+
+// After
+int width = w;
+int height = h;
+int fence = (2 * (width + height)) + 1;
+```
+
+The function must be a free function or a static method defined in the workspace, whose body is a single `return <expression>;` of a scalar by value, with named scalar by-value parameters that have no default arguments.
+Each argument is assigned to a new local named after its parameter, declared before the call's statement, and the returned expression replaces the call, in parentheses where needed.
+The definition stays, and only the call under the cursor is inlined.
+
+It refuses when it can't prove that inlining keeps behaviour, for example when:
+
+- the function is a template, an instance method, `constexpr`, `extern "C"`, or defined outside the workspace;
+- the body has other statements, returns a converted value or an lvalue, or uses a lambda, `this` or `__func__`;
+- a parameter is a reference, a class object, unnamed, or has a default argument;
+- the call may run zero or several times (right operand of `&&` or `||`, branch of `?:`, loop condition), or is not in a block statement (an `else if` condition, namespace scope);
+- the statement evaluates something before the call that may depend on an argument;
+- the call is in an unevaluated operand such as `sizeof`, or is a whole expression statement with its value discarded;
+- a parameter name is already used in the calling function or declared where it can be seen;
+- a macro is involved.
+
+After inlining, it re-parses the workspace and checks that the result compiles and that every name binds as before, for example that a global used by the body is not hidden by a local of the caller.
+
+## Command
+
+Preview an Inline function of the call whose name is at line 12, column 15:
+
+```shell
+riktig-cpp inline-function --workspace build/compile_commands.json --file src/foo.cpp --at 12:15
+```
+
+See [the command line](command-line.md) for the options every command accepts.

@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 4,
+      "column": 9
+    }
+  },
+  "spec": [
+    "C++ [class.mfct]"
+  ],
+  "refuse": "unsupported-method",
+  "notes": "Instance methods are not supported."
+}

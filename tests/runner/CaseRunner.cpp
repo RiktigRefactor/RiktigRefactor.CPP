@@ -3,10 +3,17 @@
 // RIKTIG_WRITE_EXPECTED=1 writes the expected/ directory from the output instead of comparing with it.
 // RIKTIG_KEEP_TEMP=1 keeps the temporary directory for inspection.
 
+#include "ExtractConstant.h"
+#include "ExtractVariable.h"
+#include "InlineFunction.h"
 #include "Naive.h"
 #include "Rename.h"
+#include "ReplaceDuplicateMethod.h"
+#include "ReplaceParameterWithValue.h"
 #include "Results.h"
+#include "ReturnFromEachBranch.h"
 #include "SourceText.h"
+#include "UnrollLoop.h"
 #include "Workspace.h"
 
 #include "llvm/Support/FileSystem.h"
@@ -269,6 +276,49 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
         }
         return naive ? naiveExtractObjectFromArguments(*workspace, request)
                      : extractObjectFromArguments(*workspace, request);
+    }
+    if (definition.refactoring == "return-from-each-branch") {
+        return returnFromEachBranch(*workspace, ReturnFromEachBranchRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "extract-variable") {
+        auto newName = definition.options.getString("newName");
+        if (!newName) {
+            throw Failure{"An extract-variable case needs options.newName"};
+        }
+        ExtractVariableRequest request{markers.file, positionOfOffset(text, markers.start),
+                                       positionOfOffset(text, markers.end), newName->str(), naive};
+        return extractVariable(*workspace, request);
+    }
+    if (definition.refactoring == "extract-constant") {
+        auto name = definition.options.getString("name");
+        if (!name) {
+            throw Failure{"An extract-constant case needs options.name"};
+        }
+        return extractConstant(*workspace,
+                               ExtractConstantRequest{markers.file, positionOfOffset(text, markers.start),
+                                                      positionOfOffset(text, markers.end), name->str(), naive});
+    }
+    if (definition.refactoring == "replace-parameter-with-value") {
+        return replaceParameterWithValue(*workspace, ReplaceParameterWithValueRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "inline-function") {
+        return inlineFunction(*workspace, InlineFunctionRequest{markers.file, cursor, naive});
+    }
+    if (definition.refactoring == "replace-duplicate-method") {
+        auto *duplicate = definition.options.getObject("duplicate");
+        auto duplicateFile = duplicate ? duplicate->getString("file") : std::nullopt;
+        auto duplicateLine = duplicate ? duplicate->getInteger("line") : std::nullopt;
+        auto duplicateColumn = duplicate ? duplicate->getInteger("column") : std::nullopt;
+        if (!duplicateFile || !duplicateLine || !duplicateColumn) {
+            throw Failure{"A replace-duplicate-method case needs options.duplicate with file, line and column"};
+        }
+        ReplaceDuplicateMethodRequest request{
+            markers.file, cursor, duplicateFile->str(),
+            Position{static_cast<unsigned>(*duplicateLine), static_cast<unsigned>(*duplicateColumn)}, naive};
+        return replaceDuplicateMethod(*workspace, request);
+    }
+    if (definition.refactoring == "unroll-loop") {
+        return unrollLoop(*workspace, UnrollLoopRequest{markers.file, cursor, naive});
     }
     throw Failure{"Unknown refactoring " + definition.refactoring};
 }

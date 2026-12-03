@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "A static local is initialised once, but each copy would declare its own."
+}

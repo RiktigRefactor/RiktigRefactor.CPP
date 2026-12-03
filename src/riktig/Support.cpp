@@ -1,0 +1,421 @@
+#include "Support.h"
+
+#include "RawTokens.h"
+#include "RefusalCodes.h"
+
+#include "clang/AST/CXXInheritance.h"
+#include "clang/AST/ExprCXX.h"
+#include "clang/AST/ParentMapContext.h"
+#include "clang/AST/StmtCXX.h"
+#include "clang/Lex/MacroInfo.h"
+#include "clang/Lex/Preprocessor.h"
+
+#include <set>
+
+namespace riktig {
+
+using namespace clang;
+namespace codes = refusal_codes;
+
+std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const EditMap &edits,
+                                            const std::string &refactoringName) {
+    auto overlay = applyEdits(workspace, edits);
+    auto parsedAfter = parse(workspace, overlay);
+    if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
+        std::string firstError =
+            parsedAfter.errors.empty() ? "a translation unit could not be parsed" : parsedAfter.errors[0];
+        return makeRefusal(codes::WouldIntroduceErrors,
+                           "After " + refactoringName + ", the code would not compile: " + firstError + ".");
+    }
+    return std::nullopt;
+}
+
+bool unitCovers(const TranslationUnitBindings &unit, const std::string &file) {
+    return unit.workspaceFiles.count(file) || unit.mainFile == file;
+}
+
+unsigned startOfLine(const std::string &text, unsigned offset) {
+    auto found = llvm::StringRef(text).substr(0, offset).rfind('\n');
+    return found == llvm::StringRef::npos ? 0 : static_cast<unsigned>(found) + 1;
+}
+
+unsigned endOfLine(const std::string &text, unsigned offset) {
+    auto found = llvm::StringRef(text).find('\n', offset);
+    return found == llvm::StringRef::npos ? static_cast<unsigned>(text.size()) : static_cast<unsigned>(found);
+}
+
+std::optional<std::string> indentationIfFirstOnLine(const std::string &text, unsigned offset) {
+    auto lineStart = startOfLine(text, offset);
+    auto indentation = text.substr(lineStart, offset - lineStart);
+    if (llvm::StringRef(indentation).find_first_not_of(" \t") != llvm::StringRef::npos) {
+        return std::nullopt;
+    }
+    return indentation;
+}
+
+std::string indentationUnit(const std::string &indentation) {
+    return llvm::StringRef(indentation).contains('\t') ? "\t" : "    ";
+}
+
+bool restOfLineIsBlank(const std::string &text, unsigned offset) {
+    auto rest = llvm::StringRef(text).slice(offset, endOfLine(text, offset));
+    return rest.find_first_not_of(" \t\r") == llvm::StringRef::npos;
+}
+
+bool containsComment(const std::string &text) {
+    llvm::StringRef rest = text;
+    return rest.contains("/*") || rest.contains("//");
+}
+
+bool mentionsIdentifier(const std::string &text, const std::string &name) {
+    bool found = false;
+    forEachRawIdentifier(text, [&](const RawIdentifier &identifier) {
+        if (identifier.text == name) {
+            found = true;
+        }
+    });
+    return found;
+}
+
+const Expr *withoutImplicit(const Expr *expression) {
+    while (expression) {
+        auto *next = expression->IgnoreParenImpCasts();
+        if (auto *temporary = dyn_cast<MaterializeTemporaryExpr>(next)) {
+            next = temporary->getSubExpr();
+        } else if (auto *bound = dyn_cast<CXXBindTemporaryExpr>(next)) {
+            next = bound->getSubExpr();
+        } else if (auto *cleanups = dyn_cast<ExprWithCleanups>(next)) {
+            next = cleanups->getSubExpr();
+        } else if (auto *constant = dyn_cast<ConstantExpr>(next)) {
+            next = constant->getSubExpr();
+        }
+        if (next == expression) {
+            return expression;
+        }
+        expression = next;
+    }
+    return expression;
+}
+
+const FunctionDecl *enclosingFunctionOf(ASTContext &context, const DynTypedNode &start) {
+    std::vector<DynTypedNode> pending{start};
+    std::set<const void *> seen;
+    while (!pending.empty()) {
+        auto node = pending.back();
+        pending.pop_back();
+        if (auto *function = node.get<FunctionDecl>()) {
+            return function;
+        }
+        for (const auto &parent : context.getParents(node)) {
+            pending.push_back(parent);
+        }
+        if (pending.size() > 64) {
+            break;
+        }
+    }
+    return nullptr;
+}
+
+bool isInTemplate(ASTContext &context, const DynTypedNode &node) {
+    auto *function = enclosingFunctionOf(context, node);
+    if (!function) {
+        return false;
+    }
+    if (function->isTemplated() || function->isTemplateInstantiation()) {
+        return true;
+    }
+    for (const DeclContext *scope = function->getDeclContext(); scope; scope = scope->getParent()) {
+        if (auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->isTemplated()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool isTypeOfShortCircuit(const BinaryOperator::Opcode opcode) { return opcode == BO_LAnd || opcode == BO_LOr; }
+
+// Climbs from the selected expression to the statement that holds it, collecting what that statement evaluates
+// before the expression and refusing where the expression may run zero or several times.
+Placement placementOf(ASTContext &context, const Expr *selected) {
+    Placement placement;
+    auto fail = [&](const char *code, std::string message) {
+        if (!placement.refusal) {
+            placement.refusal = Refusal{code, std::move(message)};
+        }
+    };
+    DynTypedNode child = DynTypedNode::create(*selected);
+    while (!placement.refusal) {
+        auto parents = context.getParents(child);
+        if (parents.size() != 1) {
+            fail(codes::UnsupportedContext, "The expression is in a template or a construct the tool cannot follow.");
+            break;
+        }
+        const DynTypedNode parent = parents[0];
+        if (parent.get<CompoundStmt>()) {
+            placement.containing = child.get<Stmt>();
+            if (!placement.containing) {
+                fail(codes::UnsupportedContext, "The expression is not in a statement of a block.");
+            } else if (placement.containing == selected) {
+                fail(codes::DiscardedExpression, "The selection is a whole statement whose value is discarded.");
+            }
+            break;
+        }
+        if (auto *expression = parent.get<Expr>()) {
+            if (isa<LambdaExpr, StmtExpr, UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, CXXTypeidExpr, CXXFoldExpr,
+                    RequiresExpr>(expression)) {
+                fail(isa<LambdaExpr>(expression) ? codes::UnsupportedContext : codes::UnevaluatedOperand,
+                     "The expression is inside a lambda or an unevaluated operand, or a construct that may evaluate "
+                     "it another number of times.");
+                break;
+            }
+            const Stmt *childStatement = child.get<Stmt>();
+            bool skipSiblings = false;
+            if (auto *binary = dyn_cast<BinaryOperator>(expression)) {
+                bool isLeft = binary->getLHS() == childStatement;
+                if (isTypeOfShortCircuit(binary->getOpcode()) && !isLeft) {
+                    fail(codes::EvaluationCount, "The expression is the right operand of && or ||, so it may not run.");
+                    break;
+                }
+                if (isLeft && (isTypeOfShortCircuit(binary->getOpcode()) || binary->getOpcode() == BO_Comma ||
+                               binary->getOpcode() == BO_Shl || binary->getOpcode() == BO_Shr)) {
+                    skipSiblings = true;
+                }
+                if (!isLeft && binary->isAssignmentOp()) {
+                    skipSiblings = true;
+                }
+            } else if (auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
+                if (conditional->getCond() != childStatement) {
+                    fail(codes::EvaluationCount, "The expression is in a branch of a conditional expression.");
+                    break;
+                }
+                skipSiblings = true;
+            } else if (auto *call = dyn_cast<CXXOperatorCallExpr>(expression)) {
+                auto op = call->getOperator();
+                if (call->getNumArgs() == 2 && call->getArg(0) == childStatement &&
+                    (op == OO_LessLess || op == OO_GreaterGreater)) {
+                    skipSiblings = true;
+                }
+                if (call->getNumArgs() == 2 && call->getArg(1) == childStatement && call->isAssignmentOp()) {
+                    skipSiblings = true;
+                }
+                if (op == OO_AmpAmp || op == OO_PipePipe) {
+                    // Overloaded, so both operands are evaluated, in an unspecified order.
+                }
+            }
+            for (const Stmt *sibling : expression->children()) {
+                if (sibling == childStatement || !sibling) {
+                    continue;
+                }
+                auto *siblingExpression = dyn_cast<Expr>(sibling);
+                if (!siblingExpression) {
+                    fail(codes::UnsupportedContext, "The expression is in a construct with statements in it.");
+                    break;
+                }
+                if (!skipSiblings) {
+                    placement.evaluatedBefore.push_back(siblingExpression);
+                }
+            }
+            child = parent;
+            continue;
+        }
+        if (auto *variable = parent.get<VarDecl>()) {
+            if (variable->isStaticLocal() || variable->isConstexpr() || variable->getType()->isArrayType() ||
+                variable->isStaticDataMember() || isa<DecompositionDecl>(variable)) {
+                fail(codes::UnsupportedContext,
+                     "The initializer is of a static, constexpr, array or structured binding variable.");
+                break;
+            }
+            child = parent;
+            continue;
+        }
+        if (auto *declarationStatement = parent.get<DeclStmt>()) {
+            for (const Decl *declaration : declarationStatement->decls()) {
+                if (declaration == child.get<Decl>()) {
+                    break;
+                }
+                if (auto *earlier = dyn_cast<VarDecl>(declaration); earlier && earlier->getInit()) {
+                    placement.evaluatedBefore.push_back(earlier->getInit());
+                }
+            }
+            child = parent;
+            continue;
+        }
+        if (parent.get<ReturnStmt>()) {
+            child = parent;
+            continue;
+        }
+        if (auto *branch = parent.get<IfStmt>()) {
+            if (branch->getCond() != child.get<Stmt>() || branch->getInit() || branch->getConditionVariable() ||
+                branch->isConstexpr() || branch->isConsteval()) {
+                fail(codes::UnsupportedContext,
+                     "The expression is in the body, init statement or declaration of an if, or an else if condition.");
+                break;
+            }
+            child = parent;
+            continue;
+        }
+        if (auto *selection = parent.get<SwitchStmt>()) {
+            if (selection->getCond() != child.get<Stmt>() || selection->getInit() ||
+                selection->getConditionVariable()) {
+                fail(codes::UnsupportedContext,
+                     "The expression is in the body of a switch, or one with an init statement.");
+                break;
+            }
+            child = parent;
+            continue;
+        }
+        fail(codes::EvaluationCount,
+             "The expression is in a loop condition, a loop header, a label or a one-line statement body, where a "
+             "statement before it would run another number of times or has no place.");
+    }
+    return placement;
+}
+
+std::optional<std::string> whyNameIsTaken(ASTContext &context, const TranslationUnitBindings &unit,
+                                          const FunctionDecl *function, const std::string &fileText,
+                                          const std::string &name) {
+    auto functionRange = fileRangeOf(context, function->getSourceRange());
+    if (!functionRange) {
+        return "The function is written with a macro.";
+    }
+    if (mentionsIdentifier(fileText.substr(functionRange->begin, functionRange->end - functionRange->begin), name)) {
+        return "The name `" + name + "` is already used in the function.";
+    }
+    if (unit.macroNames.count(name)) {
+        return "The name `" + name + "` is a macro.";
+    }
+    auto declarationName = DeclarationName(&context.Idents.get(name));
+    for (const DeclContext *scope = function->getDeclContext(); scope; scope = scope->getParent()) {
+        if (!scope->lookup(declarationName).empty()) {
+            return "The name `" + name + "` is already declared in a scope that sees the function.";
+        }
+        if (auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
+            CXXBasePaths paths;
+            if (record->lookupInBases(
+                    [&](const CXXBaseSpecifier *specifier, CXXBasePath &) {
+                        auto *base = specifier->getType()->getAsCXXRecordDecl();
+                        return base && !base->lookup(declarationName).empty();
+                    },
+                    paths)) {
+                return "The name `" + name + "` is a member of a base class.";
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// How the variable is used where the expression stood, to be sure that an lvalue in its place means the same.
+bool contextTreatsValueByValue(ASTContext &context, const Expr *selected, const FunctionDecl *function,
+                               bool allowCaseLabel) {
+    DynTypedNode node = DynTypedNode::create(*selected);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const DynTypedNode parent = parents[0];
+        if (auto *paren = parent.get<ParenExpr>()) {
+            node = DynTypedNode::create(*paren);
+            continue;
+        }
+        if (auto *cast = parent.get<ImplicitCastExpr>()) {
+            node = DynTypedNode::create(*cast);
+            continue;
+        }
+        if (auto *cleanups = parent.get<ExprWithCleanups>()) {
+            node = DynTypedNode::create(*cleanups);
+            continue;
+        }
+        if (auto *explicitCast = parent.get<ExplicitCastExpr>()) {
+            return !explicitCast->getTypeAsWritten()->isReferenceType() && !isa<CXXReinterpretCastExpr>(explicitCast);
+        }
+        if (auto *call = parent.get<CallExpr>()) {
+            auto *callee = call->getDirectCallee();
+            if (!callee || call->getCallee()->IgnoreParenImpCasts() == node.get<Stmt>()) {
+                return false;
+            }
+            for (unsigned index = 0; index < call->getNumArgs(); ++index) {
+                if (call->getArg(index) == node.get<Stmt>() ||
+                    call->getArg(index)->IgnoreParenImpCasts() == node.get<Stmt>()) {
+                    if (isa<CXXOperatorCallExpr>(call) && isa<CXXMethodDecl>(callee)) {
+                        // The first argument of a member operator call is the object.
+                        if (index == 0) {
+                            return false;
+                        }
+                        --index;
+                    }
+                    return index >= callee->getNumParams() ? callee->isVariadic()
+                                                           : !callee->getParamDecl(index)->getType()->isReferenceType();
+                }
+            }
+            return false;
+        }
+        if (auto *construct = parent.get<CXXConstructExpr>()) {
+            auto *constructor = construct->getConstructor();
+            for (unsigned index = 0; index < construct->getNumArgs(); ++index) {
+                if (construct->getArg(index) == node.get<Stmt>() ||
+                    construct->getArg(index)->IgnoreParenImpCasts() == node.get<Stmt>()) {
+                    return !constructor->getParamDecl(index)->getType()->isReferenceType();
+                }
+            }
+            return false;
+        }
+        if (auto *binary = parent.get<BinaryOperator>()) {
+            return !binary->isAssignmentOp() || binary->getRHS()->IgnoreParenImpCasts() == node.get<Stmt>() ? true
+                                                                                                            : false;
+        }
+        if (parent.get<CaseStmt>()) {
+            return allowCaseLabel;
+        }
+        if (parent.get<UnaryOperator>() || parent.get<ArraySubscriptExpr>() ||
+            parent.get<AbstractConditionalOperator>() || parent.get<IfStmt>() || parent.get<SwitchStmt>()) {
+            return true;
+        }
+        if (parent.get<ReturnStmt>()) {
+            return function && !function->getReturnType()->isReferenceType() &&
+                   !function->getReturnType()->isUndeducedType();
+        }
+        if (auto *variable = parent.get<VarDecl>()) {
+            return !variable->getType()->isReferenceType() && !variable->getType()->isUndeducedType() &&
+                   !variable->getType()->isDecltypeType();
+        }
+        return false;
+    }
+}
+
+static bool macroUsesLineOrCounter(Preprocessor &preprocessor, const IdentifierInfo *name,
+                                   std::set<const IdentifierInfo *> &visited) {
+    if (!visited.insert(name).second) {
+        return false;
+    }
+    if (name->getName() == "__LINE__" || name->getName() == "__COUNTER__") {
+        return true;
+    }
+    auto *info = preprocessor.getMacroInfo(const_cast<IdentifierInfo *>(name));
+    if (!info) {
+        return false;
+    }
+    for (const auto &token : info->tokens()) {
+        if (token.is(tok::identifier) || token.getIdentifierInfo()) {
+            if (auto *identifier = token.getIdentifierInfo();
+                identifier && macroUsesLineOrCounter(preprocessor, identifier, visited)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool textUsesLineOrCounterMacros(Preprocessor &preprocessor, const std::string &text) {
+    bool uses = false;
+    std::set<const IdentifierInfo *> visited;
+    forEachRawIdentifier(text, [&](const RawIdentifier &identifier) {
+        auto &info = preprocessor.getIdentifierTable().get(identifier.text);
+        if (macroUsesLineOrCounter(preprocessor, &info, visited)) {
+            uses = true;
+        }
+    });
+    return uses;
+}
+
+} // namespace riktig

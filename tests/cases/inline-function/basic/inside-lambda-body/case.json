@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.prim.lambda]",
+    "C++ [stmt.block]"
+  ],
+  "notes": "The argument local is declared inside the lambda body, before the statement containing the call."
+}

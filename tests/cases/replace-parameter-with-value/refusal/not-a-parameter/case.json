@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "The cursor is on a local variable, not a parameter.",
+  "refuse": "invalid-parameter"
+}

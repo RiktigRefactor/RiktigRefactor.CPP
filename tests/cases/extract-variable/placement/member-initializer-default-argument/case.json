@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [dcl.fct.default]"
+  ],
+  "notes": "A default argument is not in a function body."
+}

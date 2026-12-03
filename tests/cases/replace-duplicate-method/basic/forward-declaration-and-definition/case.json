@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 11,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "Every declaration of the duplicate, the prototype and the definition, is deleted."
+}

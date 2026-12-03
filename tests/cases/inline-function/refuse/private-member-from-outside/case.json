@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [class.access]",
+    "C++ [class.static.mfct]"
+  ],
+  "notes": "The body uses a private static member that the caller cannot access.",
+  "refuse": "would-introduce-errors"
+}

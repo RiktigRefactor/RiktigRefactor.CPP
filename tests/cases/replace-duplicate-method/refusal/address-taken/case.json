@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.unary.op]"
+  ],
+  "refuse": "member-function-pointer",
+  "notes": "The duplicate is used by taking its address, not by calling it."
+}

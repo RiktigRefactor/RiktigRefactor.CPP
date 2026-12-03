@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "Branches without braces; the cursor is on the target of one branch assignment."
+}

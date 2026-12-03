@@ -1,0 +1,11 @@
+{
+  "refuse": "discarded-expression",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [stmt.expr]",
+    "C++ [expr.context]"
+  ],
+  "notes": "The whole expression statement discards its value."
+}

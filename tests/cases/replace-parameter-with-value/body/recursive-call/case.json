@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "The recursive call in the body passes the same literal and counts as a call."
+}

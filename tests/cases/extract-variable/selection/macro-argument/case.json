@@ -1,0 +1,10 @@
+{
+  "refuse": "invalid-selection",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [cpp.subst]"
+  ],
+  "notes": "An expression written in a macro argument is not supported."
+}

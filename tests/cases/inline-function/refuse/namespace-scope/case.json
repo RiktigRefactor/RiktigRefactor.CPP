@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [basic.start.static]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "There is no statement to put the argument locals before.",
+  "refuse": "unsupported-context"
+}

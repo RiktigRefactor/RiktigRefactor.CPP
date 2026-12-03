@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "subtotal"
+  },
+  "spec": [
+    "C++ [lex.comment]",
+    "C++ [expr.add]"
+  ],
+  "notes": "A comment inside the selection moves with the expression."
+}

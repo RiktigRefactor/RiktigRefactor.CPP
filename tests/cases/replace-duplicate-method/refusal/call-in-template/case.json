@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [temp.res]"
+  ],
+  "refuse": "member-function-pointer",
+  "notes": "A call of the duplicate appears in a function template. POSSIBLE IMPLEMENTATION BUG: the spec expects template-involved, but the call in the template pattern is reported as a use other than a call (member-function-pointer). Refused either way."
+}

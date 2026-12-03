@@ -1,0 +1,12 @@
+{
+  "refuse": "name-collision",
+  "options": {
+    "newName": "scale"
+  },
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A local named like a global would capture the later use of the global."
+}

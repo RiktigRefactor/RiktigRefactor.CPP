@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.scope.namespace]",
+    "C++ [namespace.def]"
+  ],
+  "notes": "Both functions are in the same namespace; calls outside are qualified."
+}

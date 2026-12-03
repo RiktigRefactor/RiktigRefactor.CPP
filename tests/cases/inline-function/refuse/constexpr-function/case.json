@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.constexpr]"
+  ],
+  "notes": "constexpr functions are refused with the template-involved code.",
+  "refuse": "template-involved"
+}

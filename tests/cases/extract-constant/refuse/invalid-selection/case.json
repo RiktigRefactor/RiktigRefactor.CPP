@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "width"
+  },
+  "spec": [
+    "C++ [expr.pre]"
+  ],
+  "notes": "The selection covers part of a token sequence that is not a single expression.",
+  "refuse": "invalid-selection"
+}

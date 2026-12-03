@@ -1,0 +1,11 @@
+{
+  "refuse": "invalid-identifier",
+  "options": {
+    "newName": "class"
+  },
+  "spec": [
+    "C++ [lex.name]",
+    "C++ [lex.key]"
+  ],
+  "notes": "A keyword is not a valid name."
+}

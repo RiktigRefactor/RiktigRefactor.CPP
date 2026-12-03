@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [class.static.mfct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "A static method called as Cls::f(x) is inlined; the body uses only its parameter."
+}

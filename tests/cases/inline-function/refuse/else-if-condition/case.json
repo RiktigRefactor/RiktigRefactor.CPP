@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "An else-if condition has no block statement to put the argument locals before.",
+  "refuse": "unsupported-context"
+}

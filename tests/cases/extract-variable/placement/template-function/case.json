@@ -1,0 +1,10 @@
+{
+  "refuse": "template-involved",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [temp.res]"
+  ],
+  "notes": "Templates are not supported."
+}

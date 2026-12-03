@@ -1,0 +1,10 @@
+{
+  "refuse": "macro-involved",
+  "options": {
+    "newName": "LIMIT"
+  },
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "notes": "A macro with the new name would be expanded in the declaration."
+}

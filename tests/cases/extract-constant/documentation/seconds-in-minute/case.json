@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "seconds_per_minute"
+  },
+  "spec": [
+    "C++ [dcl.constexpr]"
+  ],
+  "notes": "Documentation example shown in the README."
+}

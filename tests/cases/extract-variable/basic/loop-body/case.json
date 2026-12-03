@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "next"
+  },
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "A statement in a loop body runs once per iteration, and so does the new declaration."
+}

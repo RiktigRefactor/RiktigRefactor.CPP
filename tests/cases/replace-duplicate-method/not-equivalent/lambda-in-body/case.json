@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.prim.lambda]"
+  ],
+  "refuse": "function-name-observed",
+  "notes": "Constructs the comparer does not know, such as lambdas, make the bodies not equivalent (or the lambda refusal applies first; the expected code records what the implementation gives)."
+}

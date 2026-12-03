@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.call]"
+  ],
+  "notes": "One call passes a variable.",
+  "refuse": "not-a-literal"
+}

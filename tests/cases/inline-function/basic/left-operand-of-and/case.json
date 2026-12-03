@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.log.and]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "The left operand of && is always evaluated exactly once, so inlining is accepted."
+}

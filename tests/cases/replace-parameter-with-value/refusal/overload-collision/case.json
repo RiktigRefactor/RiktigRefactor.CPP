@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [over.load]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "Removing the parameter would give the function the signature of another overload.",
+  "refuse": "name-collision"
+}

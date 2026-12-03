@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [lex.bool]",
+    "C++ [lex.ccon]"
+  ],
+  "notes": "A boolean literal for one parameter."
+}

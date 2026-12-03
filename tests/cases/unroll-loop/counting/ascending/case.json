@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "A counting loop over integer literals becomes one block per iteration, each declaring its own counter."
+}

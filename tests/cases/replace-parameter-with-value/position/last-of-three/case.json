@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "Removing the last parameter."
+}

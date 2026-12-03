@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 12,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [stmt.while]"
+  ],
+  "notes": "Identical for and while loops are equivalent."
+}

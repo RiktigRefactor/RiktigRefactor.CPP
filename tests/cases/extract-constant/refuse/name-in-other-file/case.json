@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "shared_name"
+  },
+  "spec": [
+    "C++ [basic.scope.declarative]"
+  ],
+  "notes": "BUG: the name is spelled in another translation unit's file, which the implementation does not look at, so it succeeds instead of refusing name-collision.",
+  "refuse": "name-collision"
+}

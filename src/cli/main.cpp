@@ -1,10 +1,17 @@
 #include "ConvertToInstanceMethod.h"
+#include "ExtractConstant.h"
 #include "ExtractIife.h"
 #include "ExtractObjectFromArguments.h"
+#include "ExtractVariable.h"
+#include "InlineFunction.h"
 #include "MakeMethodStatic.h"
 #include "MoveStaticMember.h"
 #include "Rename.h"
+#include "ReplaceDuplicateMethod.h"
+#include "ReplaceParameterWithValue.h"
 #include "Results.h"
+#include "ReturnFromEachBranch.h"
+#include "UnrollLoop.h"
 #include "Workspace.h"
 
 #include "llvm/Support/FileSystem.h"
@@ -32,6 +39,13 @@ const char *usage = R"(Usage:
   riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> [--apply] [--json]
   riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> [--apply] [--json]
   riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] [--apply] [--json]
+  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> [--apply] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --name <name> [--apply] [--json]
+  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--duplicate-file <file>] --duplicate-at <line>:<column> [--apply] [--json]
+  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
@@ -232,6 +246,76 @@ int main(int argc, char **argv) {
             request.parameters.push_back(name.trim().str());
         }
         return report(*workspace, extractObjectFromArguments(*workspace, request), json, apply);
+    }
+    if (command == "return-from-each-branch") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, returnFromEachBranch(*workspace, ReturnFromEachBranchRequest{file, *at}), json,
+                      apply);
+    }
+    if (command == "extract-variable") {
+        auto from = parsePosition(options["from"]);
+        auto to = parsePosition(options["to"]);
+        if (!from || !to || options["new-name"].empty()) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace,
+                      extractVariable(*workspace, ExtractVariableRequest{file, *from, *to, options["new-name"]}), json,
+                      apply);
+    }
+    if (command == "extract-constant") {
+        auto from = parsePosition(options["from"]);
+        auto to = parsePosition(options["to"]);
+        if (!from || !to || options["name"].empty()) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace,
+                      extractConstant(*workspace, ExtractConstantRequest{file, *from, *to, options["name"]}), json,
+                      apply);
+    }
+    if (command == "replace-parameter-with-value") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, replaceParameterWithValue(*workspace, ReplaceParameterWithValueRequest{file, *at}),
+                      json, apply);
+    }
+    if (command == "inline-function") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, inlineFunction(*workspace, InlineFunctionRequest{file, *at}), json, apply);
+    }
+    if (command == "replace-duplicate-method") {
+        auto at = parsePosition(options["at"]);
+        auto duplicateAt = parsePosition(options["duplicate-at"]);
+        if (!at || !duplicateAt) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        auto duplicateFile =
+            options.count("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
+        return report(
+            *workspace,
+            replaceDuplicateMethod(*workspace, ReplaceDuplicateMethodRequest{file, *at, duplicateFile, *duplicateAt}),
+            json, apply);
+    }
+    if (command == "unroll-loop") {
+        auto at = parsePosition(options["at"]);
+        if (!at) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace, unrollLoop(*workspace, UnrollLoopRequest{file, *at}), json, apply);
     }
     llvm::errs() << "Unknown command " << command << "\n" << usage;
     return ExitError;

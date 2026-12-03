@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [lex.string]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "A const char* parameter initialised from a string literal."
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [class.ctor]"
+  ],
+  "notes": "A constructor cannot be refactored. BUG: the case runner currently crashes with an assertion in NamedDecl::getName (name is not a simple identifier) instead of refusing with unsupported-method.",
+  "refuse": "unsupported-method"
+}

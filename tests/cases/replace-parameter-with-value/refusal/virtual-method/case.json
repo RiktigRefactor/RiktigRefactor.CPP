@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [class.virtual]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The method is virtual, so overriders must change too.",
+  "refuse": "virtual-dispatch"
+}

@@ -1,0 +1,11 @@
+{
+  "refuse": "unevaluated-operand",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.sizeof]",
+    "C++ [expr.context]"
+  ],
+  "notes": "The operand of sizeof is never evaluated."
+}

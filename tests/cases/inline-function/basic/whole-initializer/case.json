@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.init]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The call is the whole initializer, so the returned expression needs no parentheses."
+}

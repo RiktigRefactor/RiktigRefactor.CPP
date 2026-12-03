@@ -1,0 +1,10 @@
+{
+  "refuse": "preprocessor-region",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The selection contains a conditional inclusion directive, which cannot be moved."
+}

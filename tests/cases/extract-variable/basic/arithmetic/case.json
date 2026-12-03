@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "subtotal"
+  },
+  "spec": [
+    "C++ [expr.mul]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "A scalar prvalue becomes an auto variable declared before its statement."
+}

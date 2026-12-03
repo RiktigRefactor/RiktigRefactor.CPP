@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "spec": [
+    "C++ [expr.prim.lambda.closure]"
+  ],
+  "notes": "A statement of a lambda body is a statement of a block, so the variable is declared inside the lambda."
+}

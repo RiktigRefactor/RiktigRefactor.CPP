@@ -1,0 +1,8 @@
+{
+  "refuse": "loop-variable-modified",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "The body skips an iteration by assigning the counter; unrolled copies would not carry the update."
+}

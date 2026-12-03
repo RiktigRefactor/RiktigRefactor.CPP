@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "greeting"
+  },
+  "spec": [
+    "C++ [lex.string]",
+    "C++ [dcl.init.string]"
+  ],
+  "notes": "A string literal becomes a constexpr char array."
+}

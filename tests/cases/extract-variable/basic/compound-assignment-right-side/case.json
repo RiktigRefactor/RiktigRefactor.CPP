@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "increment"
+  },
+  "spec": [
+    "C++ [expr.ass]"
+  ],
+  "notes": "The right operand of an assignment is sequenced before the left, so nothing is read before the selection."
+}

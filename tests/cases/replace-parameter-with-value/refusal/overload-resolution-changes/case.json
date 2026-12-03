@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [over.match]",
+    "C++ [over.ics.rank]"
+  ],
+  "notes": "After removal, a call of another overload would bind to this function instead.",
+  "refuse": "binding-would-change"
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "The cursor is on a use of the parameter in the body."
+}

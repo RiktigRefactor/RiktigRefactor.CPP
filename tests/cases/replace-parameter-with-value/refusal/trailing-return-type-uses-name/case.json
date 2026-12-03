@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.decl]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "The parameter name is used in the trailing return type.",
+  "refuse": "unsupported-context"
+}

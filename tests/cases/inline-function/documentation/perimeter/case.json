@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "Documentation example: the arguments become locals named after the parameters and the returned expression takes the call place, in parentheses."
+}

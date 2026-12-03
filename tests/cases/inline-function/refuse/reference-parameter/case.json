@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [dcl.ref]"
+  ],
+  "notes": "A reference parameter is not supported.",
+  "refuse": "unsupported-parameter"
+}

@@ -1,0 +1,9 @@
+{
+  "refuse": "branch-does-not-assign",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "Without an else, the variable keeps its earlier value on the other path."
+}

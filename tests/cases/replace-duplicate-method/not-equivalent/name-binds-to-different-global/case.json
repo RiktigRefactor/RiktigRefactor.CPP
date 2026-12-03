@@ -1,0 +1,16 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 8,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.lookup.unqual]",
+    "C++ [basic.scope.namespace]"
+  ],
+  "refuse": "not-equivalent",
+  "naiveShouldFail": true,
+  "notes": "The bodies read the same text but each names a different global."
+}

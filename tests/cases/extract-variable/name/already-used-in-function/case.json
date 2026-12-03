@@ -1,0 +1,10 @@
+{
+  "refuse": "name-collision",
+  "options": {
+    "newName": "total"
+  },
+  "spec": [
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "The name is already declared in the function."
+}

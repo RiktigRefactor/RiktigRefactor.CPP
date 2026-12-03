@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "An argument is an expression over caller variables; each parameter becomes a local."
+}

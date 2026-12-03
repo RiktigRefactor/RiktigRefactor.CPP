@@ -1,0 +1,11 @@
+{
+  "options": {
+    "name": "size"
+  },
+  "spec": [
+    "C++ [class.mem]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The name is a member of the class holding the function.",
+  "refuse": "name-collision"
+}

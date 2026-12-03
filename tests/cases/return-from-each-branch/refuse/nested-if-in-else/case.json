@@ -1,0 +1,8 @@
+{
+  "refuse": "branch-does-not-assign",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "An else block that holds another if is not followed."
+}

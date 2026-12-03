@@ -1,0 +1,10 @@
+{
+  "refuse": "invalid-selection",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.add]"
+  ],
+  "notes": "a + b is not a node of a + b + c, which is (a + b) + c; the selection b + c is not a node either."
+}

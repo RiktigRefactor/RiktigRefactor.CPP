@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [expr.cond]"
+  ],
+  "notes": "The condition of ?: is evaluated exactly once."
+}

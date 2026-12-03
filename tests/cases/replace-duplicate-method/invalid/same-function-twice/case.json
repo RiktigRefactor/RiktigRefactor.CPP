@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 12
+    }
+  },
+  "spec": [
+    "C++ [basic.def.odr]"
+  ],
+  "refuse": "invalid-target",
+  "notes": "The function to keep and the duplicate are the same function."
+}

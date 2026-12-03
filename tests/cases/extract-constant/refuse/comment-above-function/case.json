@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "step"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A comment right above the function would seem to describe the constant.",
+  "refuse": "unsupported-context"
+}

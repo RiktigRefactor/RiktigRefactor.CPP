@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "offset"
+  },
+  "spec": [
+    "C++ [expr.unary.op]",
+    "C++ [lex.icon]"
+  ],
+  "notes": "A sign on a number is part of the literal."
+}

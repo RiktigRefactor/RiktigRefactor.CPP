@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "LONG_MAX"
+  },
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The name is a macro defined in a system header, so it cannot be spelled in the workspace.",
+  "refuse": "macro-involved"
+}

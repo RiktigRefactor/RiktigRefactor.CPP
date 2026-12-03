@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [namespace.qual]",
+    "C++ [basic.scope.namespace]"
+  ],
+  "notes": "A qualified call outside the namespace keeps its qualifier: geometry::side(1)."
+}

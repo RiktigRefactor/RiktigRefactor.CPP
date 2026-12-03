@@ -1,0 +1,11 @@
+{
+  "refuse": "unsupported-context",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "The unbraced body of an if has no place for a declaration."
+}

@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.lookup.unqual]"
+  ],
+  "refuse": "no-symbol",
+  "notes": "The duplicate cursor is on a keyword, not a function."
+}

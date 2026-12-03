@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [stmt.stmt]"
+  ],
+  "notes": "The statement is not first on its line, so there is no line to insert before."
+}

@@ -55,4 +55,27 @@ A new code is listed in the release notes.
 | `receiver-conversion` | Convert static method to instance method: a call's receiver argument is converted to the class (such as by a converting constructor), which would happen at another time or not at all. |
 | `non-contiguous-parameters` | Extract object from arguments: the grouped parameters are not next to each other. |
 | `unsupported-default` | Extract object from arguments: a grouped parameter's default argument is not a constant, so as a default member initializer it would look names up in another scope. |
+| `not-an-unrollable-loop` | Unroll loop: the cursor is not on the header of a counting loop over integer literals or a range-for over a braced list of literals. |
+| `iteration-count` | Unroll loop: the loop runs no times or more than 10 times. |
+| `loop-variable-modified` | Unroll loop: the body assigns the counter, takes its address, binds a reference to it, or a lambda captures it by reference. |
+| `not-a-returned-variable` | Return from each branch: the cursor is not on the variable of a `return` that follows an `if`, or on the target of an assignment that ends one of its branches. |
+| `branch-does-not-assign` | Return from each branch: a branch does not end with a plain assignment to the variable, there is no `else`, or the chain is nested or `if constexpr`. |
+| `not-a-local-variable` | Return from each branch: the variable is not a scalar local or by-value parameter of the function (a reference, static, or captured one). |
+| `return-type-differs` | Return from each branch: the function's return type is not the variable's type. |
+| `variable-observable` | Return from each branch: the variable is used other than by reading it or assigning it with `=`, so its address or a lambda could observe it after the return. |
+| `evaluation-count` | Extract variable, Inline function: the expression or call may run zero or several times in its statement (right operand of `&&` or `||`, branch of `?:`, loop condition, `else if` condition). |
+| `not-a-literal` | Extract constant: the selection is not a number, character, boolean or string literal. Replace parameter with value: a call passes something other than a literal. |
+| `no-calls` | Replace parameter with value: nothing calls the function, so there is no value to substitute. |
+| `different-values` | Replace parameter with value: the calls do not all pass the same literal, of the same type. |
+| `body-not-simple` | Inline function: the function's body is not a single `return` of a scalar value. |
+| `return-conversion` | Inline function: the returned expression is converted or is an lvalue, so the call and the expression differ in type or value category. |
+| `signature-differs` | Replace duplicate method: the two functions differ in return type, parameter types, exception specification, specifiers or attributes. |
+| `not-equivalent` | Replace duplicate method: the bodies are not identical after binding, or use a construct the tool cannot compare. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. |
+
+## Existing codes used by the newer refactorings
+
+- `invalid-selection`, `invalid-identifier`, `name-collision`, `macro-involved`, `preprocessor-region`, `unsupported-context`, `template-involved`, `unevaluated-operand`, `discarded-expression`, `target-typed-expression`, `evaluation-order`: Extract variable, Extract constant and Inline function use them as Extract IIFE does for selections, and as Rename does for names.
+- `would-introduce-errors`, `binding-would-change`: the re-parse of the result does not compile, or a name binds differently.
+- `member-function-pointer`, `virtual-dispatch`, `unsupported-method`, `unsupported-parameter`, `unsupported-default`, `declared-outside-workspace`, `reference-outside-workspace`, `invalid-parameter`: Replace parameter with value, Inline function and Replace duplicate method use them as Extract object from arguments does.
+- `invalid-target`, `unsupported-target`: Replace duplicate method: the two functions are the same, or are in different namespaces.

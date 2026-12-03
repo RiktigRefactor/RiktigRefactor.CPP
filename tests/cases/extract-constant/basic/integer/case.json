@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "seconds_per_minute"
+  },
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [basic.link]"
+  ],
+  "notes": "A literal becomes a constexpr variable before the function that holds it."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "count"
+  },
+  "spec": [
+    "C++ [expr.sizeof]"
+  ],
+  "notes": "A string literal in sizeof would be measured as a char array, not as the constant.",
+  "refuse": "target-typed-expression"
+}

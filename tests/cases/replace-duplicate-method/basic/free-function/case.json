@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [expr.call]"
+  ],
+  "notes": "Two functions with identical bodies: calls of the second go to the first, and the second is deleted."
+}

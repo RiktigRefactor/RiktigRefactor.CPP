@@ -1,0 +1,13 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 10,
+      "column": 12
+    }
+  },
+  "spec": [
+    "C++ [expr.call]"
+  ],
+  "notes": "The duplicate cursor is on a call of the duplicate rather than its declaration."
+}

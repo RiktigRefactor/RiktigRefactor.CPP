@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "mask"
+  },
+  "spec": [
+    "C++ [lex.icon]"
+  ],
+  "notes": "The suffix keeps the type unsigned int; a plain int would change the arithmetic."
+}

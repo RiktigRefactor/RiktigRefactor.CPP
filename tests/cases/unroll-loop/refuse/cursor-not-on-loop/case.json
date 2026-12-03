@@ -1,0 +1,7 @@
+{
+  "refuse": "not-an-unrollable-loop",
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "The cursor is not on a loop header."
+}

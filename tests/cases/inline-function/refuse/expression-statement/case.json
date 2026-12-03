@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.expr]"
+  ],
+  "notes": "The call is a whole expression statement whose value is discarded.",
+  "refuse": "discarded-expression"
+}

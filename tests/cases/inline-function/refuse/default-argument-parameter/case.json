@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.fct.default]"
+  ],
+  "notes": "A parameter with a default argument is not supported.",
+  "refuse": "unsupported-parameter"
+}

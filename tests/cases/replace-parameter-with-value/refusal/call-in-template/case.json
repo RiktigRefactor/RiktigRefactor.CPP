@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [temp.inst]"
+  ],
+  "notes": "A call inside a template body is not supported.",
+  "refuse": "template-involved"
+}

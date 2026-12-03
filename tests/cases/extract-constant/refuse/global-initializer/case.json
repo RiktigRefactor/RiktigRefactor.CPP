@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "base"
+  },
+  "spec": [
+    "C++ [basic.start.static]"
+  ],
+  "notes": "A literal outside a function body is not supported.",
+  "refuse": "unsupported-context"
+}

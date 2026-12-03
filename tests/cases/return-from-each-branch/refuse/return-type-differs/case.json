@@ -1,0 +1,8 @@
+{
+  "refuse": "return-type-differs",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [conv.integral]"
+  ],
+  "notes": "The variable is an int but the function returns long."
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "Documentation example: every call passes 0.5 for the rate."
+}

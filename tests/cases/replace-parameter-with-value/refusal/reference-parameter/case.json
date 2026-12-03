@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.ref]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "A reference parameter is not a scalar by-value parameter.",
+  "refuse": "unsupported-parameter"
+}

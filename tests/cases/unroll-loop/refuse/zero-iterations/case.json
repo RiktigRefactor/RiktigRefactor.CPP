@@ -1,0 +1,7 @@
+{
+  "refuse": "iteration-count",
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "A loop that never runs is refused rather than deleted."
+}

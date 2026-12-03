@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [cpp.replace]",
+    "C++ [expr.call]"
+  ],
+  "notes": "A call is written inside a macro.",
+  "refuse": "macro-involved"
+}

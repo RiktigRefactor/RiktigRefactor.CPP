@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "The body assigns to the parameter; the new local is just as assignable."
+}

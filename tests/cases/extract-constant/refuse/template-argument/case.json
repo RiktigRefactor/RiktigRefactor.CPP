@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "width"
+  },
+  "spec": [
+    "C++ [temp.arg.nontype]"
+  ],
+  "notes": "A non-type template argument is target typed.",
+  "refuse": "target-typed-expression"
+}

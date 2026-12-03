@@ -57,6 +57,29 @@ inline constexpr const char *ReceiverConversion = "receiver-conversion";
 inline constexpr const char *NonContiguousParameters = "non-contiguous-parameters";
 inline constexpr const char *UnsupportedDefault = "unsupported-default";
 
+inline constexpr const char *NotAnUnrollableLoop = "not-an-unrollable-loop";
+inline constexpr const char *IterationCount = "iteration-count";
+inline constexpr const char *LoopVariableModified = "loop-variable-modified";
+
+inline constexpr const char *NotAReturnedVariable = "not-a-returned-variable";
+inline constexpr const char *BranchDoesNotAssign = "branch-does-not-assign";
+inline constexpr const char *NotALocalVariable = "not-a-local-variable";
+inline constexpr const char *ReturnTypeDiffers = "return-type-differs";
+inline constexpr const char *VariableObservable = "variable-observable";
+
+inline constexpr const char *EvaluationCount = "evaluation-count";
+
+inline constexpr const char *NotALiteral = "not-a-literal";
+
+inline constexpr const char *NoCalls = "no-calls";
+inline constexpr const char *DifferentValues = "different-values";
+
+inline constexpr const char *BodyNotSimple = "body-not-simple";
+inline constexpr const char *ReturnConversion = "return-conversion";
+
+inline constexpr const char *SignatureDiffers = "signature-differs";
+inline constexpr const char *NotEquivalent = "not-equivalent";
+
 inline constexpr const char *InternalVerificationFailed = "internal-verification-failed";
 
 } // namespace riktig::refusal_codes

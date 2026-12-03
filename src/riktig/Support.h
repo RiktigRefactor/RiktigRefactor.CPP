@@ -1,0 +1,77 @@
+#pragma once
+
+#include "FunctionRefactoring.h"
+#include "Protocol.h"
+#include "Results.h"
+#include "Workspace.h"
+
+#include "clang/AST/ASTContext.h"
+#include "clang/AST/ASTTypeTraits.h"
+#include "clang/AST/Expr.h"
+#include "clang/AST/Stmt.h"
+
+#include <optional>
+#include <string>
+#include <vector>
+
+// Small helpers shared by the refactorings that edit text inside one function body.
+namespace riktig {
+
+// Re-parses the workspace with the edits and refuses when it no longer compiles.
+std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const EditMap &edits,
+                                            const std::string &refactoringName);
+
+// The unit and AST node found for a file; units that include the same file give the same answer, so the first wins.
+bool unitCovers(const TranslationUnitBindings &unit, const std::string &file);
+
+// The whitespace at the start of the line holding `offset`, or nothing when other text comes before `offset` on it.
+std::optional<std::string> indentationIfFirstOnLine(const std::string &text, unsigned offset);
+// One level of indentation, in the style of `indentation`.
+std::string indentationUnit(const std::string &indentation);
+// True when only whitespace follows `offset` on its line.
+bool restOfLineIsBlank(const std::string &text, unsigned offset);
+unsigned startOfLine(const std::string &text, unsigned offset);
+unsigned endOfLine(const std::string &text, unsigned offset);
+
+bool containsComment(const std::string &text);
+bool mentionsIdentifier(const std::string &text, const std::string &name);
+
+// The expression without implicit conversions, parentheses and temporaries around it.
+const clang::Expr *withoutImplicit(const clang::Expr *expression);
+
+// True when the stmt or declaration is inside a function template, a member of a class template, or a generic lambda.
+bool isInTemplate(clang::ASTContext &context, const clang::DynTypedNode &node);
+
+// The nearest enclosing function declaration.
+const clang::FunctionDecl *enclosingFunctionOf(clang::ASTContext &context, const clang::DynTypedNode &node);
+
+struct Refusal {
+    const char *code;
+    std::string message;
+};
+
+// The statement that holds an expression, and what that statement evaluates before the expression.
+struct Placement {
+    const clang::Stmt *containing = nullptr;
+    std::vector<const clang::Expr *> evaluatedBefore;
+    std::optional<Refusal> refusal;
+};
+
+// Climbs from the expression to the statement that holds it, collecting what that statement evaluates before the
+// expression and refusing where the expression may run zero or several times.
+Placement placementOf(clang::ASTContext &context, const clang::Expr *selected);
+
+// Why `name` cannot be declared as a local of `function`: spelled in it, a macro, or declared in a scope that sees it.
+std::optional<std::string> whyNameIsTaken(clang::ASTContext &context, const TranslationUnitBindings &unit,
+                                          const clang::FunctionDecl *function, const std::string &fileText,
+                                          const std::string &name);
+
+// How the expression is used where it stood: by value, so that a variable or constant of the same type means the
+// same. False where a reference binds to it, a template deduces from it, or the use is not one this understands.
+bool contextTreatsValueByValue(clang::ASTContext &context, const clang::Expr *selected,
+                               const clang::FunctionDecl *function, bool allowCaseLabel);
+
+// The macros reachable from the identifiers in `text` expand to use __LINE__ or __COUNTER__, which differ per copy.
+bool textUsesLineOrCounterMacros(clang::Preprocessor &preprocessor, const std::string &text);
+
+} // namespace riktig

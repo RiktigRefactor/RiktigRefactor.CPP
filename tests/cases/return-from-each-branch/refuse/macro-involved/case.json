@@ -1,0 +1,8 @@
+{
+  "refuse": "macro-involved",
+  "spec": [
+    "C++ [cpp.replace]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "A branch assignment is written with a macro."
+}

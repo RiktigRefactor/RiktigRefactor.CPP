@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "shared_name"
+  },
+  "spec": [
+    "C++ [basic.scope.declarative]"
+  ],
+  "notes": "A header of the translation unit spells the name, so the constant could clash with it.",
+  "refuse": "name-collision"
+}

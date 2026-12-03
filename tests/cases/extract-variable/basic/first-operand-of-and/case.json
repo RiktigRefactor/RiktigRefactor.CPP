@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "positive"
+  },
+  "spec": [
+    "C++ [expr.log.and]"
+  ],
+  "notes": "The first operand of && always runs, so it can be extracted."
+}

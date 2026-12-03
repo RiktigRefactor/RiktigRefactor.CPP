@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The callee is defined in a header of the workspace and called from a source file."
+}

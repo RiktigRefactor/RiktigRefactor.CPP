@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The returned expression is written with a macro.",
+  "refuse": "macro-involved"
+}

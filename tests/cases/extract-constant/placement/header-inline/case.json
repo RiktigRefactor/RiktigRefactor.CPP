@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "retry_limit"
+  },
+  "spec": [
+    "C++ [dcl.inline]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "In a header the constant is inline constexpr so that two translation units share one definition."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "enabled_by_default"
+  },
+  "spec": [
+    "C++ [lex.bool]"
+  ],
+  "notes": "A boolean literal becomes a constexpr bool."
+}

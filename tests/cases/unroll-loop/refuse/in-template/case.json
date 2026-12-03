@@ -1,0 +1,7 @@
+{
+  "refuse": "template-involved",
+  "spec": [
+    "C++ [temp.res]"
+  ],
+  "notes": "The loop is inside a function template."
+}

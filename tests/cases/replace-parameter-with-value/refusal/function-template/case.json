@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [temp.fct]"
+  ],
+  "notes": "A function template is not supported.",
+  "refuse": "template-involved"
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [basic.start.main]"
+  ],
+  "notes": "main is called by the system, not by calls in the program.",
+  "refuse": "unsupported-method"
+}

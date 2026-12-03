@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [stmt.if]"
+  ],
+  "notes": "Each branch ends by assigning result, and the return after the if is deleted."
+}

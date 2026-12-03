@@ -21,6 +21,13 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
     * [Move static member](#move-static-member)
     * [Convert static method to instance method](#convert-static-method-to-instance-method)
     * [Extract object from arguments](#extract-object-from-arguments)
+    * [Extract constant](#extract-constant)
+    * [Extract variable](#extract-variable)
+    * [Inline function](#inline-function)
+    * [Replace duplicate method](#replace-duplicate-method)
+    * [Replace parameter with value](#replace-parameter-with-value)
+    * [Return from each branch](#return-from-each-branch)
+    * [Unroll loop](#unroll-loop)
   * [Using it](#using-it)
   * [Building and testing](#building-and-testing)<!-- endToc -->
 
@@ -28,13 +35,30 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
 
 The tool has these refactorings:
 
-    * [Rename](#rename)
-    * [Extract IIFE](#extract-iife)
-    * [Make method static](#make-method-static)
-    * [Move static member](#move-static-member)
-    * [Convert static method to instance method](#convert-static-method-to-instance-method)
-    * [Extract object from arguments](#extract-object-from-arguments)
+| Refactoring | Status |
+|---|:-:|
+| [Rename](docs/rename.md) | ✅ |
+| [Extract IIFE](docs/extract-iife.md) | ✅ |
+| [Make method static](docs/make-method-static.md) | ✅ |
+| [Move static member](docs/move-static-member.md) | ✅ |
+| [Convert static method to instance method](docs/convert-static-method-to-instance-method.md) | ✅ |
+| [Extract object from arguments](docs/extract-object-from-arguments.md) | ✅ |
+| [Replace duplicate method (C++: free function)](docs/replace-duplicate-method.md) | ✅ |
+| [Replace parameter with value](docs/replace-parameter-with-value.md) | ✅ |
+| [Return from each branch](docs/return-from-each-branch.md) | ✅ |
+| [Unroll loop](docs/unroll-loop.md) | ✅ |
+| [Extract constant](docs/extract-constant.md) | ✅ |
+| [Extract variable](docs/extract-variable.md) | ✅ |
+| [Inline function](docs/inline-function.md) | ✅ |
+| Move to module level | N/A: C++ functions and variables already live at namespace scope; see Move static member |
+| Move to module | N/A: C++ has no per-file module; Move static member moves between classes and namespaces |
+| Extract generator | N/A: needs C++23 `std::generator` coroutines, whose frames change object lifetimes |
+| Remove dead assignment | ❌ not yet |
+| Inline variable | ❌ not yet |
+| Remove unused import (C++: `#include`) | ❌ not yet |
+| Introduce guard clause | ❌ not yet |
 
+✅ available · ❌ not yet · N/A not applicable to C++
 
 ### Rename
 
@@ -197,6 +221,258 @@ double quote(int code, QuoteLine line) { return code + line.price * line.qty; }
 <!-- endSnippet -->
 
 See more details in [docs/extract-object-from-arguments.md](docs/extract-object-from-arguments.md).
+
+### Extract constant
+
+Extract constant moves a number, character, boolean or string literal in a function body to a `constexpr` variable before the function that holds it, and writes the constant's name in its place.
+
+#### Before
+
+<!-- snippet: extract-constant-before -->
+<a id='snippet-extract-constant-before'></a>
+```cpp
+int to_minutes(int seconds) {
+    return seconds / /*[*/60/*]*/;
+}
+```
+<sup><a href='/tests/cases/extract-constant/documentation/seconds-in-minute/input/main.cpp#L1-L6' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-constant-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: extract-constant-after -->
+<a id='snippet-extract-constant-after'></a>
+```cpp
+constexpr int seconds_per_minute = 60;
+
+int to_minutes(int seconds) {
+    return seconds / seconds_per_minute;
+}
+```
+<sup><a href='/tests/cases/extract-constant/documentation/seconds-in-minute/expected/main.cpp#L1-L8' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-constant-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/extract-constant.md](docs/extract-constant.md).
+
+### Extract variable
+
+Extract variable assigns a scalar expression to a new `auto` variable declared right before its statement, and uses the variable in its place, when the statement evaluates the expression once and nothing evaluated before it depends on it.
+
+#### Before
+
+<!-- snippet: extract-variable-before -->
+<a id='snippet-extract-variable-before'></a>
+```cpp
+return /*[*/price * qty/*]*/ + shipping;
+```
+<sup><a href='/tests/cases/extract-variable/basic/documentation-example/input/main.cpp#L2-L4' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-variable-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: extract-variable-after -->
+<a id='snippet-extract-variable-after'></a>
+```cpp
+auto subtotal = price * qty;
+return subtotal + shipping;
+```
+<sup><a href='/tests/cases/extract-variable/basic/documentation-example/expected/main.cpp#L2-L5' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-variable-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/extract-variable.md](docs/extract-variable.md).
+
+### Inline function
+
+Inline function replaces one call of a simple function with its returned expression, assigning the arguments to new locals named after the parameters.
+
+#### Before
+
+<!-- snippet: inline-function-before -->
+<a id='snippet-inline-function-before'></a>
+```cpp
+int fence = /*|*/perimeter(w, h) + 1;
+```
+<sup><a href='/tests/cases/inline-function/documentation/perimeter/input/main.cpp#L8-L10' title='Snippet source file'>snippet source</a> | <a href='#snippet-inline-function-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: inline-function-after -->
+<a id='snippet-inline-function-after'></a>
+```cpp
+int width = w;
+int height = h;
+int fence = (2 * (width + height)) + 1;
+```
+<sup><a href='/tests/cases/inline-function/documentation/perimeter/expected/main.cpp#L8-L12' title='Snippet source file'>snippet source</a> | <a href='#snippet-inline-function-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/inline-function.md](docs/inline-function.md).
+
+### Replace duplicate method
+
+Replace duplicate method redirects every call of a function to an identical function and deletes the duplicate.
+
+#### Before
+
+<!-- snippet: replace-duplicate-method-before -->
+<a id='snippet-replace-duplicate-method-before'></a>
+```cpp
+int /*|*/area(int width, int height) {
+    return width * height;
+}
+
+int surface(int w, int h) {
+    return w * h;
+}
+
+int roomSize() {
+    return surface(3, 4);
+}
+```
+<sup><a href='/tests/cases/replace-duplicate-method/basic/documentation-example/input/main.cpp#L1-L13' title='Snippet source file'>snippet source</a> | <a href='#snippet-replace-duplicate-method-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: replace-duplicate-method-after -->
+<a id='snippet-replace-duplicate-method-after'></a>
+```cpp
+int area(int width, int height) {
+    return width * height;
+}
+
+int roomSize() {
+    return area(3, 4);
+}
+```
+<sup><a href='/tests/cases/replace-duplicate-method/basic/documentation-example/expected/main.cpp#L1-L9' title='Snippet source file'>snippet source</a> | <a href='#snippet-replace-duplicate-method-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/replace-duplicate-method.md](docs/replace-duplicate-method.md).
+
+### Replace parameter with value
+
+Replace parameter with value removes a parameter that every call passes the same literal for, and declares it as the first local of the function.
+
+#### Before
+
+<!-- snippet: replace-parameter-with-value-before -->
+<a id='snippet-replace-parameter-with-value-before'></a>
+```cpp
+double discounted(double price, double /*|*/rate) {
+    return price * (1 - rate);
+}
+
+double total() {
+    return discounted(100, 0.5) + discounted(30, 0.5);
+}
+```
+<sup><a href='/tests/cases/replace-parameter-with-value/docs/example/input/main.cpp#L1-L9' title='Snippet source file'>snippet source</a> | <a href='#snippet-replace-parameter-with-value-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: replace-parameter-with-value-after -->
+<a id='snippet-replace-parameter-with-value-after'></a>
+```cpp
+double discounted(double price) {
+    double rate = 0.5;
+    return price * (1 - rate);
+}
+
+double total() {
+    return discounted(100) + discounted(30);
+}
+```
+<sup><a href='/tests/cases/replace-parameter-with-value/docs/example/expected/main.cpp#L1-L10' title='Snippet source file'>snippet source</a> | <a href='#snippet-replace-parameter-with-value-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/replace-parameter-with-value.md](docs/replace-parameter-with-value.md).
+
+### Return from each branch
+
+Return from each branch turns the assignments that end each branch of an if / else chain into `return` statements, and deletes the `return` after the chain.
+
+#### Before
+
+<!-- snippet: return-from-each-branch-before -->
+<a id='snippet-return-from-each-branch-before'></a>
+```cpp
+int score(int points, bool bonus) {
+    int result = 10;
+    if (points < 5) {
+        result = points;
+    } else if (bonus) {
+        result = result + points * 2;
+    } else {
+        result = points;
+    }
+    return /*|*/result;
+}
+```
+<sup><a href='/tests/cases/return-from-each-branch/basic/documentation-example/input/main.cpp#L1-L13' title='Snippet source file'>snippet source</a> | <a href='#snippet-return-from-each-branch-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: return-from-each-branch-after -->
+<a id='snippet-return-from-each-branch-after'></a>
+```cpp
+int score(int points, bool bonus) {
+    int result = 10;
+    if (points < 5) {
+        return points;
+    } else if (bonus) {
+        return result + points * 2;
+    } else {
+        return points;
+    }
+}
+```
+<sup><a href='/tests/cases/return-from-each-branch/basic/documentation-example/expected/main.cpp#L1-L12' title='Snippet source file'>snippet source</a> | <a href='#snippet-return-from-each-branch-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/return-from-each-branch.md](docs/return-from-each-branch.md).
+
+### Unroll loop
+
+Unroll loop replaces a loop that runs a small, known number of times with one block per iteration, each declaring its own copy of the loop variable.
+
+#### Before
+
+<!-- snippet: unroll-loop-before -->
+<a id='snippet-unroll-loop-before'></a>
+```cpp
+/*|*/for (int i = 0; i < 3; ++i) {
+    out += std::to_string(i);
+}
+```
+<sup><a href='/tests/cases/unroll-loop/basic/counting-loop/input/main.cpp#L5-L9' title='Snippet source file'>snippet source</a> | <a href='#snippet-unroll-loop-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: unroll-loop-after -->
+<a id='snippet-unroll-loop-after'></a>
+```cpp
+{
+    int i = 0;
+    out += std::to_string(i);
+}
+{
+    int i = 1;
+    out += std::to_string(i);
+}
+{
+    int i = 2;
+    out += std::to_string(i);
+}
+```
+<sup><a href='/tests/cases/unroll-loop/basic/counting-loop/expected/main.cpp#L5-L18' title='Snippet source file'>snippet source</a> | <a href='#snippet-unroll-loop-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 
 ## Using it
 

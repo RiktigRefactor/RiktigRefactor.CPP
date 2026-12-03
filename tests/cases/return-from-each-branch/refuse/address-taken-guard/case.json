@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-observable",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.dtor]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "A scope guard reads the variable through a pointer after the return value is computed."
+}

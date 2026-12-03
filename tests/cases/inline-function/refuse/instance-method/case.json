@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [class.mfct.non.static]"
+  ],
+  "notes": "Calls of instance methods (member expressions) are not recognised as calls of a function, so the cursor finds no symbol.",
+  "refuse": "no-symbol"
+}

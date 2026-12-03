@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "half"
+  },
+  "spec": [
+    "C++ [lex.fcon]"
+  ],
+  "notes": "The suffix keeps the type float."
+}

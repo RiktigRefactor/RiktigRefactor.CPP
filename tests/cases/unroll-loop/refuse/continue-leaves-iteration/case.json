@@ -1,0 +1,7 @@
+{
+  "refuse": "non-local-control-flow",
+  "spec": [
+    "C++ [stmt.cont]"
+  ],
+  "notes": "A continue targets the loop and would not compile in a plain block."
+}

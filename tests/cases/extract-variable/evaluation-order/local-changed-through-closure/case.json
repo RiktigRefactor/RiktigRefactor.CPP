@@ -1,0 +1,12 @@
+{
+  "refuse": "evaluation-order",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.shift]",
+    "C++ [expr.prim.lambda.capture]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A local read before the selection is assigned by a closure that the selection calls."
+}

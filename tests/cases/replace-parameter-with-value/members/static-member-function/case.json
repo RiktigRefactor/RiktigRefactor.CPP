@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [class.static.mfct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "A static member function declared in the class and defined outside."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.fct.def.general]"
+  ],
+  "notes": "The body observes __func__, which would change in the caller.",
+  "refuse": "function-name-observed"
+}

@@ -1,0 +1,12 @@
+{
+  "refuse": "target-typed-expression",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [over.ics.rank]",
+    "C++ [dcl.init.ref]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A prvalue argument prefers the rvalue reference overload; a variable would pick the other one."
+}

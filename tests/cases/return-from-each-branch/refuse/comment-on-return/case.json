@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The deleted return statement has a comment that would be lost."
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "name": "class"
+  },
+  "spec": [
+    "C++ [lex.name]",
+    "C++ [lex.key]"
+  ],
+  "notes": "A keyword is not a valid name.",
+  "refuse": "invalid-identifier"
+}

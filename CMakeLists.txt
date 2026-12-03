@@ -69,6 +69,14 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/RawTokens.cpp
     src/riktig/Rename.cpp
     src/riktig/Results.cpp
+    src/riktig/Support.cpp
+    src/riktig/UnrollLoop.cpp
+    src/riktig/ReplaceDuplicateMethod.cpp
+    src/riktig/InlineFunction.cpp
+    src/riktig/ReplaceParameterWithValue.cpp
+    src/riktig/ExtractConstant.cpp
+    src/riktig/ExtractVariable.cpp
+    src/riktig/ReturnFromEachBranch.cpp
     src/riktig/SourceText.cpp
     src/riktig/Verification.cpp
     src/riktig/Workspace.cpp

@@ -1,0 +1,12 @@
+{
+  "refuse": "name-collision",
+  "options": {
+    "newName": "weight"
+  },
+  "spec": [
+    "C++ [basic.scope.class]",
+    "C++ [class.this]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A local named like a field would hide the field in the rest of the member function."
+}

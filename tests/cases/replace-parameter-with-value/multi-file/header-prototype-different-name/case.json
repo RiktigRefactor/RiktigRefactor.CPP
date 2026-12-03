@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "The header names the parameter differently from the definition; both declarations and the calls in two files are updated."
+}

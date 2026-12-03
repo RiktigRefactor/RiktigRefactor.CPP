@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "Removing the middle parameter removes the argument and one comma."
+}

@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [dcl.fct.default]"
+  ],
+  "refuse": "unsupported-default",
+  "notes": "Functions with default arguments are not supported."
+}

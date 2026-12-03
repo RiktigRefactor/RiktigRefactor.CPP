@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "five"
+  },
+  "spec": [
+    "C++ [dcl.init.ref]"
+  ],
+  "notes": "BUG: a literal bound to a reference parameter is refused as not-a-literal (the temporary materialisation has the same range), not as target-typed-expression as the specification suggests. Still refused safely.",
+  "refuse": "target-typed-expression"
+}

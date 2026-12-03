@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.ranged]"
+  ],
+  "notes": "Each element of a braced list becomes the initializer of a fresh variable in its own block."
+}

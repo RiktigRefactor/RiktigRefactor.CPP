@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [except.spec]"
+  ],
+  "notes": "The parameter name is used in the noexcept specification.",
+  "refuse": "unsupported-context"
+}

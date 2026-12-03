@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "The != comparison."
+}

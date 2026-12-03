@@ -1,0 +1,16 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.eq]",
+    "C++ [conv.func]"
+  ],
+  "refuse": "member-function-pointer",
+  "naiveShouldFail": true,
+  "notes": "The two function addresses compare unequal; after merging they would be equal."
+}

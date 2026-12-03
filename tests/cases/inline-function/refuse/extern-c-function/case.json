@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.link]"
+  ],
+  "notes": "A function with C linkage is not supported.",
+  "refuse": "unsupported-method"
+}

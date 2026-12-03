@@ -1,0 +1,13 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "The duplicate has no calls, so it is only deleted."
+}

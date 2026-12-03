@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.prim.id]"
+  ],
+  "notes": "The cursor is on a variable, not a call.",
+  "refuse": "no-symbol"
+}

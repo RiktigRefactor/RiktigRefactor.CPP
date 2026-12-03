@@ -1,0 +1,12 @@
+{
+  "refuse": "evaluation-order",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [intro.execution]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The object of a member call is evaluated before the arguments, and the argument replaces the pointer."
+}

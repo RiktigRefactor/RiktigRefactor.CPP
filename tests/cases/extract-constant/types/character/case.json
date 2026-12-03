@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "separator"
+  },
+  "spec": [
+    "C++ [lex.ccon]"
+  ],
+  "notes": "A character literal becomes a constexpr char."
+}

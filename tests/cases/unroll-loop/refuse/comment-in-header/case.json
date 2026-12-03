@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "A trailing comment on the header would be lost."
+}

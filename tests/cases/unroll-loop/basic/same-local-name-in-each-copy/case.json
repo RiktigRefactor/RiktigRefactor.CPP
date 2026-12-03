@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "A local declared in the body is repeated in separate blocks."
+}

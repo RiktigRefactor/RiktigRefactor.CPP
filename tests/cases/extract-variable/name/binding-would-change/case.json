@@ -1,0 +1,12 @@
+{
+  "refuse": "binding-would-change",
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [basic.scope.pdecl]",
+    "C++ [basic.scope.block]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "In the same declaration, a later declarator reads a variable declared by an earlier one. Moved before the declaration, the read would bind to the outer variable."
+}

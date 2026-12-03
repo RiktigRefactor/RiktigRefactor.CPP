@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]",
+    "C++ [stmt.while]"
+  ],
+  "notes": "The return leaves the loop as the deleted one did."
+}

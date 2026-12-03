@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "refuse": "macro-involved",
+  "notes": "A call of the duplicate appears inside a macro definition."
+}

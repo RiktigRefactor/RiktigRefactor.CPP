@@ -1,0 +1,11 @@
+{
+  "refuse": "evaluation-count",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [stmt.switch]",
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "A declaration after a case label would be jumped over by the later labels."
+}

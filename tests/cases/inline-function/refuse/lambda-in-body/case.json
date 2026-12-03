@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "The body contains a lambda; the refusal is reported as function-name-observed.",
+  "refuse": "function-name-observed"
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.call]"
+  ],
+  "notes": "Nothing calls the function.",
+  "refuse": "no-calls"
+}

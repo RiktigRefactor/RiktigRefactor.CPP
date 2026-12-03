@@ -1,0 +1,16 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [basic.stc.static]"
+  ],
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "notes": "Each function has its own counter; merging them would share one counter."
+}

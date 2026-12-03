@@ -1,0 +1,7 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "A directive in the body."
+}

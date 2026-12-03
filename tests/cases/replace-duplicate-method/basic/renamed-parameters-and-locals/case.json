@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [expr.call]"
+  ],
+  "notes": "Bodies differ only in parameter and local names, which are matched consistently, so they are equivalent."
+}

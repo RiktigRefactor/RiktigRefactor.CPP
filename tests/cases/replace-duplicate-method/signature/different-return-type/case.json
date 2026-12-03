@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 6
+    }
+  },
+  "spec": [
+    "C++ [dcl.fct]"
+  ],
+  "refuse": "signature-differs",
+  "notes": "Same body, different return types."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [temp.fct]"
+  ],
+  "notes": "A function template: the instantiation is not found as a definition in the workspace, so the refusal is declared-outside-workspace rather than template-involved.",
+  "refuse": "declared-outside-workspace"
+}

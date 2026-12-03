@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [conv.func]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The function is also used as a value, so calls through it could not be updated.",
+  "refuse": "member-function-pointer"
+}

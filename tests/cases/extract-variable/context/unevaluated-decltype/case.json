@@ -1,0 +1,11 @@
+{
+  "refuse": "evaluation-count",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [dcl.type.decltype]",
+    "C++ [expr.context]"
+  ],
+  "notes": "The operand of decltype is never evaluated. The tool refuses, but with evaluation-count rather than unevaluated-operand."
+}

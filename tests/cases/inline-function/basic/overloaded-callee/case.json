@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [over.match]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The returned expression keeps binding to the same overloads."
+}

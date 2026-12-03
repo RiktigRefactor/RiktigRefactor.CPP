@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "A non-virtual member function defined in the class and called through objects."
+}

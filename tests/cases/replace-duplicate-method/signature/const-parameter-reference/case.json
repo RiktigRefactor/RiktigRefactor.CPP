@@ -1,0 +1,15 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [dcl.ref]"
+  ],
+  "refuse": "signature-differs",
+  "notes": "A reference parameter and a value parameter are different function types."
+}

@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-local-variable",
+  "spec": [
+    "C++ [dcl.ref]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The variable is a reference to a caller-visible object."
+}

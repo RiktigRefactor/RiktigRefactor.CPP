@@ -1,0 +1,15 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.cond]",
+    "C++ [stmt.select]"
+  ],
+  "refuse": "not-equivalent",
+  "notes": "An if/return pair and a conditional expression are not the same syntax tree, although they behave alike."
+}

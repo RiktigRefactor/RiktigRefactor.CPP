@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "pair"
+  },
+  "spec": [
+    "C++ [dcl.init.aggr]"
+  ],
+  "notes": "A braced aggregate may be mutable, so it is not extracted.",
+  "refuse": "not-a-literal"
+}

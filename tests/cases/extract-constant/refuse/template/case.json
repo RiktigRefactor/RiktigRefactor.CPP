@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "bonus"
+  },
+  "spec": [
+    "C++ [temp.res]"
+  ],
+  "notes": "Literals in templates are not supported.",
+  "refuse": "template-involved"
+}

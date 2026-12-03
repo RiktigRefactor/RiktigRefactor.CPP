@@ -24,3 +24,10 @@ There are no release binaries yet; build from a clone and run `build/riktig-cpp`
 - [Move static member](move-static-member.md): `move-static-member`
 - [Convert static method to instance method](convert-static-method-to-instance-method.md): `convert-to-instance-method`
 - [Extract object from arguments](extract-object-from-arguments.md): `extract-object-from-arguments`
+- [Extract constant](extract-constant.md): `extract-constant` (`--from`, `--to`, `--name`)
+- [Extract variable](extract-variable.md): `extract-variable` (`--from`, `--to`, `--new-name`)
+- [Inline function](inline-function.md): `inline-function`
+- [Replace duplicate method](replace-duplicate-method.md): `replace-duplicate-method` (`--at` the function to keep, `--duplicate-at` and optionally `--duplicate-file`)
+- [Replace parameter with value](replace-parameter-with-value.md): `replace-parameter-with-value`
+- [Return from each branch](return-from-each-branch.md): `return-from-each-branch`
+- [Unroll loop](unroll-loop.md): `unroll-loop`

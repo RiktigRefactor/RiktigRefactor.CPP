@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.pre]",
+    "C++ [expr.mul]"
+  ],
+  "notes": "The returned a + b is parenthesised because the call is an operand of *.",
+  "naiveShouldFail": true
+}

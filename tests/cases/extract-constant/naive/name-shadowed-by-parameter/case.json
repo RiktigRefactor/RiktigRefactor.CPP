@@ -1,0 +1,12 @@
+{
+  "options": {
+    "name": "limit"
+  },
+  "spec": [
+    "C++ [basic.scope.declarative]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The name is a parameter of the function, so the replaced literal would read the parameter instead.",
+  "refuse": "name-collision",
+  "naiveShouldFail": true
+}

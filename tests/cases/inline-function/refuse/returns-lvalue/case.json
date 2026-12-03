@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [basic.lval]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The returned expression is an lvalue (a variable), which a call result is not.",
+  "refuse": "return-conversion"
+}

@@ -1,0 +1,12 @@
+{
+  "refuse": "target-typed-expression",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [conv.ptr]",
+    "C++ [over.match.best]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The literal 0 is a null pointer constant, but a variable holding 0 is an int and picks the other overload."
+}

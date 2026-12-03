@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "remainder"
+  },
+  "spec": [
+    "C++ [stmt.switch]",
+    "C++ [expr.mul]"
+  ],
+  "notes": "The condition of a switch runs once, before the switch."
+}

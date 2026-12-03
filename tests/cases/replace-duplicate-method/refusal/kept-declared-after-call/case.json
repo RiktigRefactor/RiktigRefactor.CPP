@@ -1,0 +1,15 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 1,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.lookup.unqual]",
+    "C++ [basic.scope.pdecl]"
+  ],
+  "refuse": "would-introduce-errors",
+  "notes": "The kept function is declared after a call of the duplicate, so the redirected call would not compile."
+}

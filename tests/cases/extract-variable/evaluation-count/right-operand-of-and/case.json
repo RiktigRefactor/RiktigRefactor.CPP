@@ -1,0 +1,10 @@
+{
+  "refuse": "evaluation-count",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.log.and]"
+  ],
+  "notes": "The declaration would evaluate the call even when the left operand is false."
+}

@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 8,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.scope.namespace]"
+  ],
+  "refuse": "unsupported-target",
+  "notes": "Functions in different namespaces are not supported."
+}

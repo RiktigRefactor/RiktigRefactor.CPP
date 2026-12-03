@@ -1,0 +1,8 @@
+{
+  "refuse": "branch-does-not-assign",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "A branch assigns and then does something else."
+}

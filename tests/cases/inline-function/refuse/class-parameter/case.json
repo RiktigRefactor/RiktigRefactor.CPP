@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.fct]"
+  ],
+  "notes": "A class-type parameter is not supported.",
+  "refuse": "unsupported-parameter"
+}

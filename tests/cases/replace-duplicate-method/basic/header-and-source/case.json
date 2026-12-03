@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "shapes.cpp",
+      "line": 7,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "The duplicate is declared in a header and defined in a source file; both declarations are removed and calls in another file are redirected."
+}

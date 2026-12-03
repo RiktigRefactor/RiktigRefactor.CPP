@@ -1,0 +1,12 @@
+{
+  "refuse": "evaluation-order",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.shift]",
+    "C++ [intro.execution]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A global read before the selection is changed by the selection."
+}

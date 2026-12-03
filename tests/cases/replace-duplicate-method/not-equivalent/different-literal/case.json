@@ -1,0 +1,15 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [lex.icon]"
+  ],
+  "refuse": "not-equivalent",
+  "naiveShouldFail": true,
+  "notes": "Bodies differ only in an integer literal."
+}

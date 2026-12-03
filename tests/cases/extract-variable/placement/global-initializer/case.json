@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [basic.start.static]"
+  ],
+  "notes": "Only expressions in a function body are supported."
+}

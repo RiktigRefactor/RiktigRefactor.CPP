@@ -1,0 +1,10 @@
+{
+  "refuse": "evaluation-count",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.cond]"
+  ],
+  "notes": "A branch of ?: runs only when chosen."
+}

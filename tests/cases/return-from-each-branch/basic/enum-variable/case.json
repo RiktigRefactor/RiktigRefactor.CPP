@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]",
+    "C++ [dcl.enum]"
+  ],
+  "notes": "An enumeration is a scalar type."
+}

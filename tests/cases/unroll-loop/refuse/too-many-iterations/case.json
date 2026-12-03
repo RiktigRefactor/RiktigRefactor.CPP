@@ -1,0 +1,7 @@
+{
+  "refuse": "iteration-count",
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "More than 10 iterations."
+}

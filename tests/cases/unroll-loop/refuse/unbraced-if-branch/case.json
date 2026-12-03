@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "The loop is the unbraced branch of an if; replacing it with several blocks would change which are conditional."
+}

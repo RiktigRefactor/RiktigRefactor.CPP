@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.log.and]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "The call runs zero or one time; its argument local would be evaluated unconditionally.",
+  "refuse": "evaluation-count"
+}

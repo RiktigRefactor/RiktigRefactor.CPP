@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [expr.mul]"
+  ],
+  "notes": "The condition of an if is evaluated exactly once, so the variable goes before the if."
+}

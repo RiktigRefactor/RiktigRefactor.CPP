@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [except.spec]"
+  ],
+  "refuse": "signature-differs",
+  "notes": "noexcept is part of the function type."
+}

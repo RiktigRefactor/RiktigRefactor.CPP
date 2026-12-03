@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-local-variable",
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [basic.stc.static]"
+  ],
+  "notes": "A static local keeps its value after the return."
+}

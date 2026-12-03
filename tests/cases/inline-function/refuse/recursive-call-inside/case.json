@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The recursive call sits in a scope where n is already declared, so the argument local would clash.",
+  "refuse": "name-collision"
+}

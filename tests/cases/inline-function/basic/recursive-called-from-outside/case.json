@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "One level of a recursive function is inlined; the recursive call inside stays a call."
+}

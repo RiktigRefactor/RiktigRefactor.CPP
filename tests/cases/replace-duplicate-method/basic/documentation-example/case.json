@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 6,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "The example for the documentation."
+}

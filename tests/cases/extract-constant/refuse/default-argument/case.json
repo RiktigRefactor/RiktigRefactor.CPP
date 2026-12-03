@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "fallback"
+  },
+  "spec": [
+    "C++ [dcl.fct.default]"
+  ],
+  "notes": "BUG (minor): refused as target-typed-expression rather than unsupported-context. Still refused safely.",
+  "refuse": "target-typed-expression"
+}

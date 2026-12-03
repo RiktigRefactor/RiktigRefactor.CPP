@@ -1,0 +1,12 @@
+{
+  "refuse": "target-typed-expression",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [basic.lval]",
+    "C++ [expr.ass]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "An lvalue would be copied into the variable, and the assignment would change the copy."
+}

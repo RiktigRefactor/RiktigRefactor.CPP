@@ -1,0 +1,16 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.add]",
+    "C++ [expr.mul]"
+  ],
+  "refuse": "not-equivalent",
+  "naiveShouldFail": true,
+  "notes": "Bodies differ only in an operator."
+}

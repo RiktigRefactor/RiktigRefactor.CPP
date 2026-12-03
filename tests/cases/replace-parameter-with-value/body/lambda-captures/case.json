@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.prim.lambda.capture]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "A lambda captures the parameter by value and by reference; both still work on the local."
+}

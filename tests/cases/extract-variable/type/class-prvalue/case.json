@@ -1,0 +1,11 @@
+{
+  "refuse": "target-typed-expression",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "Only scalar values are supported; a class temporary would change its lifetime."
+}

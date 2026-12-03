@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [basic.def.odr]"
+  ],
+  "notes": "Both functions call themselves; the duplicate's recursive call is deleted with it."
+}

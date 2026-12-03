@@ -1,0 +1,8 @@
+{
+  "refuse": "macro-involved",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.predefined]"
+  ],
+  "notes": "__LINE__ would take a different value in each copy."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [intro.execution]"
+  ],
+  "notes": "Only the call under the cursor is inlined; the other call stays."
+}

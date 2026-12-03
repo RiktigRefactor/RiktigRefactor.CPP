@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The caller already has a variable named like the parameter, and the argument uses it.",
+  "refuse": "name-collision"
+}

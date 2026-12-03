@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.cond]"
+  ],
+  "notes": "A branch of ?: may not run, so its argument must not be evaluated up front.",
+  "refuse": "evaluation-count"
+}

@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-returned-variable",
+  "spec": [
+    "C++ [class.copy.elision]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "Only scalar variables are accepted; a class-type return is not recognised as a returned variable."
+}

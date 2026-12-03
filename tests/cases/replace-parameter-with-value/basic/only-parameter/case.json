@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The function is left with no parameters."
+}

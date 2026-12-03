@@ -1,0 +1,11 @@
+{
+  "options": {
+    "name": "nothing"
+  },
+  "spec": [
+    "C++ [conv.ptr]",
+    "C++ [over.match]"
+  ],
+  "notes": "The literal 0 is a null pointer constant; as a constexpr int it no longer converts to a pointer, which the re-parse catches.",
+  "refuse": "would-introduce-errors"
+}

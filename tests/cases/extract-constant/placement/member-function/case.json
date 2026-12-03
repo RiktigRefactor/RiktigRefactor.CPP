@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "capacity"
+  },
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [dcl.constexpr]"
+  ],
+  "notes": "The constant goes before the outermost class holding the member function."
+}

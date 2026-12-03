@@ -1,0 +1,13 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.link]"
+  ],
+  "notes": "The duplicate has external linkage, so the refactoring warns that it may be used outside the workspace (the runner does not check warnings)."
+}

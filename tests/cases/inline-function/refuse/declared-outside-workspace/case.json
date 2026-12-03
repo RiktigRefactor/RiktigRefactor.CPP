@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.call]"
+  ],
+  "notes": "The callee is defined in a system header.",
+  "refuse": "declared-outside-workspace"
+}

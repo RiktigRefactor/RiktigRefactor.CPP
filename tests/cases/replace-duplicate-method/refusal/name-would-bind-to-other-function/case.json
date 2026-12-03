@@ -1,0 +1,15 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.lookup.classref]",
+    "C++ [class.member.lookup]"
+  ],
+  "refuse": "binding-would-change",
+  "notes": "Inside a class, the kept name finds a member function that hides the free function, so the retargeted call would run something else."
+}

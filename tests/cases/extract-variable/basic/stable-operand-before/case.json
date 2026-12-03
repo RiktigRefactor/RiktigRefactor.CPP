@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "tax"
+  },
+  "spec": [
+    "C++ [intro.execution]",
+    "C++ [expr.mul]"
+  ],
+  "notes": "The operand read before the selection is a local nothing else writes, so the order does not matter."
+}

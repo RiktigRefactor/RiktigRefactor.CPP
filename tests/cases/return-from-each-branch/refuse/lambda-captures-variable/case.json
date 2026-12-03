@@ -1,0 +1,9 @@
+{
+  "refuse": "variable-observable",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.prim.lambda.capture]",
+    "C++ [class.dtor]"
+  ],
+  "notes": "A closure held by a guard reads the variable when the guard is destroyed after the return value is computed."
+}

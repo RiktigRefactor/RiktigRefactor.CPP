@@ -1,0 +1,8 @@
+{
+  "refuse": "loop-variable-modified",
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [expr.prim.lambda.capture]"
+  ],
+  "notes": "A reference capture of the counter is reported as a non-read use of it (captured-variable is never reached for counting loops)."
+}

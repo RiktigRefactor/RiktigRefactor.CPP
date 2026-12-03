@@ -1,0 +1,14 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 5,
+      "column": 12
+    }
+  },
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [dcl.stc]"
+  ],
+  "notes": "Functions with internal linkage are equivalent when specifiers match."
+}

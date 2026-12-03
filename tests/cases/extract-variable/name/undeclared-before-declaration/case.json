@@ -1,0 +1,10 @@
+{
+  "refuse": "would-introduce-errors",
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [basic.scope.pdecl]"
+  ],
+  "notes": "The expression reads a variable declared in the same statement, which is not yet declared at the new place."
+}

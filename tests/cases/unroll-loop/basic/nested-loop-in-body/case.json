@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "Inner loop with its own break is accepted and stays inside each copy."
+}

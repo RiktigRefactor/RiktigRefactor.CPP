@@ -1,0 +1,16 @@
+{
+  "options": {
+    "duplicate": {
+      "file": "main.cpp",
+      "line": 7,
+      "column": 5
+    }
+  },
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "refuse": "not-equivalent",
+  "naiveShouldFail": true,
+  "notes": "Same text, but in one function the name is a local that shadows the global the other function reads."
+}

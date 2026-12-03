@@ -1,0 +1,11 @@
+{
+  "options": {
+    "name": "first"
+  },
+  "spec": [
+    "C++ [stmt.switch]",
+    "C++ [dcl.constexpr]"
+  ],
+  "notes": "The implementation refuses an integer case label, treating it as target typed.",
+  "refuse": "target-typed-expression"
+}

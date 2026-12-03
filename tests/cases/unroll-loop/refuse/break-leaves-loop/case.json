@@ -1,0 +1,7 @@
+{
+  "refuse": "non-local-control-flow",
+  "spec": [
+    "C++ [stmt.break]"
+  ],
+  "notes": "A break would leave the enclosing block only, not the loop."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [conv.fpint]"
+  ],
+  "notes": "2 and 2.0 have equal values but different types, so the literals are not the same.",
+  "refuse": "different-values"
+}

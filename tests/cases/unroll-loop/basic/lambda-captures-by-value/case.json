@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [expr.prim.lambda.capture]"
+  ],
+  "notes": "A by-value capture is fine; each copy has its own counter."
+}

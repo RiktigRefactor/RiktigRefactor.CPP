@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "Documentation example: each copy declares a fresh counter."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.switch]",
+    "C++ [stmt.break]"
+  ],
+  "notes": "A break that belongs to a switch in the body is accepted."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "C++ [expr.call]"
+  ],
+  "notes": "Two calls pass different literals.",
+  "refuse": "different-values",
+  "naiveShouldFail": true
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "slots"
+  },
+  "spec": [
+    "C++ [dcl.array]"
+  ],
+  "notes": "An array bound must be a constant expression written in place.",
+  "refuse": "target-typed-expression"
+}

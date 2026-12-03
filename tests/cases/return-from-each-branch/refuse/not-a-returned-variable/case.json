@@ -1,0 +1,8 @@
+{
+  "refuse": "not-a-returned-variable",
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The cursor is not on a returned variable."
+}

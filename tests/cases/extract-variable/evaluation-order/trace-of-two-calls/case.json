@@ -1,0 +1,12 @@
+{
+  "refuse": "evaluation-order",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [expr.shift]",
+    "C++ [intro.execution]"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The call before the selection has an effect, so evaluating the selection first would change the trace."
+}

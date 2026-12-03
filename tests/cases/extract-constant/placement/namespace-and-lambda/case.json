@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "scale"
+  },
+  "spec": [
+    "C++ [namespace.def]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "A literal inside a lambda in a namespace function goes to namespace scope before the function."
+}

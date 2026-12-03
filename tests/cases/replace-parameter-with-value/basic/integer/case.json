@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [expr.call]"
+  ],
+  "notes": "Every call passes the literal 3, so the parameter becomes the first local of the body."
+}

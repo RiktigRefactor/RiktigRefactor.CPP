@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [stmt.ranged]"
+  ],
+  "notes": "Range-for over a braced list of literals."
+}

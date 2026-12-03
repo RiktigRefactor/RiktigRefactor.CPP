@@ -1,0 +1,7 @@
+{
+  "refuse": "loop-variable-modified",
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "Taking the counter address could allow writes."
+}

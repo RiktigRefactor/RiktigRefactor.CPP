@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "options": {
+    "newName": "result"
+  },
+  "spec": [
+    "C++ [stmt.if]"
+  ],
+  "notes": "No statement can go before an else if condition, so the placement is refused."
+}

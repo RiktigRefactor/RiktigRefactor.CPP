@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [conv.integral]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The expression of type int is converted to short on return, so replacing the call would drop the wrap-around.",
+  "refuse": "return-conversion",
+  "naiveShouldFail": true
+}
