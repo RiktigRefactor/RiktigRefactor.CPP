@@ -30,7 +30,8 @@ struct IifeParameter {
     unsigned nameOffsetInHeader; // where the parameter's name is in the inserted header
 };
 
-// The steps of Extract Non-capturing Lambda / IIFE, exposed so the tests' deliberately naive implementation can skip the checks.
+// The steps of Extract Non-capturing Lambda / IIFE, exposed so the tests' deliberately naive implementation can skip
+// the checks.
 class IifePlanner {
   public:
     IifePlanner(const Workspace &workspace, ExtractIifeRequest request);
