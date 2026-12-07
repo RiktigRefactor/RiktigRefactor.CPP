@@ -1,6 +1,6 @@
-# Extract IIFE
+# Extract Non-capturing Lambda / IIFE
 
-Extract IIFE wraps a selected expression, or whole statements of one block, in an immediately-invoked lambda:
+Extract Non-capturing Lambda / IIFE wraps a selected expression, or whole statements of one block, in an immediately-invoked lambda:
 
 ```cpp
 // Before
@@ -29,7 +29,7 @@ After extracting, it re-parses the workspace and checks that the result compiles
 
 ## Command
 
-Preview an Extract IIFE of the text from line 12, column 19 up to (not including) column 30:
+Preview an Extract Non-capturing Lambda / IIFE of the text from line 12, column 19 up to (not including) column 30:
 
 ```shell
 riktig-cpp extract-iife --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:30

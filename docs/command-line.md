@@ -19,7 +19,7 @@ There are no release binaries yet; build from a clone and run `build/riktig-cpp`
 ## Refactorings
 
 - [Rename](rename.md): `rename`
-- [Extract IIFE](extract-iife.md): `extract-iife`
+- [Extract Non-capturing Lambda / IIFE](extract-iife.md): `extract-iife`
 - [Make method static](make-method-static.md): `make-method-static`
 - [Move static member](move-static-member.md): `move-static-member`
 - [Convert static method to instance method](convert-static-method-to-instance-method.md): `convert-to-instance-method`
