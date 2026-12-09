@@ -40,28 +40,28 @@ The tool has these refactorings:
 
 | Refactoring | Status |
 |---|:-:|
-| [Rename](docs/rename.md) | ⚪ |
-| [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | ⚪ |
-| [Make method static](docs/make-method-static.md) | ⚪ |
-| [Move static member](docs/move-static-member.md) | ⚪ |
-| [Convert static method to instance method](docs/convert-static-method-to-instance-method.md) | ⚪ |
-| [Extract object from arguments](docs/extract-object-from-arguments.md) | ⚪ |
-| [Replace duplicate method (C++: free function)](docs/replace-duplicate-method.md) | ⚪ |
-| [Replace parameter with value](docs/replace-parameter-with-value.md) | ⚪ |
-| [Return from each branch](docs/return-from-each-branch.md) | ⚪ |
-| [Unroll loop](docs/unroll-loop.md) | ⚪ |
-| [Extract constant](docs/extract-constant.md) | ⚪ |
-| [Extract variable](docs/extract-variable.md) | ⚪ |
-| [Inline function](docs/inline-function.md) | ⚪ |
+| [Rename](docs/rename.md) | 🟡 |
+| [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
+| [Make method static](docs/make-method-static.md) | 🟡 |
+| [Move static member](docs/move-static-member.md) | 🟡 |
+| [Convert static method to instance method](docs/convert-static-method-to-instance-method.md) | 🟡 |
+| [Extract object from arguments](docs/extract-object-from-arguments.md) | 🟡 |
+| [Replace duplicate method (C++: free function)](docs/replace-duplicate-method.md) | 🟡 |
+| [Replace parameter with value](docs/replace-parameter-with-value.md) | 🟡 |
+| [Return from each branch](docs/return-from-each-branch.md) | 🟡 |
+| [Unroll loop](docs/unroll-loop.md) | 🟡 |
+| [Extract constant](docs/extract-constant.md) | 🟡 |
+| [Extract variable](docs/extract-variable.md) | 🟡 |
+| [Inline function](docs/inline-function.md) | 🟡 |
 | Move to module level | N/A: C++ functions and variables already live at namespace scope; see Move static member |
 | Move to module | N/A: C++ has no per-file module; Move static member moves between classes and namespaces |
 | Extract generator | N/A: needs C++23 `std::generator` coroutines, whose frames change object lifetimes |
-| [Remove dead assignment](docs/remove-dead-assignment.md) | ⚪ |
-| [Inline variable](docs/inline-variable.md) | ⚪ |
-| [Remove unused import (C++: `#include`)](docs/remove-unused-include.md) | ⚪ |
-| [Introduce guard clause](docs/introduce-guard-clause.md) | ⚪ |
+| [Remove dead assignment](docs/remove-dead-assignment.md) | 🟡 |
+| [Inline variable](docs/inline-variable.md) | 🟡 |
+| [Remove unused import (C++: `#include`)](docs/remove-unused-include.md) | 🟡 |
+| [Introduce guard clause](docs/introduce-guard-clause.md) | 🟡 |
 
-✅ available · 🚧 in development · ⚪ prototype: may change behavior · ❌ not yet · N/A not applicable to C++
+✅ available · 🚧 in development · 🟡 prototype: may change behavior · ❌ not yet · N/A not applicable to C++
 
 ### Rename
 
