@@ -61,7 +61,7 @@ The tool has these refactorings:
 | [Remove unused import (C++: `#include`)](docs/remove-unused-include.md) | 🟡 |
 | [Introduce guard clause](docs/introduce-guard-clause.md) | 🟡 |
 
-✅ available · 🚧 in development · 🟡 prototype: may change behavior · ❌ not yet · N/A not applicable to C++
+✅ available · 🚧 in development · 🟡 prototype: may change behavior of your program · ❌ not yet · N/A not applicable to C++
 
 ### Rename
 
