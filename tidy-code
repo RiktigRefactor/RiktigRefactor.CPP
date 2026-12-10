@@ -3,7 +3,17 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+mise exec -- cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
+
+resource_dir="$(mise exec -- bash -c 'ls -d "$RIKTIG_LLVM_ROOT"/lib/clang/* "$RIKTIG_LLVM_ROOT"/Library/lib/clang/*' 2>/dev/null | head -1 || true)"
+
+git ls-files -co --exclude-standard -- 'src/*.cpp' |
+    xargs mise exec -- clang-tidy -p build --fix --quiet "--extra-arg=-resource-dir=$resource_dir"
+
 git ls-files -co --exclude-standard -- 'src/*.cpp' 'src/*.h' 'tests/runner/*.cpp' 'tests/runner/*.h' |
     xargs mise exec -- clang-format -i
 
 mise run mdsnippets
+
+git ls-files -co --exclude-standard -- '*.md' ':!:tests/cases' ':!:.claude' |
+    xargs mise exec -- markdownlint-cli2 --fix

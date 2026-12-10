@@ -1,0 +1,18 @@
+{
+  "ignores": ["**/node_modules/**", "build/**", "tests/cases/**", ".claude/**"],
+  "config": {
+    "MD001": false,
+    "MD003": false,
+    "MD007": false,
+    "MD013": false,
+    "MD024": false,
+    "MD031": false,
+    "MD032": false,
+    "MD033": false,
+    "MD038": false,
+    "MD036": false,
+    "MD041": false,
+    "MD056": false,
+    "MD060": false
+  }
+}

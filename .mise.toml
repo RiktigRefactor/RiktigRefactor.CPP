@@ -6,6 +6,9 @@ ninja = "latest"
 # LLVM from conda-forge, the one place that names the version: the llvm-project release tarballs need libtinfo.so.5 on Linux and have no shared libraries on Windows.
 "conda:clangdev" = "23.1.6"
 "conda:clang-format" = "23.1.6"
+"conda:clang-tools" = "23.1.6"
+node = "24.22.3"
+"npm:markdownlint-cli2" = "0.24.2"
 
 [env]
 RIKTIG_LLVM_ROOT = { value = "{{ tools['conda:clangdev'].path }}", tools = true }
