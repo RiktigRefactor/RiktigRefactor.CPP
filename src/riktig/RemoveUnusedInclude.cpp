@@ -55,13 +55,17 @@ bool isBlankOrCommentLine(llvm::StringRef line) {
 std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previousLineContinues) {
     auto text = trimmed(line);
     if (text.empty()) {
-        return Problem{.code = codes::NoSymbol,
-                       .message = "The cursor is on a blank line, not on an #include directive."};
+        return Problem{
+            .code = codes::NoSymbol,
+            .message = "The cursor is on a blank line, not on an #include directive.",
+        };
     }
     if (!text.starts_with("#")) {
         if (text.contains("#include") && text.contains("/*")) {
-            return Problem{.code = codes::CommentWouldBeLost,
-                           .message = "A comment shares the line with the #include directive."};
+            return Problem{
+                .code = codes::CommentWouldBeLost,
+                .message = "A comment shares the line with the #include directive.",
+            };
         }
         return Problem{.code = codes::NoSymbol, .message = "The cursor is not on an #include directive."};
     }
@@ -71,17 +75,23 @@ std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previ
     auto afterHash = text.drop_front(1).ltrim(" \t");
     auto word = afterHash.take_while([](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
     if (word == "include_next" || word == "import") {
-        return Problem{.code = codes::NotAnInclude,
-                       .message = "#" + word.str() + " depends on where the including file was found."};
+        return Problem{
+            .code = codes::NotAnInclude,
+            .message = "#" + word.str() + " depends on where the including file was found.",
+        };
     }
     if (word != "include") {
-        return Problem{.code = codes::NotAnInclude,
-                       .message = "The cursor is on a #" + word.str() + " directive, not on an #include."};
+        return Problem{
+            .code = codes::NotAnInclude,
+            .message = "The cursor is on a #" + word.str() + " directive, not on an #include.",
+        };
     }
     auto operand = afterHash.drop_front(word.size()).ltrim(" \t");
     if (operand.starts_with("//") || operand.starts_with("/*")) {
-        return Problem{.code = codes::CommentWouldBeLost,
-                       .message = "A comment shares the line with the #include directive."};
+        return Problem{
+            .code = codes::CommentWouldBeLost,
+            .message = "A comment shares the line with the #include directive.",
+        };
     }
     if (!operand.starts_with("\"") && !operand.starts_with("<")) {
         return Problem{.code = codes::MacroInvolved, .message = "The header name is produced by a macro."};
@@ -96,8 +106,10 @@ std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previ
         return std::nullopt;
     }
     if (rest.starts_with("//") || rest.starts_with("/*")) {
-        return Problem{.code = codes::CommentWouldBeLost,
-                       .message = "A comment shares the line with the #include directive."};
+        return Problem{
+            .code = codes::CommentWouldBeLost,
+            .message = "A comment shares the line with the #include directive.",
+        };
     }
     return Problem{.code = codes::NotAnInclude, .message = "Other text shares the line with the #include directive."};
 }
@@ -232,11 +244,13 @@ std::vector<Inclusion> inclusionsOf(ASTUnit &unit) {
             continue;
         }
         std::string included = directive->getFile() ? absolutePathOf(sourceManager, *directive->getFile()) : "";
-        result.push_back({.directive = *at,
-                          .includedFile = included,
-                          .spelling = directive->getFileName().str(),
-                          .kind = directive->getKind(),
-                          .importedModule = directive->importedModule()});
+        result.push_back({
+            .directive = *at,
+            .includedFile = included,
+            .spelling = directive->getFileName().str(),
+            .kind = directive->getKind(),
+            .importedModule = directive->importedModule(),
+        });
     }
     return result;
 }
@@ -431,12 +445,16 @@ std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &w
         auto text = workspace.read(file);
         if (!text) {
             llvm::consumeError(text.takeError());
-            return Problem{.code = codes::IncludeHasSideEffects,
-                           .message = workspace.displayPath(file) + " cannot be read."};
+            return Problem{
+                .code = codes::IncludeHasSideEffects,
+                .message = workspace.displayPath(file) + " cannot be read.",
+            };
         }
         if (auto effect = directiveWithGlobalEffect(*text)) {
-            return Problem{.code = codes::IncludeHasSideEffects,
-                           .message = workspace.displayPath(file) + " " + *effect + "."};
+            return Problem{
+                .code = codes::IncludeHasSideEffects,
+                .message = workspace.displayPath(file) + " " + *effect + ".",
+            };
         }
     }
     for (const auto &unit : loaded.units) {
@@ -581,8 +599,10 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
         }
     }
     if (reaches.empty()) {
-        return refuseWith({.code = codes::InvalidLocation,
-                           .message = "No translation unit of the workspace processes this directive."});
+        return refuseWith({
+            .code = codes::InvalidLocation,
+            .message = "No translation unit of the workspace processes this directive.",
+        });
     }
     std::set<std::string> filesIncluded;
     for (const auto &reach : reaches) {
@@ -665,8 +685,10 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
         std::string firstError =
             parsedAfter.errors.empty() ? "a translation unit could not be parsed" : parsedAfter.errors[0];
-        return refuseWith({.code = codes::WouldIntroduceErrors,
-                           .message = "Without the include, the code would not compile: " + firstError + "."});
+        return refuseWith({
+            .code = codes::WouldIntroduceErrors,
+            .message = "Without the include, the code would not compile: " + firstError + ".",
+        });
     }
 
     BindingExpectations expectations;

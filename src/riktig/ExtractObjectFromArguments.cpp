@@ -350,10 +350,12 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
     }
     std::string indentation = text.substr(lineStart, begin->offset - lineStart);
     std::string declaration = indentation + "struct ";
-    typeName_ = InsertedText{.file = begin->file,
-                             .replacementOffset = lineStart,
-                             .replacementLength = 0,
-                             .positionInNewText = static_cast<unsigned>(declaration.size())};
+    typeName_ = InsertedText{
+        .file = begin->file,
+        .replacementOffset = lineStart,
+        .replacementLength = 0,
+        .positionInNewText = static_cast<unsigned>(declaration.size()),
+    };
     declaration += request_.typeName + " {\n";
     struct Copy {
         OffsetRange range;
@@ -375,10 +377,12 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
         declaration += indentation + "    ";
         copies.push_back({.range = *typeRange, .position = static_cast<unsigned>(declaration.size())});
         declaration += textOf(plan_, *typeRange) + " ";
-        memberNames_.push_back(InsertedText{.file = begin->file,
-                                            .replacementOffset = lineStart,
-                                            .replacementLength = 0,
-                                            .positionInNewText = static_cast<unsigned>(declaration.size())});
+        memberNames_.push_back(InsertedText{
+            .file = begin->file,
+            .replacementOffset = lineStart,
+            .replacementLength = 0,
+            .positionInNewText = static_cast<unsigned>(declaration.size()),
+        });
         declaration += first->getParamDecl(index)->getName().str();
         // A default argument may be on a later declaration.
         const ParmVarDecl *withDefault = nullptr;
@@ -432,10 +436,12 @@ std::optional<RefusalReason> ExtractObjectPlanner::rewriteDeclaration(const Func
         return makeRefusal(codes::UnsupportedReference, "The parameter list overlaps another edit.",
                            rangeAt(context, declaration->getLocation()));
     }
-    typeUses_.push_back(InsertedText{.file = first->file,
-                                     .replacementOffset = first->begin,
-                                     .replacementLength = last->end - first->begin,
-                                     .positionInNewText = 0});
+    typeUses_.push_back(InsertedText{
+        .file = first->file,
+        .replacementOffset = first->begin,
+        .replacementLength = last->end - first->begin,
+        .positionInNewText = 0,
+    });
     InsertedText name{
         .file = first->file,
         .replacementOffset = first->begin,
@@ -469,10 +475,12 @@ std::optional<RefusalReason> ExtractObjectPlanner::rewriteBody(const FunctionDec
             return makeRefusal(codes::UnsupportedReference, "A use of a parameter overlaps another edit.",
                                rangeAt(context, use.reference->getLocation()));
         }
-        parameterUses_.push_back(InsertedText{.file = range->file,
-                                              .replacementOffset = range->begin,
-                                              .replacementLength = range->end - range->begin,
-                                              .positionInNewText = 0});
+        parameterUses_.push_back(InsertedText{
+            .file = range->file,
+            .replacementOffset = range->begin,
+            .replacementLength = range->end - range->begin,
+            .positionInNewText = 0,
+        });
         memberUses_.push_back(MemberName{
             .text =
                 InsertedText{
@@ -515,16 +523,23 @@ std::optional<RefusalReason> ExtractObjectPlanner::rewriteCall(const Reference &
                                rangeAt(context, arguments[index]->getBeginLoc()));
         }
         if (index == firstGrouped_) {
-            typeUses_.push_back(InsertedText{.file = range->file,
-                                             .replacementOffset = range->begin,
-                                             .replacementLength = 0,
-                                             .positionInNewText = 0});
+            typeUses_.push_back(InsertedText{
+                .file = range->file,
+                .replacementOffset = range->begin,
+                .replacementLength = 0,
+                .positionInNewText = 0,
+            });
         }
-        memberUses_.push_back(MemberName{.text = InsertedText{.file = range->file,
-                                                              .replacementOffset = range->begin,
-                                                              .replacementLength = 0,
-                                                              .positionInNewText = designatorPosition},
-                                         .memberIndex = index - firstGrouped_});
+        memberUses_.push_back(MemberName{
+            .text =
+                InsertedText{
+                    .file = range->file,
+                    .replacementOffset = range->begin,
+                    .replacementLength = 0,
+                    .positionInNewText = designatorPosition,
+                },
+            .memberIndex = index - firstGrouped_,
+        });
     }
     return std::nullopt;
 }
@@ -576,7 +591,8 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeEdits() {
     if (definitionParameterName_) {
         DeclIdentity parameter{
             .location = {.file = definitionParameterName_->file, .offset = afterOffsetOf(*definitionParameterName_)},
-            .tag = "ParmVar"};
+            .tag = "ParmVar",
+        };
         for (const auto &use : parameterUses_) {
             plan_.expectBinding(use.file, use.replacementOffset, use.replacementLength, use.positionInNewText, "ref",
                                 parameter, true);

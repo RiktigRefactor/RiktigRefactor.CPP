@@ -126,8 +126,10 @@ std::optional<Refusal> contextProblemOfUse(ASTContext &context, const DeclRefExp
     while (true) {
         auto parents = context.getParents(node);
         if (parents.size() != 1) {
-            return Refusal{.code = codes::UnsupportedContext,
-                           .message = "A use is in a construct the tool cannot follow."};
+            return Refusal{
+                .code = codes::UnsupportedContext,
+                .message = "A use is in a construct the tool cannot follow.",
+            };
         }
         const DynTypedNode parent = parents[0];
         if (parent.get<CompoundStmt>() == block) {
@@ -135,11 +137,15 @@ std::optional<Refusal> contextProblemOfUse(ASTContext &context, const DeclRefExp
         }
         if (const auto *typeLoc = parent.get<TypeLoc>()) {
             if (typeLoc->getTypeLocClass() == TypeLoc::Decltype) {
-                return Refusal{.code = codes::UnevaluatedOperand,
-                               .message = "A use is inside decltype, which does not evaluate it."};
+                return Refusal{
+                    .code = codes::UnevaluatedOperand,
+                    .message = "A use is inside decltype, which does not evaluate it.",
+                };
             }
-            return Refusal{.code = codes::UnsupportedContext,
-                           .message = "A use is part of a type, such as an array bound."};
+            return Refusal{
+                .code = codes::UnsupportedContext,
+                .message = "A use is part of a type, such as an array bound.",
+            };
         }
         if (const auto *expression = parent.get<Expr>()) {
             if (isa<LambdaExpr, StmtExpr>(expression)) {
@@ -150,13 +156,17 @@ std::optional<Refusal> contextProblemOfUse(ASTContext &context, const DeclRefExp
                 };
             }
             if (isa<UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, CXXTypeidExpr, RequiresExpr, CXXFoldExpr>(expression)) {
-                return Refusal{.code = codes::UnevaluatedOperand,
-                               .message = "A use is in an unevaluated operand such as sizeof."};
+                return Refusal{
+                    .code = codes::UnevaluatedOperand,
+                    .message = "A use is in an unevaluated operand such as sizeof.",
+                };
             }
         }
         if (parent.get<FunctionDecl>() || parent.get<TranslationUnitDecl>()) {
-            return Refusal{.code = codes::UnsupportedContext,
-                           .message = "A use is outside the block of the declaration."};
+            return Refusal{
+                .code = codes::UnsupportedContext,
+                .message = "A use is outside the block of the declaration.",
+            };
         }
         node = parent;
     }
@@ -536,9 +546,12 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
     bool added = edits.add(file, Replacement{.offset = lineStart, .length = lineEnd - lineStart, .newText = ""});
     for (std::size_t index = 0; index < uses.size(); ++index) {
         std::string copy = parenthesizedAt(index) ? "(" + initializerText + ")" : initializerText;
-        added = edits.add(file, Replacement{.offset = useRanges[index].begin,
-                                            .length = useRanges[index].end - useRanges[index].begin,
-                                            .newText = copy}) &&
+        added = edits.add(file,
+                          Replacement{
+                              .offset = useRanges[index].begin,
+                              .length = useRanges[index].end - useRanges[index].begin,
+                              .newText = copy,
+                          }) &&
                 added;
     }
     if (!added) {
@@ -605,10 +618,14 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                     unsigned offset = key.location.offset;
                     if (copyStarts[0] <= offset && offset < copyStarts[0] + initializerLength) {
                         ++firstCount;
-                        auto counterpart = afterUnit.bindings.find(
-                            BindingKey{.location = FileOffset{.file = file,
-                                                              .offset = copyStarts[index] + (offset - copyStarts[0])},
-                                       .role = key.role});
+                        auto counterpart = afterUnit.bindings.find(BindingKey{
+                            .location =
+                                FileOffset{
+                                    .file = file,
+                                    .offset = copyStarts[index] + (offset - copyStarts[0]),
+                                },
+                            .role = key.role,
+                        });
                         if (counterpart == afterUnit.bindings.end() || counterpart->second != identities) {
                             return refuse(makeRefusal(
                                 codes::BindingWouldChange,

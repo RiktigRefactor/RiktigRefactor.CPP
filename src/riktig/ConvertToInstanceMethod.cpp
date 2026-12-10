@@ -511,7 +511,10 @@ std::optional<Replacement> ConvertToInstanceMethodPlanner::editForParameterUse(A
     bool bare = !parent || (isa<CallExpr, CXXConstructExpr, ReturnStmt, BinaryOperator, InitListExpr>(parent) &&
                             !isa<CXXOperatorCallExpr>(parent));
     return Replacement{
-        .offset = range->begin, .length = range->end - range->begin, .newText = bare ? "*this" : "(*this)"};
+        .offset = range->begin,
+        .length = range->end - range->begin,
+        .newText = bare ? "*this" : "(*this)",
+    };
 }
 
 std::optional<RefusalReason> ConvertToInstanceMethodPlanner::rewriteBody(const CXXMethodDecl *definition) {

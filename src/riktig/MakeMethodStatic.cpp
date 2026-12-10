@@ -442,10 +442,12 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::rewriteDeclaration(const C
         return failed("The declaration's parameter list overlaps another edit.");
     }
     plan_.expectBinding(file, replacementOffset, replacementLength, typePosition, "type", identityOf(record_));
-    parameterNames_.push_back({.file = file,
-                               .replacementOffset = replacementOffset,
-                               .replacementLength = replacementLength,
-                               .positionInNewText = namePosition});
+    parameterNames_.push_back({
+        .file = file,
+        .replacementOffset = replacementOffset,
+        .replacementLength = replacementLength,
+        .positionInNewText = namePosition,
+    });
     if (declaration->doesThisDeclarationHaveABody()) {
         definitionParameter_ = parameterNames_.back();
     }
@@ -508,10 +510,12 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::rewriteBody(const CXXMetho
         if (!plan_.replace(file, offset, length, std::move(text))) {
             return failed("A use of `this` overlaps another edit.", location);
         }
-        receiverUsesInBody_.push_back({.file = file,
-                                       .replacementOffset = offset,
-                                       .replacementLength = length,
-                                       .positionInNewText = receiverPosition});
+        receiverUsesInBody_.push_back({
+            .file = file,
+            .replacementOffset = offset,
+            .replacementLength = length,
+            .positionInNewText = receiverPosition,
+        });
         return std::nullopt;
     };
     for (const auto *member : finder.implicitAccesses) {

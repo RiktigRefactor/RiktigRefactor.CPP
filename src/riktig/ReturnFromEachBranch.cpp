@@ -291,9 +291,11 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
                            assignment->getSourceRange());
         }
         // The value's own parentheses are not part of the span before the value.
-        edits.add(file, Replacement{.offset = assignmentRange->begin,
-                                    .length = valueRange->begin - assignmentRange->begin,
-                                    .newText = "return "});
+        edits.add(file, Replacement{
+                            .offset = assignmentRange->begin,
+                            .length = valueRange->begin - assignmentRange->begin,
+                            .newText = "return ",
+                        });
     }
     unsigned deleteBegin = startOfLine(text, returnRange->begin);
     unsigned deleteEnd = endOfLine(text, returnEnd);

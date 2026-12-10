@@ -480,7 +480,8 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::qualifyNamesFromSource(con
                 .replacement =
                     Replacement{.offset = offset->offset - movingRangeHere->begin, .length = 0, .newText = text},
                 .qualifier = *qualifier,
-                .qualifierPosition = 0});
+                .qualifierPosition = 0,
+            });
         } else {
             if (!plan_.insert(offset->file, offset->offset, text)) {
                 return makeRefusal(codes::UnsupportedReference, "Two edits overlap.", rangeAt(context, location));
@@ -564,7 +565,8 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::writeEdits() {
                 .replacement =
                     Replacement{.offset = from - range->begin, .length = name->offset - from, .newText = text},
                 .qualifier = *qualifier,
-                .qualifierPosition = 0});
+                .qualifierPosition = 0,
+            });
             continue;
         }
         if (!plan_.replace(name->file, from, name->offset - from, text)) {

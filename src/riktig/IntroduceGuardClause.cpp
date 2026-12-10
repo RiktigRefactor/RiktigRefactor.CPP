@@ -248,8 +248,10 @@ class GuardClauseIntroducer {
 
     [[nodiscard]] std::vector<Replacement> negationEdits(const IfLayout &layout) const {
         auto wrap = [&] {
-            return std::vector<Replacement>{{.offset = layout.conditionBegin, .length = 0, .newText = "!("},
-                                            {.offset = layout.conditionEnd, .length = 0, .newText = ")"}};
+            return std::vector<Replacement>{
+                {.offset = layout.conditionBegin, .length = 0, .newText = "!("},
+                {.offset = layout.conditionEnd, .length = 0, .newText = ")"},
+            };
         };
         auto prefix = [&] {
             return std::vector<Replacement>{{.offset = layout.conditionBegin, .length = 0, .newText = "!"}};
@@ -272,9 +274,13 @@ class GuardClauseIntroducer {
             if (operandBegin && operandEnd && operandBegin->file == file_ && *operandEnd == layout.conditionEnd) {
                 const auto *parenthesized = dyn_cast<ParenExpr>(operandWritten);
                 if (!parenthesized) {
-                    return {{.offset = layout.conditionBegin,
-                             .length = operandBegin->offset - layout.conditionBegin,
-                             .newText = ""}};
+                    return {
+                        {
+                            .offset = layout.conditionBegin,
+                            .length = operandBegin->offset - layout.conditionBegin,
+                            .newText = "",
+                        },
+                    };
                 }
                 bool ignoredInner = false;
                 const Expr *inner = writtenExpression(parenthesized->getSubExpr(), ignoredInner);
@@ -284,9 +290,11 @@ class GuardClauseIntroducer {
                     text_.substr(*innerEnd, layout.conditionEnd - *innerEnd).find_first_not_of(" \t\r\n)") ==
                         std::string::npos) {
                     return {
-                        {.offset = layout.conditionBegin,
-                         .length = innerBegin->offset - layout.conditionBegin,
-                         .newText = ""},
+                        {
+                            .offset = layout.conditionBegin,
+                            .length = innerBegin->offset - layout.conditionBegin,
+                            .newText = "",
+                        },
                         {.offset = *innerEnd, .length = layout.conditionEnd - *innerEnd, .newText = ""},
                     };
                 }
@@ -400,9 +408,11 @@ class GuardClauseIntroducer {
             if (text_.compare(lineBegin, prefix.size(), prefix) != 0) {
                 refuse(codes::UnsupportedLayout, "A line of the body is not indented one level deeper than the if.");
             }
-            edits.push_back({.offset = lineBegin + static_cast<unsigned>(ifIndentation->size()),
-                             .length = static_cast<unsigned>(unit.size()),
-                             .newText = ""});
+            edits.push_back({
+                .offset = lineBegin + static_cast<unsigned>(ifIndentation->size()),
+                .length = static_cast<unsigned>(unit.size()),
+                .newText = "",
+            });
         }
         if (!naive_ && layout.braceOnItsOwnLine) {
             auto body = text_.substr(bodyBegin, bodyEnd - bodyBegin);
@@ -450,9 +460,11 @@ class GuardClauseIntroducer {
             add(edit);
         }
         const char *guard = exit.continuesLoop && !naive_ ? " continue;" : " return;";
-        add({.offset = layout.closeParenthesis + 1,
-             .length = layout.openBrace + 1 - (layout.closeParenthesis + 1),
-             .newText = guard});
+        add({
+            .offset = layout.closeParenthesis + 1,
+            .length = layout.openBrace + 1 - (layout.closeParenthesis + 1),
+            .newText = guard,
+        });
         for (const auto &edit : dedentEdits(layout)) {
             add(edit);
         }

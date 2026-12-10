@@ -848,9 +848,10 @@ std::optional<RefusalReason> IifePlanner::verify() {
     unsigned footerBegin = footerEnd - footerLength_;
     std::map<DeclIdentity, DeclIdentity> parameterOf;
     for (const auto &parameter : parameters_) {
-        parameterOf[identityOf(parameter.variable)] =
-            DeclIdentity{.location = FileOffset{.file = file_, .offset = headerBegin + parameter.nameOffsetInHeader},
-                         .tag = "ParmVar"};
+        parameterOf[identityOf(parameter.variable)] = DeclIdentity{
+            .location = FileOffset{.file = file_, .offset = headerBegin + parameter.nameOffsetInHeader},
+            .tag = "ParmVar",
+        };
     }
     BindingExpectations expectations;
     expectations.substitute = [&](const BindingKey &key, const DeclIdentity &identity) -> std::optional<DeclIdentity> {

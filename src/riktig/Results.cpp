@@ -8,10 +8,12 @@ namespace riktig {
 
 RefusalReason makeRefusal(const char *code, std::string message, std::optional<FileRange> location,
                           std::string suggestion) {
-    return RefusalReason{.code = code,
-                         .message = std::move(message),
-                         .location = std::move(location),
-                         .suggestion = std::move(suggestion)};
+    return RefusalReason{
+        .code = code,
+        .message = std::move(message),
+        .location = std::move(location),
+        .suggestion = std::move(suggestion),
+    };
 }
 
 std::optional<FileRange> rangeOf(const Workspace &workspace, const FileOffset &location, unsigned length,

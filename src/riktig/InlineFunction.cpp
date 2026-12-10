@@ -347,26 +347,33 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
             parameterIdentities.push_back(identityOf(definition->getParamDecl(index)));
             localIdentities.push_back(DeclIdentity{
                 .location = FileOffset{.file = file, .offset = declarationsStart + localNameOffsets[index]},
-                .tag = "Var"});
+                .tag = "Var",
+            });
         }
-        segments.push_back(Segment{.afterStart = bodyStart - declarationsStart,
-                                   .length = 0,
-                                   .sourceFile = "",
-                                   .sourceStart = 0}); // placeholder, replaced below
+        segments.push_back(Segment{
+            .afterStart = bodyStart - declarationsStart,
+            .length = 0,
+            .sourceFile = "",
+            .sourceStart = 0,
+        }); // placeholder, replaced below
         segments.pop_back();
         auto expectedAt = [&](const FileOffset &afterLocation,
                               const std::string &role) -> std::optional<std::set<DeclIdentity>> {
             std::optional<FileOffset> source;
             if (afterLocation.file == file && bodyStart <= afterLocation.offset &&
                 afterLocation.offset < bodyStart + bodyText.size()) {
-                source = FileOffset{.file = valueRange->file,
-                                    .offset = valueRange->begin + (afterLocation.offset - bodyStart)};
+                source = FileOffset{
+                    .file = valueRange->file,
+                    .offset = valueRange->begin + (afterLocation.offset - bodyStart),
+                };
             } else if (afterLocation.file == file) {
                 for (const auto &segment : segments) {
                     unsigned start = declarationsStart + segment.afterStart;
                     if (start <= afterLocation.offset && afterLocation.offset < start + segment.length) {
-                        source = FileOffset{.file = segment.sourceFile,
-                                            .offset = segment.sourceStart + (afterLocation.offset - start)};
+                        source = FileOffset{
+                            .file = segment.sourceFile,
+                            .offset = segment.sourceStart + (afterLocation.offset - start),
+                        };
                     }
                 }
             }

@@ -59,8 +59,10 @@ static std::optional<BindingDifference> compareTranslationUnit(const Translation
             if (expectations.isExpectedNew && expectations.isExpectedNew(key, identities)) {
                 continue;
             }
-            return BindingDifference{.location = key.location,
-                                     .description = "a new " + key.role + " binding to " + describe(identities)};
+            return BindingDifference{
+                .location = key.location,
+                .description = "a new " + key.role + " binding to " + describe(identities),
+            };
         }
         if (found->second != identities) {
             return BindingDifference{
@@ -92,8 +94,10 @@ std::optional<BindingDifference> compareBindings(const std::vector<TranslationUn
             }
         }
         if (!afterUnit) {
-            return BindingDifference{.location = FileOffset{.file = beforeUnit.mainFile, .offset = 0},
-                                     .description = "the translation unit was not parsed again"};
+            return BindingDifference{
+                .location = FileOffset{.file = beforeUnit.mainFile, .offset = 0},
+                .description = "the translation unit was not parsed again",
+            };
         }
         if (auto difference = compareTranslationUnit(beforeUnit, *afterUnit, edits, expectations)) {
             return difference;

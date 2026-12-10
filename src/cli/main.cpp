@@ -137,9 +137,11 @@ int report(const Workspace &workspace, const RefactoringResult &result, bool jso
         }
         EditMap map;
         for (const auto &edit : edits) {
-            map.add(path, Replacement{.offset = edit.startOffset,
-                                      .length = edit.endOffset - edit.startOffset,
-                                      .newText = edit.newText});
+            map.add(path, Replacement{
+                              .offset = edit.startOffset,
+                              .length = edit.endOffset - edit.startOffset,
+                              .newText = edit.newText,
+                          });
         }
         auto after = map.apply(path, *before);
         if (apply) {
@@ -255,11 +257,13 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        ExtractObjectFromArgumentsRequest request{.file = file,
-                                                  .at = *at,
-                                                  .parameters = {},
-                                                  .typeName = options["type-name"],
-                                                  .parameterName = options["parameter-name"]};
+        ExtractObjectFromArgumentsRequest request{
+            .file = file,
+            .at = *at,
+            .parameters = {},
+            .typeName = options["type-name"],
+            .parameterName = options["parameter-name"],
+        };
         llvm::SmallVector<llvm::StringRef> names;
         llvm::StringRef(options["parameters"]).split(names, ',');
         for (auto name : names) {
@@ -287,7 +291,11 @@ int main(int argc, char **argv) {
         return report(*workspace,
                       extractVariable(*workspace,
                                       ExtractVariableRequest{
-                                          .file = file, .from = *from, .to = *to, .newName = options["new-name"]}),
+                                          .file = file,
+                                          .from = *from,
+                                          .to = *to,
+                                          .newName = options["new-name"],
+                                      }),
                       json, apply);
     }
     if (command == "extract-constant") {
@@ -332,10 +340,13 @@ int main(int argc, char **argv) {
         auto duplicateFile =
             options.contains("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
         return report(*workspace,
-                      replaceDuplicateMethod(*workspace, ReplaceDuplicateMethodRequest{.file = file,
-                                                                                       .at = *at,
-                                                                                       .duplicateFile = duplicateFile,
-                                                                                       .duplicateAt = *duplicateAt}),
+                      replaceDuplicateMethod(*workspace,
+                                             ReplaceDuplicateMethodRequest{
+                                                 .file = file,
+                                                 .at = *at,
+                                                 .duplicateFile = duplicateFile,
+                                                 .duplicateAt = *duplicateAt,
+                                             }),
                       json, apply);
     }
     if (command == "unroll-loop") {

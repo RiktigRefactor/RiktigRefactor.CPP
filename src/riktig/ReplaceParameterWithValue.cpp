@@ -440,9 +440,10 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         expectations.substitute = [&](const BindingKey &key,
                                       const DeclIdentity &identity) -> std::optional<DeclIdentity> {
             if (identity == parameterIdentity) {
-                return DeclIdentity{.location =
-                                        FileOffset{.file = insertionFile, .offset = insertedStart + nameInInserted},
-                                    .tag = "Var"};
+                return DeclIdentity{
+                    .location = FileOffset{.file = insertionFile, .offset = insertedStart + nameInInserted},
+                    .tag = "Var",
+                };
             }
             return std::nullopt;
         };

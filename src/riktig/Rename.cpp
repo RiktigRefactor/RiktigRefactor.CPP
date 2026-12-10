@@ -394,9 +394,11 @@ std::optional<RefusalReason> RenamePlanner::collectEdits(bool refuseUnsafeTokens
             if (identifierAt(textOf(token.file), token.offset) != oldName_) {
                 continue;
             }
-            if (!edits_.add(token.file, Replacement{.offset = token.offset,
-                                                    .length = static_cast<unsigned>(oldName_.size()),
-                                                    .newText = request_.newName})) {
+            if (!edits_.add(token.file, Replacement{
+                                            .offset = token.offset,
+                                            .length = static_cast<unsigned>(oldName_.size()),
+                                            .newText = request_.newName,
+                                        })) {
                 return makeRefusal(codes::InternalVerificationFailed, "Two edits of the rename overlap.",
                                    rangeOf(workspace_, token));
             }

@@ -23,7 +23,10 @@ static llvm::json::Value toJson(const Position &position) {
 
 static llvm::json::Value toJson(const FileRange &range) {
     return llvm::json::Object{
-        {.K = "file", .V = range.file}, {.K = "start", .V = toJson(range.start)}, {.K = "end", .V = toJson(range.end)}};
+        {.K = "file", .V = range.file},
+        {.K = "start", .V = toJson(range.start)},
+        {.K = "end", .V = toJson(range.end)},
+    };
 }
 
 llvm::json::Value toJson(const RefactoringResult &result) {
