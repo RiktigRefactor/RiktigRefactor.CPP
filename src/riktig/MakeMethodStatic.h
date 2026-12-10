@@ -32,11 +32,11 @@ class MakeMethodStaticPlanner {
     std::optional<RefusalReason> findMethod();
     // Records the first precondition that the method or a call site breaks.
     void checkPreconditions();
-    const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
+    [[nodiscard]] const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
-    const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const EditPlan &plan() const { return plan_; }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,
@@ -44,8 +44,9 @@ class MakeMethodStaticPlanner {
     std::optional<RefusalReason> rewriteDeclaration(const clang::CXXMethodDecl *declaration);
     std::optional<RefusalReason> rewriteBody(const clang::CXXMethodDecl *definition);
     std::optional<RefusalReason> rewriteCall(const Reference &reference);
-    bool isInBodyOfMethod(const Reference &reference) const;
-    std::optional<FileRange> rangeAt(const clang::ASTContext &context, clang::SourceLocation location) const;
+    [[nodiscard]] bool isInBodyOfMethod(const Reference &reference) const;
+    [[nodiscard]] std::optional<FileRange> rangeAt(const clang::ASTContext &context,
+                                                   clang::SourceLocation location) const;
 
     const Workspace &workspace_;
     MakeMethodStaticRequest request_;

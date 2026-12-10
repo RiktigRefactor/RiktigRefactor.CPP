@@ -50,13 +50,13 @@ struct CallFinder : RecursiveASTVisitor<CallFinder> {
 // Constructs in the returned expression that mean something else at another place.
 struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
     bool hazard = false;
-    bool VisitLambdaExpr(LambdaExpr *) { return hazard = true, true; }
-    bool VisitPredefinedExpr(PredefinedExpr *) { return hazard = true, true; }
-    bool VisitCXXThisExpr(CXXThisExpr *) { return hazard = true, true; }
-    bool VisitSourceLocExpr(SourceLocExpr *) { return hazard = true, true; }
-    bool VisitCXXTypeidExpr(CXXTypeidExpr *) { return hazard = true, true; }
-    bool VisitStmtExpr(StmtExpr *) { return hazard = true, true; }
-    bool VisitBlockExpr(BlockExpr *) { return hazard = true, true; }
+    bool VisitLambdaExpr(LambdaExpr * /*unused*/) { return hazard = true, true; }
+    bool VisitPredefinedExpr(PredefinedExpr * /*unused*/) { return hazard = true, true; }
+    bool VisitCXXThisExpr(CXXThisExpr * /*unused*/) { return hazard = true, true; }
+    bool VisitSourceLocExpr(SourceLocExpr * /*unused*/) { return hazard = true, true; }
+    bool VisitCXXTypeidExpr(CXXTypeidExpr * /*unused*/) { return hazard = true, true; }
+    bool VisitStmtExpr(StmtExpr * /*unused*/) { return hazard = true, true; }
+    bool VisitBlockExpr(BlockExpr * /*unused*/) { return hazard = true, true; }
 };
 
 struct Segment {
@@ -104,10 +104,11 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
     auto cursor = offsetOfPosition(text, request.at);
     std::optional<unsigned> tokenStart = cursor ? identifierStartAround(text, *cursor) : std::nullopt;
     if (!tokenStart) {
-        return refuse(makeRefusal(codes::NoSymbol, "There is no identifier at the cursor.",
-                                  FileRange{workspace.displayPath(file), request.at, request.at}));
+        return refuse(
+            makeRefusal(codes::NoSymbol, "There is no identifier at the cursor.",
+                        FileRange{.file = workspace.displayPath(file), .start = request.at, .end = request.at}));
     }
-    auto tokenRange = rangeOf(workspace, FileOffset{file, *tokenStart});
+    auto tokenRange = rangeOf(workspace, FileOffset{.file = file, .offset = *tokenStart});
 
     TranslationUnitBindings *unit = nullptr;
     const CallExpr *call = nullptr;
@@ -138,7 +139,7 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
     };
     const FunctionDecl *definition = nullptr;
     for (const auto *declaration : declarationsOf(loaded, callee)) {
-        if (auto *candidate = dyn_cast<FunctionDecl>(declaration);
+        if (const auto *candidate = dyn_cast<FunctionDecl>(declaration);
             candidate && candidate->doesThisDeclarationHaveABody()) {
             definition = candidate;
         }
@@ -164,7 +165,7 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                            "`" + calleeName +
                                "` is main, variadic, deleted, defaulted, an operator, or has C linkage.");
         }
-        if (auto *method = dyn_cast<CXXMethodDecl>(definition); method && !method->isStatic()) {
+        if (const auto *method = dyn_cast<CXXMethodDecl>(definition); method && !method->isStatic()) {
             return problem(codes::NotAStaticMember,
                            "`" + calleeName +
                                "` is an instance method; only free functions and static methods are supported.");
@@ -173,7 +174,8 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
             definition->isConsteval()) {
             return problem(codes::TemplateInvolved, "`" + calleeName + "` is a template or constexpr.");
         }
-        if (auto *method = dyn_cast<CXXMethodDecl>(definition); method && method->getParent()->isDependentContext()) {
+        if (const auto *method = dyn_cast<CXXMethodDecl>(definition);
+            method && method->getParent()->isDependentContext()) {
             return problem(codes::TemplateInvolved, "`" + calleeName + "` is a member of a template.");
         }
     }
@@ -312,17 +314,24 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
         declarations += declarator + " = ";
         unsigned argumentStart = declarations.size();
         declarations += text.substr(argumentRange->begin, argumentRange->end - argumentRange->begin) + ";";
-        segments.push_back(Segment{declaratorStart, static_cast<unsigned>(declarator.size()), parameterRange->file,
-                                   parameterRange->begin});
+        segments.push_back(Segment{
+            .afterStart = declaratorStart,
+            .length = static_cast<unsigned>(declarator.size()),
+            .sourceFile = parameterRange->file,
+            .sourceStart = parameterRange->begin,
+        });
         localNameOffsets.push_back(declaratorStart + (nameAt->offset - parameterRange->begin));
-        argumentMoves.push_back(ArgumentMove{*argumentRange, argumentStart});
+        argumentMoves.push_back(ArgumentMove{.original = *argumentRange, .inDeclarations = argumentStart});
     }
     declarations += newline + *indentation;
     unsigned lineStart = startOfLine(text, statementRange->begin);
 
     EditMap edits;
-    edits.add(file, Replacement{lineStart, statementRange->begin - lineStart, declarations});
-    edits.add(file, Replacement{callRange->begin, callRange->end - callRange->begin, replacement});
+    edits.add(file,
+              Replacement{.offset = lineStart, .length = statementRange->begin - lineStart, .newText = declarations});
+    edits.add(
+        file,
+        Replacement{.offset = callRange->begin, .length = callRange->end - callRange->begin, .newText = replacement});
     if (auto refusal = verifyCompiles(workspace, edits, "inlining the function")) {
         return refuse(*refusal);
     }
@@ -336,22 +345,28 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
         std::vector<DeclIdentity> localIdentities;
         for (unsigned index = 0; index < definition->getNumParams(); ++index) {
             parameterIdentities.push_back(identityOf(definition->getParamDecl(index)));
-            localIdentities.push_back(
-                DeclIdentity{FileOffset{file, declarationsStart + localNameOffsets[index]}, "Var"});
+            localIdentities.push_back(DeclIdentity{
+                .location = FileOffset{.file = file, .offset = declarationsStart + localNameOffsets[index]},
+                .tag = "Var"});
         }
-        segments.push_back(Segment{bodyStart - declarationsStart, 0, "", 0}); // placeholder, replaced below
+        segments.push_back(Segment{.afterStart = bodyStart - declarationsStart,
+                                   .length = 0,
+                                   .sourceFile = "",
+                                   .sourceStart = 0}); // placeholder, replaced below
         segments.pop_back();
         auto expectedAt = [&](const FileOffset &afterLocation,
                               const std::string &role) -> std::optional<std::set<DeclIdentity>> {
             std::optional<FileOffset> source;
             if (afterLocation.file == file && bodyStart <= afterLocation.offset &&
                 afterLocation.offset < bodyStart + bodyText.size()) {
-                source = FileOffset{valueRange->file, valueRange->begin + (afterLocation.offset - bodyStart)};
+                source = FileOffset{.file = valueRange->file,
+                                    .offset = valueRange->begin + (afterLocation.offset - bodyStart)};
             } else if (afterLocation.file == file) {
                 for (const auto &segment : segments) {
                     unsigned start = declarationsStart + segment.afterStart;
                     if (start <= afterLocation.offset && afterLocation.offset < start + segment.length) {
-                        source = FileOffset{segment.sourceFile, segment.sourceStart + (afterLocation.offset - start)};
+                        source = FileOffset{.file = segment.sourceFile,
+                                            .offset = segment.sourceStart + (afterLocation.offset - start)};
                     }
                 }
             }
@@ -359,7 +374,7 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                 return std::nullopt;
             }
             for (const auto &each : loaded.units) {
-                auto found = each.bindings.find(BindingKey{*source, role});
+                auto found = each.bindings.find(BindingKey{.location = *source, .role = role});
                 if (found == each.bindings.end()) {
                     continue;
                 }
@@ -384,8 +399,10 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
             }
             for (const auto &move : argumentMoves) {
                 if (move.original.begin <= before.offset && before.offset < move.original.end) {
-                    return FileOffset{file,
-                                      declarationsStart + move.inDeclarations + (before.offset - move.original.begin)};
+                    return FileOffset{
+                        .file = file,
+                        .offset = declarationsStart + move.inDeclarations + (before.offset - move.original.begin),
+                    };
                 }
             }
             return std::nullopt;

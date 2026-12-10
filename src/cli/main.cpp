@@ -137,7 +137,9 @@ int report(const Workspace &workspace, const RefactoringResult &result, bool jso
         }
         EditMap map;
         for (const auto &edit : edits) {
-            map.add(path, Replacement{edit.startOffset, edit.endOffset - edit.startOffset, edit.newText});
+            map.add(path, Replacement{.offset = edit.startOffset,
+                                      .length = edit.endOffset - edit.startOffset,
+                                      .newText = edit.newText});
         }
         auto after = map.apply(path, *before);
         if (apply) {
@@ -195,7 +197,9 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, rename(*workspace, RenameRequest{file, *at, options["new-name"]}), json, apply);
+        return report(*workspace,
+                      rename(*workspace, RenameRequest{.file = file, .at = *at, .newName = options["new-name"]}), json,
+                      apply);
     }
     if (command == "extract-iife") {
         auto from = parsePosition(options["from"]);
@@ -204,7 +208,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, extractIife(*workspace, ExtractIifeRequest{file, *from, *to}), json, apply);
+        return report(*workspace, extractIife(*workspace, ExtractIifeRequest{.file = file, .from = *from, .to = *to}),
+                      json, apply);
     }
     if (command == "make-method-static") {
         auto at = parsePosition(options["at"]);
@@ -212,11 +217,11 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        MakeMethodStaticRequest request{file, *at};
-        if (options.count("receiver-name")) {
+        MakeMethodStaticRequest request{.file = file, .at = *at};
+        if (options.contains("receiver-name")) {
             request.receiverName = options["receiver-name"];
         }
-        if (options.count("pass")) {
+        if (options.contains("pass")) {
             request.pass = options["pass"];
         }
         return report(*workspace, makeMethodStatic(*workspace, request), json, apply);
@@ -227,8 +232,10 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, moveStaticMember(*workspace, MoveStaticMemberRequest{file, *at, options["target"]}),
-                      json, apply);
+        return report(
+            *workspace,
+            moveStaticMember(*workspace, MoveStaticMemberRequest{.file = file, .at = *at, .target = options["target"]}),
+            json, apply);
     }
     if (command == "convert-to-instance-method") {
         auto at = parsePosition(options["at"]);
@@ -238,8 +245,9 @@ int main(int argc, char **argv) {
         }
         return report(
             *workspace,
-            convertToInstanceMethod(*workspace, ConvertToInstanceMethodRequest{file, *at, options["receiver"]}), json,
-            apply);
+            convertToInstanceMethod(
+                *workspace, ConvertToInstanceMethodRequest{.file = file, .at = *at, .receiver = options["receiver"]}),
+            json, apply);
     }
     if (command == "extract-object-from-arguments") {
         auto at = parsePosition(options["at"]);
@@ -247,7 +255,11 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        ExtractObjectFromArgumentsRequest request{file, *at, {}, options["type-name"], options["parameter-name"]};
+        ExtractObjectFromArgumentsRequest request{.file = file,
+                                                  .at = *at,
+                                                  .parameters = {},
+                                                  .typeName = options["type-name"],
+                                                  .parameterName = options["parameter-name"]};
         llvm::SmallVector<llvm::StringRef> names;
         llvm::StringRef(options["parameters"]).split(names, ',');
         for (auto name : names) {
@@ -261,7 +273,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, returnFromEachBranch(*workspace, ReturnFromEachBranchRequest{file, *at}), json,
+        return report(*workspace,
+                      returnFromEachBranch(*workspace, ReturnFromEachBranchRequest{.file = file, .at = *at}), json,
                       apply);
     }
     if (command == "extract-variable") {
@@ -272,8 +285,10 @@ int main(int argc, char **argv) {
             return ExitError;
         }
         return report(*workspace,
-                      extractVariable(*workspace, ExtractVariableRequest{file, *from, *to, options["new-name"]}), json,
-                      apply);
+                      extractVariable(*workspace,
+                                      ExtractVariableRequest{
+                                          .file = file, .from = *from, .to = *to, .newName = options["new-name"]}),
+                      json, apply);
     }
     if (command == "extract-constant") {
         auto from = parsePosition(options["from"]);
@@ -282,9 +297,11 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace,
-                      extractConstant(*workspace, ExtractConstantRequest{file, *from, *to, options["name"]}), json,
-                      apply);
+        return report(
+            *workspace,
+            extractConstant(*workspace,
+                            ExtractConstantRequest{.file = file, .from = *from, .to = *to, .name = options["name"]}),
+            json, apply);
     }
     if (command == "replace-parameter-with-value") {
         auto at = parsePosition(options["at"]);
@@ -292,7 +309,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, replaceParameterWithValue(*workspace, ReplaceParameterWithValueRequest{file, *at}),
+        return report(*workspace,
+                      replaceParameterWithValue(*workspace, ReplaceParameterWithValueRequest{.file = file, .at = *at}),
                       json, apply);
     }
     if (command == "inline-function") {
@@ -301,7 +319,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, inlineFunction(*workspace, InlineFunctionRequest{file, *at}), json, apply);
+        return report(*workspace, inlineFunction(*workspace, InlineFunctionRequest{.file = file, .at = *at}), json,
+                      apply);
     }
     if (command == "replace-duplicate-method") {
         auto at = parsePosition(options["at"]);
@@ -311,11 +330,13 @@ int main(int argc, char **argv) {
             return ExitError;
         }
         auto duplicateFile =
-            options.count("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
-        return report(
-            *workspace,
-            replaceDuplicateMethod(*workspace, ReplaceDuplicateMethodRequest{file, *at, duplicateFile, *duplicateAt}),
-            json, apply);
+            options.contains("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
+        return report(*workspace,
+                      replaceDuplicateMethod(*workspace, ReplaceDuplicateMethodRequest{.file = file,
+                                                                                       .at = *at,
+                                                                                       .duplicateFile = duplicateFile,
+                                                                                       .duplicateAt = *duplicateAt}),
+                      json, apply);
     }
     if (command == "unroll-loop") {
         auto at = parsePosition(options["at"]);
@@ -323,7 +344,7 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, unrollLoop(*workspace, UnrollLoopRequest{file, *at}), json, apply);
+        return report(*workspace, unrollLoop(*workspace, UnrollLoopRequest{.file = file, .at = *at}), json, apply);
     }
     if (command == "remove-dead-assignment") {
         auto at = parsePosition(options["at"]);
@@ -331,7 +352,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{file, *at}), json,
+        return report(*workspace,
+                      removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{.file = file, .at = *at}), json,
                       apply);
     }
     if (command == "inline-variable") {
@@ -340,7 +362,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, inlineVariable(*workspace, InlineVariableRequest{file, *at}), json, apply);
+        return report(*workspace, inlineVariable(*workspace, InlineVariableRequest{.file = file, .at = *at}), json,
+                      apply);
     }
     if (command == "remove-unused-include") {
         auto at = parsePosition(options["at"]);
@@ -348,7 +371,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, removeUnusedInclude(*workspace, RemoveUnusedIncludeRequest{file, *at}), json, apply);
+        return report(*workspace, removeUnusedInclude(*workspace, RemoveUnusedIncludeRequest{.file = file, .at = *at}),
+                      json, apply);
     }
     if (command == "introduce-guard-clause") {
         auto at = parsePosition(options["at"]);
@@ -356,7 +380,8 @@ int main(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, introduceGuardClause(*workspace, IntroduceGuardClauseRequest{file, *at}), json,
+        return report(*workspace,
+                      introduceGuardClause(*workspace, IntroduceGuardClauseRequest{.file = file, .at = *at}), json,
                       apply);
     }
     llvm::errs() << "Unknown command " << command << "\n" << usage;

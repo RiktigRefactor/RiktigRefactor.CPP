@@ -29,7 +29,7 @@ struct DeclIdentity {
     std::string tag;
 
     auto operator<=>(const DeclIdentity &) const = default;
-    std::string describe() const;
+    [[nodiscard]] std::string describe() const;
 };
 
 struct BindingKey {

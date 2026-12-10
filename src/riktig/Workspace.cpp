@@ -1,5 +1,7 @@
 #include "Workspace.h"
 
+#include <algorithm>
+
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/FileManager.h"
 #include "clang/Basic/SourceManager.h"
@@ -97,8 +99,7 @@ llvm::Expected<Workspace> Workspace::load(llvm::StringRef compileCommandsPath) {
     std::string root(llvm::sys::path::parent_path(absolute));
     for (const auto &command : database->getAllCompileCommands()) {
         auto file = normalizedAbsolutePath(command.Filename, command.Directory);
-        if (std::find(workspace.translationUnits_.begin(), workspace.translationUnits_.end(), file) ==
-            workspace.translationUnits_.end()) {
+        if (std::ranges::find(workspace.translationUnits_, file) == workspace.translationUnits_.end()) {
             workspace.translationUnits_.push_back(file);
         }
         root = commonDirectory(root, llvm::sys::path::parent_path(file));

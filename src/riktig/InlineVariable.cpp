@@ -47,19 +47,19 @@ struct InitializerHazards : RecursiveASTVisitor<InitializerHazards> {
     bool materializesTemporary = false;
     bool hasLambdaOrStatementExpression = false;
     bool readsVolatile = false;
-    bool VisitCXXBindTemporaryExpr(CXXBindTemporaryExpr *) {
+    bool VisitCXXBindTemporaryExpr(CXXBindTemporaryExpr * /*unused*/) {
         bindsTemporary = true;
         return true;
     }
-    bool VisitMaterializeTemporaryExpr(MaterializeTemporaryExpr *) {
+    bool VisitMaterializeTemporaryExpr(MaterializeTemporaryExpr * /*unused*/) {
         materializesTemporary = true;
         return true;
     }
-    bool VisitLambdaExpr(LambdaExpr *) {
+    bool VisitLambdaExpr(LambdaExpr * /*unused*/) {
         hasLambdaOrStatementExpression = true;
         return true;
     }
-    bool VisitStmtExpr(StmtExpr *) {
+    bool VisitStmtExpr(StmtExpr * /*unused*/) {
         hasLambdaOrStatementExpression = true;
         return true;
     }
@@ -88,14 +88,14 @@ UseKind classifyUse(ASTContext &context, const DeclRefExpr *use) {
             node = parent;
             continue;
         }
-        if (auto *cast = parent.get<ImplicitCastExpr>()) {
+        if (const auto *cast = parent.get<ImplicitCastExpr>()) {
             return cast->getCastKind() == CK_LValueToRValue ? UseKind::Read : UseKind::Other;
         }
-        if (auto *binary = parent.get<BinaryOperator>()) {
+        if (const auto *binary = parent.get<BinaryOperator>()) {
             return binary->isAssignmentOp() && binary->getLHS() == node.get<Stmt>() ? UseKind::DirectWrite
                                                                                     : UseKind::Other;
         }
-        if (auto *unary = parent.get<UnaryOperator>()) {
+        if (const auto *unary = parent.get<UnaryOperator>()) {
             return unary->isIncrementDecrementOp() ? UseKind::DirectWrite : UseKind::Other;
         }
         return UseKind::Other;
@@ -126,30 +126,37 @@ std::optional<Refusal> contextProblemOfUse(ASTContext &context, const DeclRefExp
     while (true) {
         auto parents = context.getParents(node);
         if (parents.size() != 1) {
-            return Refusal{codes::UnsupportedContext, "A use is in a construct the tool cannot follow."};
+            return Refusal{.code = codes::UnsupportedContext,
+                           .message = "A use is in a construct the tool cannot follow."};
         }
         const DynTypedNode parent = parents[0];
         if (parent.get<CompoundStmt>() == block) {
             return std::nullopt;
         }
-        if (auto *typeLoc = parent.get<TypeLoc>()) {
+        if (const auto *typeLoc = parent.get<TypeLoc>()) {
             if (typeLoc->getTypeLocClass() == TypeLoc::Decltype) {
-                return Refusal{codes::UnevaluatedOperand, "A use is inside decltype, which does not evaluate it."};
+                return Refusal{.code = codes::UnevaluatedOperand,
+                               .message = "A use is inside decltype, which does not evaluate it."};
             }
-            return Refusal{codes::UnsupportedContext, "A use is part of a type, such as an array bound."};
+            return Refusal{.code = codes::UnsupportedContext,
+                           .message = "A use is part of a type, such as an array bound."};
         }
-        if (auto *expression = parent.get<Expr>()) {
+        if (const auto *expression = parent.get<Expr>()) {
             if (isa<LambdaExpr, StmtExpr>(expression)) {
-                return Refusal{codes::UnsupportedContext,
-                               "A use is inside a lambda or statement expression, where it may be evaluated at "
-                               "another time or another number of times."};
+                return Refusal{
+                    .code = codes::UnsupportedContext,
+                    .message = "A use is inside a lambda or statement expression, where it may be evaluated at "
+                               "another time or another number of times.",
+                };
             }
             if (isa<UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, CXXTypeidExpr, RequiresExpr, CXXFoldExpr>(expression)) {
-                return Refusal{codes::UnevaluatedOperand, "A use is in an unevaluated operand such as sizeof."};
+                return Refusal{.code = codes::UnevaluatedOperand,
+                               .message = "A use is in an unevaluated operand such as sizeof."};
             }
         }
         if (parent.get<FunctionDecl>() || parent.get<TranslationUnitDecl>()) {
-            return Refusal{codes::UnsupportedContext, "A use is outside the block of the declaration."};
+            return Refusal{.code = codes::UnsupportedContext,
+                           .message = "A use is outside the block of the declaration."};
         }
         node = parent;
     }
@@ -164,11 +171,11 @@ const Expr *withoutValueConversions(const Expr *initializer, bool &isConverted) 
     isConverted = false;
     const Expr *current = initializer;
     while (true) {
-        if (auto *parenthesized = dyn_cast<ParenExpr>(current)) {
+        if (const auto *parenthesized = dyn_cast<ParenExpr>(current)) {
             current = parenthesized->getSubExpr();
-        } else if (auto *constant = dyn_cast<ConstantExpr>(current)) {
+        } else if (const auto *constant = dyn_cast<ConstantExpr>(current)) {
             current = constant->getSubExpr();
-        } else if (auto *cast = dyn_cast<ImplicitCastExpr>(current)) {
+        } else if (const auto *cast = dyn_cast<ImplicitCastExpr>(current)) {
             if (cast->getCastKind() != CK_LValueToRValue && cast->getCastKind() != CK_NoOp) {
                 isConverted = true;
                 return current;
@@ -214,7 +221,7 @@ bool isAtomicExpression(const Expr *expression) {
 // True where the syntax around the use already delimits an expression: a call argument, a return, an initializer, a
 // condition or parentheses.
 bool surroundingSyntaxDelimits(ASTContext &context, const DeclRefExpr *use, const Expr *initializer) {
-    if (auto *binary = dyn_cast<BinaryOperator>(initializer->IgnoreImplicit()); binary && binary->isCommaOp()) {
+    if (const auto *binary = dyn_cast<BinaryOperator>(initializer->IgnoreImplicit()); binary && binary->isCommaOp()) {
         return false;
     }
     DynTypedNode node = DynTypedNode::create(*use);
@@ -231,10 +238,10 @@ bool surroundingSyntaxDelimits(ASTContext &context, const DeclRefExpr *use, cons
         if (parent.get<ParenExpr>() || parent.get<ReturnStmt>() || parent.get<IfStmt>() || parent.get<SwitchStmt>()) {
             return true;
         }
-        if (auto *variable = parent.get<VarDecl>()) {
+        if (const auto *variable = parent.get<VarDecl>()) {
             return !isa<DecompositionDecl>(variable);
         }
-        if (auto *call = parent.get<CallExpr>()) {
+        if (const auto *call = parent.get<CallExpr>()) {
             return !isa<CXXOperatorCallExpr>(call) && call->getCallee() != node.get<Stmt>();
         }
         return false;
@@ -261,7 +268,8 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
     }
     const std::string text = *textOrError;
     auto problemAt = [&](const char *code, std::string message, unsigned offset = 0, unsigned length = 0) {
-        return refuse(makeRefusal(code, std::move(message), rangeOf(workspace, FileOffset{file, offset}, length)));
+        return refuse(makeRefusal(code, std::move(message),
+                                  rangeOf(workspace, FileOffset{.file = file, .offset = offset}, length)));
     };
     const bool checked = !request.naive;
 
@@ -368,7 +376,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
 
     if (checked) {
         if (initializerIsConverted ||
-            !context.hasSameUnqualifiedType(variable->getType(), initializerValue->getType())) {
+            !clang::ASTContext::hasSameUnqualifiedType(variable->getType(), initializerValue->getType())) {
             return problemAt(codes::TargetTypedExpression,
                              "The initializer is converted to the variable's type, so the variable's type is not the "
                              "value's own.",
@@ -436,7 +444,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         useRanges.push_back(*range);
         useOffsets.insert(range->begin);
     }
-    for (auto it = unit->namedAtTokenInMacro.lower_bound(FileOffset{file, declarationBegin});
+    for (auto it = unit->namedAtTokenInMacro.lower_bound(FileOffset{.file = file, .offset = declarationBegin});
          it != unit->namedAtTokenInMacro.end() && it->first.file == file && it->first.offset < blockRange->end; ++it) {
         for (const NamedDecl *candidate : it->second) {
             if (candidate->getCanonicalDecl() == variable->getCanonicalDecl()) {
@@ -445,11 +453,11 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         }
     }
     if (checked) {
-        for (auto it = unit->namedAtToken.lower_bound(FileOffset{file, declarationEnd});
+        for (auto it = unit->namedAtToken.lower_bound(FileOffset{.file = file, .offset = declarationEnd});
              it != unit->namedAtToken.end() && it->first.file == file && it->first.offset < blockRange->end; ++it) {
             for (const NamedDecl *candidate : it->second) {
                 if (candidate->getCanonicalDecl() == variable->getCanonicalDecl() &&
-                    !useOffsets.count(it->first.offset)) {
+                    !useOffsets.contains(it->first.offset)) {
                     return problemAt(codes::UnsupportedContext,
                                      "The variable is named where the tool cannot replace it, such as a lambda "
                                      "capture list.",
@@ -472,8 +480,8 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         const Stmt *functionBody = function->getBody();
         bool isStable = initializerValue->isEvaluatable(context);
         if (!isStable) {
-            if (auto *reference = dyn_cast<DeclRefExpr>(initializerValue)) {
-                if (auto *source = dyn_cast<VarDecl>(reference->getDecl())) {
+            if (const auto *reference = dyn_cast<DeclRefExpr>(initializerValue)) {
+                if (const auto *source = dyn_cast<VarDecl>(reference->getDecl())) {
                     isStable =
                         isUnchangedLocalAfter(context, source, functionBody, file, declarationEnd, blockRange->end);
                 }
@@ -487,7 +495,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                                  initializerRange->begin);
             }
             const Stmt *nextStatement = nullptr;
-            for (auto it = block->body_begin(); it != block->body_end(); ++it) {
+            for (const auto *it = block->body_begin(); it != block->body_end(); ++it) {
                 if (*it == declarationStatement && std::next(it) != block->body_end()) {
                     nextStatement = *std::next(it);
                 }
@@ -525,12 +533,13 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         ++lineEnd;
     }
     EditMap edits;
-    bool added = edits.add(file, Replacement{lineStart, lineEnd - lineStart, ""});
+    bool added = edits.add(file, Replacement{.offset = lineStart, .length = lineEnd - lineStart, .newText = ""});
     for (std::size_t index = 0; index < uses.size(); ++index) {
         std::string copy = parenthesizedAt(index) ? "(" + initializerText + ")" : initializerText;
-        added =
-            edits.add(file, Replacement{useRanges[index].begin, useRanges[index].end - useRanges[index].begin, copy}) &&
-            added;
+        added = edits.add(file, Replacement{.offset = useRanges[index].begin,
+                                            .length = useRanges[index].end - useRanges[index].begin,
+                                            .newText = copy}) &&
+                added;
     }
     if (!added) {
         return problemAt(codes::UnsupportedContext, "The edits overlap.", declarationBegin);
@@ -548,6 +557,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         const DeclIdentity variableIdentity = identityOf(variable);
         const unsigned initializerLength = initializerRange->end - initializerRange->begin;
         std::vector<unsigned> copyStarts;
+        copyStarts.reserve(uses.size());
         for (std::size_t index = 0; index < uses.size(); ++index) {
             copyStarts.push_back(edits.mapOffset(file, useRanges[index].begin) + (parenthesizedAt(index) ? 1 : 0));
         }
@@ -555,7 +565,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         expectations.relocate = [&](const FileOffset &before) -> std::optional<FileOffset> {
             if (before.file == file && initializerRange->begin <= before.offset &&
                 before.offset < initializerRange->end) {
-                return FileOffset{file, copyStarts[0] + (before.offset - initializerRange->begin)};
+                return FileOffset{.file = file, .offset = copyStarts[0] + (before.offset - initializerRange->begin)};
             }
             return std::nullopt;
         };
@@ -596,23 +606,27 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                     if (copyStarts[0] <= offset && offset < copyStarts[0] + initializerLength) {
                         ++firstCount;
                         auto counterpart = afterUnit.bindings.find(
-                            BindingKey{FileOffset{file, copyStarts[index] + (offset - copyStarts[0])}, key.role});
+                            BindingKey{.location = FileOffset{.file = file,
+                                                              .offset = copyStarts[index] + (offset - copyStarts[0])},
+                                       .role = key.role});
                         if (counterpart == afterUnit.bindings.end() || counterpart->second != identities) {
                             return refuse(makeRefusal(
                                 codes::BindingWouldChange,
                                 "After inlining the variable, a name in the copied value would bind differently at "
                                 "another use.",
-                                rangeOf(workspace, edits.unmap(FileOffset{file, copyStarts[index]}))));
+                                rangeOf(workspace,
+                                        edits.unmap(FileOffset{.file = file, .offset = copyStarts[index]}))));
                         }
                     } else if (copyStarts[index] <= offset && offset < copyStarts[index] + initializerLength) {
                         ++copyCount;
                     }
                 }
                 if (firstCount != copyCount) {
-                    return refuse(makeRefusal(codes::BindingWouldChange,
-                                              "After inlining the variable, the copied value would bind differently "
-                                              "at another use.",
-                                              rangeOf(workspace, edits.unmap(FileOffset{file, copyStarts[index]}))));
+                    return refuse(makeRefusal(
+                        codes::BindingWouldChange,
+                        "After inlining the variable, the copied value would bind differently "
+                        "at another use.",
+                        rangeOf(workspace, edits.unmap(FileOffset{.file = file, .offset = copyStarts[index]}))));
                 }
             }
         }

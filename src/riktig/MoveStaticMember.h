@@ -30,21 +30,22 @@ class MoveStaticMemberPlanner {
     std::optional<RefusalReason> findMemberAndTarget();
     // Records the first precondition that the member, the target or a reference breaks.
     void checkPreconditions();
-    const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
+    [[nodiscard]] const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
-    const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const EditPlan &plan() const { return plan_; }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,
                            clang::SourceLocation location = {}, std::string suggestion = {});
-    std::optional<FileRange> rangeAt(const clang::ASTContext &context, clang::SourceLocation location) const;
+    [[nodiscard]] std::optional<FileRange> rangeAt(const clang::ASTContext &context,
+                                                   clang::SourceLocation location) const;
     // The declaration that moves into the target: the one in the class, or the namespace-scope definition.
-    const clang::ValueDecl *movingDeclaration() const;
-    std::optional<OffsetRange> movingRange() const;
-    bool isInMovingRange(const std::string &file, unsigned offset) const;
-    const clang::DeclContext *targetIn(const clang::ASTContext &context) const;
+    [[nodiscard]] const clang::ValueDecl *movingDeclaration() const;
+    [[nodiscard]] std::optional<OffsetRange> movingRange() const;
+    [[nodiscard]] bool isInMovingRange(const std::string &file, unsigned offset) const;
+    [[nodiscard]] const clang::DeclContext *targetIn(const clang::ASTContext &context) const;
 
     struct InnerEdit {
         Replacement replacement; // offset relative to the start of the moving range

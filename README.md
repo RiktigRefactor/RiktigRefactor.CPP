@@ -492,5 +492,3 @@ See [the command line](docs/command-line.md) for the options, exit codes and ref
 ```
 
 For more information, see See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-

@@ -82,7 +82,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         --end;
     }
     auto here = [&](unsigned offset, unsigned length = 0) {
-        return rangeOf(workspace, FileOffset{file, offset}, length);
+        return rangeOf(workspace, FileOffset{.file = file, .offset = offset}, length);
     };
 
     TranslationUnitBindings *unit = nullptr;
@@ -134,7 +134,8 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                            "Only a scalar prvalue (a number, enumerator or pointer) is supported: a variable would "
                            "turn a temporary or an lvalue into something else.");
         }
-        if (auto *integer = dyn_cast<IntegerLiteral>(withoutImplicit(selected)); integer && integer->getValue() == 0) {
+        if (const auto *integer = dyn_cast<IntegerLiteral>(withoutImplicit(selected));
+            integer && integer->getValue() == 0) {
             return problem(codes::TargetTypedExpression, "The literal 0 may be a null pointer constant.");
         }
         if (isa<CharacterLiteral>(withoutImplicit(selected)) &&
@@ -164,7 +165,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                                request.newName)) {
             return problem(codes::NameCollision, "The name `" + request.newName + "` is already used in the function.");
         }
-        if (unit->macroNames.count(request.newName)) {
+        if (unit->macroNames.contains(request.newName)) {
             return problem(codes::MacroInvolved, "The name `" + request.newName + "` is a macro.");
         }
         auto declarationName = DeclarationName(&context.Idents.get(request.newName));
@@ -173,7 +174,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                 return problem(codes::NameCollision, "The name `" + request.newName +
                                                          "` is already declared in a scope that sees the function.");
             }
-            if (auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
+            if (const auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
                 CXXBasePaths paths;
                 if (record->lookupInBases(
                         [&](const CXXBaseSpecifier *specifier, CXXBasePath &) {
@@ -204,8 +205,9 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
     unsigned lineStart = startOfLine(text, statementRange->begin);
 
     EditMap edits;
-    edits.add(file, Replacement{lineStart, statementRange->begin - lineStart, declaration});
-    edits.add(file, Replacement{start, end - start, request.newName});
+    edits.add(file,
+              Replacement{.offset = lineStart, .length = statementRange->begin - lineStart, .newText = declaration});
+    edits.add(file, Replacement{.offset = start, .length = end - start, .newText = request.newName});
     auto compileProblem = verifyCompiles(workspace, edits, "extracting the variable");
     if (compileProblem) {
         return refuse(*compileProblem);
@@ -223,7 +225,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         BindingExpectations expectations;
         expectations.relocate = [&](const FileOffset &before) -> std::optional<FileOffset> {
             if (before.file == file && start <= before.offset && before.offset < end) {
-                return FileOffset{file, selectionInDeclaration + (before.offset - start)};
+                return FileOffset{.file = file, .offset = selectionInDeclaration + (before.offset - start)};
             }
             return std::nullopt;
         };

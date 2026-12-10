@@ -31,12 +31,12 @@ class RenamePlanner {
     // With refuseUnsafeTokens, refuses when a reference to the symbol is in a macro or outside the workspace.
     std::optional<RefusalReason> collectEdits(bool refuseUnsafeTokens);
 
-    const EditMap &edits() const { return edits_; }
-    const std::string &oldName() const { return oldName_; }
-    const std::set<DeclIdentity> &targets() const { return targets_; }
+    [[nodiscard]] const EditMap &edits() const { return edits_; }
+    [[nodiscard]] const std::string &oldName() const { return oldName_; }
+    [[nodiscard]] const std::set<DeclIdentity> &targets() const { return targets_; }
     ParsedWorkspace &parsed() { return parsed_; }
     std::vector<TranslationUnitBindings> &translationUnits() { return translationUnits_; }
-    const RenameRequest &request() const { return request_; }
+    [[nodiscard]] const RenameRequest &request() const { return request_; }
 
   private:
     const Workspace &workspace_;

@@ -32,7 +32,7 @@ std::optional<LiteralValue> literalOf(const ASTContext &context, const Expr *arg
                                       const std::string &file) {
     const Expr *inner = withoutImplicit(argument);
     const Expr *core = inner;
-    if (auto *unary = dyn_cast<UnaryOperator>(inner);
+    if (const auto *unary = dyn_cast<UnaryOperator>(inner);
         unary && (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus)) {
         core = unary->getSubExpr()->IgnoreParenImpCasts();
         if (!isa<IntegerLiteral, FloatingLiteral>(core)) {
@@ -47,8 +47,10 @@ std::optional<LiteralValue> literalOf(const ASTContext &context, const Expr *arg
     if (!range || range->file != file) {
         return std::nullopt;
     }
-    return LiteralValue{text.substr(range->begin, range->end - range->begin),
-                        inner->getType().getCanonicalType().getAsString()};
+    return LiteralValue{
+        .text = text.substr(range->begin, range->end - range->begin),
+        .type = inner->getType().getCanonicalType().getAsString(),
+    };
 }
 
 // The span to delete to remove item `index` of a comma-separated list whose items occupy `ranges`.
@@ -91,13 +93,15 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
     auto cursor = offsetOfPosition(*textOrError, request.at);
     std::optional<unsigned> tokenStart = cursor ? identifierStartAround(*textOrError, *cursor) : std::nullopt;
     if (!tokenStart) {
-        return refuse(makeRefusal(codes::InvalidParameter, "There is no identifier at the cursor.",
-                                  FileRange{workspace.displayPath(file), request.at, request.at}));
+        return refuse(
+            makeRefusal(codes::InvalidParameter, "There is no identifier at the cursor.",
+                        FileRange{.file = workspace.displayPath(file), .start = request.at, .end = request.at}));
     }
-    auto tokenRange = rangeOf(workspace, FileOffset{file, *tokenStart});
+    auto tokenRange = rangeOf(workspace, FileOffset{.file = file, .offset = *tokenStart});
     std::map<std::string, const ParmVarDecl *> parameters;
     for (const auto &unit : loaded.units) {
-        if (auto named = unit.namedAtToken.find(FileOffset{file, *tokenStart}); named != unit.namedAtToken.end()) {
+        if (auto named = unit.namedAtToken.find(FileOffset{.file = file, .offset = *tokenStart});
+            named != unit.namedAtToken.end()) {
             for (const auto *declaration : named->second) {
                 if (const auto *parameter = dyn_cast<ParmVarDecl>(declaration)) {
                     parameters.emplace(identityOf(parameter).describe(), parameter);
@@ -110,11 +114,11 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                                   "Put the cursor on the parameter's name."));
     }
     const ParmVarDecl *parameter = parameters.begin()->second;
-    const FunctionDecl *function = dyn_cast_or_null<FunctionDecl>(parameter->getDeclContext());
+    const auto *function = dyn_cast_or_null<FunctionDecl>(parameter->getDeclContext());
     if (!function) {
         return refuse(makeRefusal(codes::InvalidParameter, "The parameter is not a function's parameter.", tokenRange));
     }
-    const FunctionDecl *canonical = cast<FunctionDecl>(function->getCanonicalDecl());
+    const auto *canonical = cast<FunctionDecl>(function->getCanonicalDecl());
     unsigned index = parameter->getFunctionScopeIndex();
     const std::string functionName = canonical->getNameAsString();
     const std::string parameterName = parameter->getNameAsString();
@@ -137,7 +141,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
     auto declarations = declarationsOf(loaded, canonical);
     const FunctionDecl *definition = nullptr;
     for (const auto *declaration : declarations) {
-        if (auto *candidate = dyn_cast<FunctionDecl>(declaration);
+        if (const auto *candidate = dyn_cast<FunctionDecl>(declaration);
             candidate && candidate->doesThisDeclarationHaveABody()) {
             definition = candidate;
         }
@@ -187,7 +191,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
             return problem(codes::UnsupportedMethod, "The function body is a function-try-block or a coroutine.");
         }
         for (const auto *declaration : declarations) {
-            auto *each = cast<FunctionDecl>(declaration);
+            const auto *each = cast<FunctionDecl>(declaration);
             if (each->getFriendObjectKind() != Decl::FOK_None) {
                 return problem(codes::UnsupportedMethod, "A friend declaration names `" + functionName + "`.");
             }
@@ -198,7 +202,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         }
         // The parameter's name may be used only in the body, and the new signature must not collide.
         for (const auto *declaration : declarations) {
-            auto *each = cast<FunctionDecl>(declaration);
+            const auto *each = cast<FunctionDecl>(declaration);
             auto range = fileRangeOf(each->getASTContext(), each->getSourceRange());
             if (!range) {
                 return problem(codes::MacroInvolved,
@@ -232,7 +236,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
             }
         }
         for (const auto *other : canonical->getDeclContext()->getRedeclContext()->lookup(canonical->getDeclName())) {
-            auto *otherFunction = dyn_cast<FunctionDecl>(other);
+            const auto *otherFunction = dyn_cast<FunctionDecl>(other);
             if (!otherFunction || otherFunction->getCanonicalDecl() == canonical ||
                 otherFunction->getNumParams() != canonical->getNumParams() - 1) {
                 continue;
@@ -243,8 +247,8 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                 if (each == index) {
                     continue;
                 }
-                same = same && context.hasSameType(canonical->getParamDecl(each)->getType(),
-                                                   otherFunction->getParamDecl(next)->getType());
+                same = same && clang::ASTContext::hasSameType(canonical->getParamDecl(each)->getType(),
+                                                              otherFunction->getParamDecl(next)->getType());
                 ++next;
             }
             if (same) {
@@ -275,10 +279,10 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         if (!spanIsOnlyItemAndCommas(*itemText, span, ranges[item])) {
             return makeRefusal(codes::UnsupportedContext,
                                "A comment or preprocessor line sits next to the removed parameter or argument.",
-                               rangeOf(workspace, FileOffset{itemFile, ranges[item].begin}));
+                               rangeOf(workspace, FileOffset{.file = itemFile, .offset = ranges[item].begin}));
         }
-        edits.add(itemFile, Replacement{span.begin, span.end - span.begin, ""});
-        removed.push_back({itemFile, span});
+        edits.add(itemFile, Replacement{.offset = span.begin, .length = span.end - span.begin, .newText = ""});
+        removed.emplace_back(itemFile, span);
         return std::nullopt;
     };
     for (const auto &reference : references) {
@@ -334,8 +338,8 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                            arguments[index]->getBeginLoc());
         }
         if (!literal) {
-            auto range = ranges[index];
-            literal = LiteralValue{callText->substr(range.begin, range.end - range.begin), ""};
+            const auto &range = ranges[index];
+            literal = LiteralValue{.text = callText->substr(range.begin, range.end - range.begin), .type = ""};
         }
         if (!value) {
             value = literal;
@@ -357,7 +361,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
     std::string insertedText;
     unsigned nameInInserted = 0;
     for (const auto *declaration : declarations) {
-        auto *each = cast<FunctionDecl>(declaration);
+        const auto *each = cast<FunctionDecl>(declaration);
         auto &eachContext = each->getASTContext();
         std::vector<OffsetRange> ranges;
         std::string declarationFile;
@@ -410,7 +414,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                 insertedText = " " + declarationLine;
                 nameInInserted = 1 + (nameAt->offset - ranges[index].begin);
             }
-            edits.add(insertionFile, Replacement{insertionOffset, 0, insertedText});
+            edits.add(insertionFile, Replacement{.offset = insertionOffset, .length = 0, .newText = insertedText});
         }
     }
 
@@ -436,7 +440,9 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         expectations.substitute = [&](const BindingKey &key,
                                       const DeclIdentity &identity) -> std::optional<DeclIdentity> {
             if (identity == parameterIdentity) {
-                return DeclIdentity{FileOffset{insertionFile, insertedStart + nameInInserted}, "Var"};
+                return DeclIdentity{.location =
+                                        FileOffset{.file = insertionFile, .offset = insertedStart + nameInInserted},
+                                    .tag = "Var"};
             }
             return std::nullopt;
         };

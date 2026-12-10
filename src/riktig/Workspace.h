@@ -19,14 +19,14 @@ class Workspace {
     // Accepts a compile_commands.json file or the directory that holds it.
     static llvm::Expected<Workspace> load(llvm::StringRef compileCommandsPath);
 
-    const std::string &root() const { return root_; }
-    const std::vector<std::string> &translationUnits() const { return translationUnits_; }
-    const clang::tooling::CompilationDatabase &compilationDatabase() const { return *database_; }
+    [[nodiscard]] const std::string &root() const { return root_; }
+    [[nodiscard]] const std::vector<std::string> &translationUnits() const { return translationUnits_; }
+    [[nodiscard]] const clang::tooling::CompilationDatabase &compilationDatabase() const { return *database_; }
 
-    bool contains(llvm::StringRef absolutePath) const;
+    [[nodiscard]] bool contains(llvm::StringRef absolutePath) const;
     // Paths inside the workspace are relative to the root with `/` separators; others stay absolute.
-    std::string displayPath(llvm::StringRef absolutePath) const;
-    std::string absolutePath(llvm::StringRef pathRelativeToRootOrAbsolute) const;
+    [[nodiscard]] std::string displayPath(llvm::StringRef absolutePath) const;
+    [[nodiscard]] std::string absolutePath(llvm::StringRef pathRelativeToRootOrAbsolute) const;
     llvm::Expected<std::string> read(llvm::StringRef absolutePath, const FileOverlay &overlay = {}) const;
 
   private:

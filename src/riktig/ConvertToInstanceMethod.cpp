@@ -224,7 +224,7 @@ void ConvertToInstanceMethodPlanner::checkPreconditions() {
                           &context, location);
     }
     for (const auto &unit : loaded_.units) {
-        if (unit.macroNames.count(name)) {
+        if (unit.macroNames.contains(name)) {
             breakPrecondition(codes::MacroInvolved, "`" + name + "` is also the name of a macro.");
         }
     }
@@ -404,7 +404,7 @@ std::optional<RefusalReason> ConvertToInstanceMethodPlanner::rewriteCall(const R
                 }
                 edit->offset -= moved->begin;
                 innerEdits.push_back(*edit);
-                usesRewrittenInMovedReceivers_.insert(FileOffset{file, useRange->begin});
+                usesRewrittenInMovedReceivers_.insert(FileOffset{.file = file, .offset = useRange->begin});
             }
         }
         EditMap innerMap;
@@ -505,12 +505,13 @@ std::optional<Replacement> ConvertToInstanceMethodPlanner::editForParameterUse(A
         if (!memberOffset || memberOffset->file != range->file) {
             return std::nullopt;
         }
-        return Replacement{range->begin, memberOffset->offset - range->begin, ""};
+        return Replacement{.offset = range->begin, .length = memberOffset->offset - range->begin, .newText = ""};
     }
     // An overloaded operator's operand may be postfix, where `*this` would need parentheses.
     bool bare = !parent || (isa<CallExpr, CXXConstructExpr, ReturnStmt, BinaryOperator, InitListExpr>(parent) &&
                             !isa<CXXOperatorCallExpr>(parent));
-    return Replacement{range->begin, range->end - range->begin, bare ? "*this" : "(*this)"};
+    return Replacement{
+        .offset = range->begin, .length = range->end - range->begin, .newText = bare ? "*this" : "(*this)"};
 }
 
 std::optional<RefusalReason> ConvertToInstanceMethodPlanner::rewriteBody(const CXXMethodDecl *definition) {
@@ -527,7 +528,8 @@ std::optional<RefusalReason> ConvertToInstanceMethodPlanner::rewriteBody(const C
         for (const auto &call : receiverParameterRangesInCalls_) {
             replacedByCall = replacedByCall || (call.file == range->file && call.begin == range->begin);
         }
-        if (replacedByCall || usesRewrittenInMovedReceivers_.count(FileOffset{range->file, range->begin})) {
+        if (replacedByCall ||
+            usesRewrittenInMovedReceivers_.contains(FileOffset{.file = range->file, .offset = range->begin})) {
             continue;
         }
         auto edit = editForParameterUse(context, use);

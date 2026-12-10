@@ -1,5 +1,7 @@
 #include "ExtractIife.h"
 
+#include <algorithm>
+
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
@@ -36,7 +38,7 @@ std::optional<OffsetRange> offsetRangeOf(const SourceManager &sourceManager, con
     if (!begin || !end || begin->file != file || end->file != file) {
         return std::nullopt;
     }
-    return OffsetRange{begin->offset, end->offset};
+    return OffsetRange{.begin = begin->offset, .end = end->offset};
 }
 
 // A statement's range, including the `;` that ends an expression statement.
@@ -221,7 +223,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     SelectionAnalyzer(IifePlanner &planner, ASTContext &context, bool isExpression)
         : planner_(planner), context_(context), isExpression_(isExpression) {}
 
-    bool shouldVisitImplicitCode() const { return true; }
+    [[nodiscard]] bool shouldVisitImplicitCode() const { return true; }
 
     bool TraverseLambdaExpr(LambdaExpr *lambda) {
         for (const auto &capture : lambda->captures()) {
@@ -238,7 +240,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                 needsThis = true;
             }
         }
-        auto initializer = lambda->capture_init_begin();
+        auto *initializer = lambda->capture_init_begin();
         for (const auto &capture : lambda->captures()) {
             if (capture.capturesVariable() && cast<VarDecl>(capture.getCapturedVar())->isInitCapture()) {
                 TraverseStmt(*initializer);
@@ -286,7 +288,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
         return result;
     }
 
-    bool VisitCXXThisExpr(CXXThisExpr *) {
+    bool VisitCXXThisExpr(CXXThisExpr * /*unused*/) {
         needsThis = true;
         return true;
     }
@@ -319,7 +321,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            "parameter's type could differ from the variable's.",
                                        reference->getLocation());
         }
-        if (std::find(variables.begin(), variables.end(), variable) == variables.end()) {
+        if (std::ranges::find(variables, variable) == variables.end()) {
             variables.push_back(variable);
         }
         if (classifyUse(context_, reference) != VariableUse::Read) {
@@ -351,7 +353,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        "lambda instead of the coroutine.",
                                        location);
         } else if (containsSourceLocationBuiltin(statement) &&
-                   (isa<SourceLocExpr, PredefinedExpr, CXXDefaultArgExpr>(statement))) {
+                   isa<SourceLocExpr, PredefinedExpr, CXXDefaultArgExpr>(statement)) {
             planner_.breakPrecondition(codes::FunctionNameObserved,
                                        "The selection observes the name or location of its function, such as with "
                                        "`__func__` or `std::source_location::current()`, which would change.",
@@ -373,7 +375,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
 
   private:
     // A temporary with a trivial destructor is destroyed unobservably, unless the result can point or refer to it.
-    bool resultCannotReferToTemporary() const {
+    [[nodiscard]] bool resultCannotReferToTemporary() const {
         if (!selectedExpression || !selectedExpression->isPRValue()) {
             return false;
         }
@@ -459,7 +461,7 @@ void IifePlanner::breakPrecondition(const char *code, std::string message, Sourc
         }
     }
     if (!range) {
-        range = rangeOf(workspace_, FileOffset{file_, start_}, end_ - start_);
+        range = rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_);
     }
     brokenPrecondition_ = makeRefusal(code, std::move(message), range, std::move(suggestion));
 }
@@ -502,7 +504,7 @@ std::optional<RefusalReason> IifePlanner::findSelection() {
         --end_;
     }
     for (auto &unit : translationUnits_) {
-        if (!unit.workspaceFiles.count(file_) && unit.mainFile != file_) {
+        if (!unit.workspaceFiles.contains(file_) && unit.mainFile != file_) {
             continue;
         }
         SelectionFinder finder(unit.unit->getASTContext(), file_, start_, end_);
@@ -519,7 +521,7 @@ std::optional<RefusalReason> IifePlanner::findSelection() {
     }
     return makeRefusal(codes::InvalidSelection,
                        "The selection is not exactly one expression, or whole statements of one block.",
-                       rangeOf(workspace_, FileOffset{file_, start_}, end_ - start_),
+                       rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_),
                        "Select a complete expression, or complete statements.");
 }
 
@@ -661,7 +663,7 @@ void IifePlanner::checkStatementSelection() {
             }
             auto identity = identityOf(named);
             for (const auto &[key, identities] : unit_->bindings) {
-                if (identities.count(identity) && key.location.file == file_ &&
+                if (identities.contains(identity) && key.location.file == file_ &&
                     (key.location.offset < start_ || key.location.offset >= end_)) {
                     breakPrecondition(codes::DeclarationEscapes,
                                       "`" + named->getNameAsString() +
@@ -741,8 +743,8 @@ void IifePlanner::analyzeVariables() {
     for (const auto *variable : passedVariables_) {
         IifeParameter parameter;
         parameter.variable = variable;
-        parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.count(variable) ||
-                                analyzer.notOnlyRead.count(variable);
+        parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.contains(variable) ||
+                                analyzer.notOnlyRead.contains(variable);
         auto declaration = typeForParameter(variable, parameter.byReference);
         if (!declaration) {
             breakPrecondition(codes::TypeNotNameable,
@@ -788,7 +790,7 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
         parameter.nameOffsetInHeader = header.size() + nameAt;
         header += parameter.declaration;
     }
-    header += ")";
+    header += ')';
     std::string arguments;
     for (const auto *variable : passedVariables_) {
         arguments += (arguments.empty() ? "" : ", ") + variable->getNameAsString();
@@ -807,32 +809,32 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
         auto indentation = text_.substr(lineStart, start_ - lineStart);
         if (llvm::StringRef(indentation).find_first_not_of(" \t") != llvm::StringRef::npos) {
             return makeRefusal(codes::InvalidSelection, "The selected statements must start their line.",
-                               rangeOf(workspace_, FileOffset{file_, start_}));
+                               rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}));
         }
         std::string indentUnit = llvm::StringRef(indentation).contains('\t') ? "\t" : "    ";
         header += " {\n" + indentation + indentUnit;
         for (unsigned offset = start_; offset < end_; ++offset) {
             if (text_[offset] == '\n' && offset + 1 < end_ && text_[offset + 1] != '\n') {
-                edits_.add(file_, Replacement{offset + 1, 0, indentUnit});
+                edits_.add(file_, Replacement{.offset = offset + 1, .length = 0, .newText = indentUnit});
             }
         }
         footer = "\n" + indentation + "}(" + arguments + ");";
     }
     headerLength_ = header.size();
     footerLength_ = footer.size();
-    edits_.add(file_, Replacement{start_, 0, header});
-    edits_.add(file_, Replacement{end_, 0, footer});
+    edits_.add(file_, Replacement{.offset = start_, .length = 0, .newText = header});
+    edits_.add(file_, Replacement{.offset = end_, .length = 0, .newText = footer});
     return std::nullopt;
 }
 
 std::optional<RefusalReason> IifePlanner::verify() {
     auto overlay = applyEdits(workspace_, edits_);
     auto parsedAfter = parse(workspace_, overlay);
-    auto failed = [&](std::string message) {
+    auto failed = [&](const std::string &message) {
         return makeRefusal(codes::InternalVerificationFailed,
                            "The tool's check of its own result failed, which is a bug in the tool; please report it. " +
                                message,
-                           rangeOf(workspace_, FileOffset{file_, start_}, end_ - start_));
+                           rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_));
     };
     if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
         return failed("The result does not compile: " + (parsedAfter.errors.empty()
@@ -847,7 +849,8 @@ std::optional<RefusalReason> IifePlanner::verify() {
     std::map<DeclIdentity, DeclIdentity> parameterOf;
     for (const auto &parameter : parameters_) {
         parameterOf[identityOf(parameter.variable)] =
-            DeclIdentity{FileOffset{file_, headerBegin + parameter.nameOffsetInHeader}, "ParmVar"};
+            DeclIdentity{.location = FileOffset{.file = file_, .offset = headerBegin + parameter.nameOffsetInHeader},
+                         .tag = "ParmVar"};
     }
     BindingExpectations expectations;
     expectations.substitute = [&](const BindingKey &key, const DeclIdentity &identity) -> std::optional<DeclIdentity> {

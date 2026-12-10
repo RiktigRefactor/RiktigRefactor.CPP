@@ -43,8 +43,8 @@ class BodyComparer {
         if (first->getStmtClass() != second->getStmtClass()) {
             return false;
         }
-        if (auto *expression = dyn_cast<Expr>(first)) {
-            if (!context_.hasSameType(expression->getType(), cast<Expr>(second)->getType()) ||
+        if (const auto *expression = dyn_cast<Expr>(first)) {
+            if (!clang::ASTContext::hasSameType(expression->getType(), cast<Expr>(second)->getType()) ||
                 expression->getValueKind() != cast<Expr>(second)->getValueKind()) {
                 return false;
             }
@@ -79,8 +79,8 @@ class BodyComparer {
     }
 
     bool sameDeclaration(const ValueDecl *first, const ValueDecl *second) {
-        auto *firstVariable = dyn_cast<VarDecl>(first);
-        auto *secondVariable = dyn_cast<VarDecl>(second);
+        const auto *firstVariable = dyn_cast<VarDecl>(first);
+        const auto *secondVariable = dyn_cast<VarDecl>(second);
         bool firstLocal = firstVariable && isLocalOf(firstVariable, first_);
         bool secondLocal = secondVariable && isLocalOf(secondVariable, second_);
         if (firstLocal || secondLocal) {
@@ -91,8 +91,8 @@ class BodyComparer {
             return found != locals_.end() && found->second == secondVariable;
         }
         // The two functions may call themselves; that is the same call once one replaces the other.
-        auto *firstFunction = dyn_cast<FunctionDecl>(first);
-        auto *secondFunction = dyn_cast<FunctionDecl>(second);
+        const auto *firstFunction = dyn_cast<FunctionDecl>(first);
+        const auto *secondFunction = dyn_cast<FunctionDecl>(second);
         if (firstFunction && secondFunction && firstFunction->getCanonicalDecl() == first_->getCanonicalDecl() &&
             secondFunction->getCanonicalDecl() == second_->getCanonicalDecl()) {
             return true;
@@ -101,71 +101,71 @@ class BodyComparer {
     }
 
     bool sameNode(const Stmt *first, const Stmt *second) {
-        if (auto *declarationStatement = dyn_cast<DeclStmt>(first)) {
-            auto *other = cast<DeclStmt>(second);
+        if (const auto *declarationStatement = dyn_cast<DeclStmt>(first)) {
+            const auto *other = cast<DeclStmt>(second);
             if (!declarationStatement->isSingleDecl() || !other->isSingleDecl()) {
                 return false;
             }
-            auto *firstVariable = dyn_cast<VarDecl>(declarationStatement->getSingleDecl());
-            auto *secondVariable = dyn_cast<VarDecl>(other->getSingleDecl());
+            const auto *firstVariable = dyn_cast<VarDecl>(declarationStatement->getSingleDecl());
+            const auto *secondVariable = dyn_cast<VarDecl>(other->getSingleDecl());
             if (!firstVariable || !secondVariable || firstVariable->isStaticLocal() ||
                 secondVariable->isStaticLocal() || firstVariable->isConstexpr() != secondVariable->isConstexpr() ||
-                !context_.hasSameType(firstVariable->getType(), secondVariable->getType())) {
+                !clang::ASTContext::hasSameType(firstVariable->getType(), secondVariable->getType())) {
                 return false;
             }
             locals_[firstVariable] = secondVariable;
             return equal(firstVariable->getInit(), secondVariable->getInit());
         }
-        if (auto *reference = dyn_cast<DeclRefExpr>(first)) {
-            auto *other = cast<DeclRefExpr>(second);
+        if (const auto *reference = dyn_cast<DeclRefExpr>(first)) {
+            const auto *other = cast<DeclRefExpr>(second);
             return !reference->hasQualifier() == !other->hasQualifier() &&
                    sameDeclaration(reference->getDecl(), other->getDecl());
         }
-        if (auto *integer = dyn_cast<IntegerLiteral>(first)) {
+        if (const auto *integer = dyn_cast<IntegerLiteral>(first)) {
             return integer->getValue() == cast<IntegerLiteral>(second)->getValue();
         }
-        if (auto *character = dyn_cast<CharacterLiteral>(first)) {
+        if (const auto *character = dyn_cast<CharacterLiteral>(first)) {
             return character->getValue() == cast<CharacterLiteral>(second)->getValue() &&
                    character->getKind() == cast<CharacterLiteral>(second)->getKind();
         }
-        if (auto *floating = dyn_cast<FloatingLiteral>(first)) {
+        if (const auto *floating = dyn_cast<FloatingLiteral>(first)) {
             return floating->getValue().bitwiseIsEqual(cast<FloatingLiteral>(second)->getValue());
         }
-        if (auto *boolean = dyn_cast<CXXBoolLiteralExpr>(first)) {
+        if (const auto *boolean = dyn_cast<CXXBoolLiteralExpr>(first)) {
             return boolean->getValue() == cast<CXXBoolLiteralExpr>(second)->getValue();
         }
-        if (auto *string = dyn_cast<StringLiteral>(first)) {
+        if (const auto *string = dyn_cast<StringLiteral>(first)) {
             return string->getBytes() == cast<StringLiteral>(second)->getBytes() &&
                    string->getKind() == cast<StringLiteral>(second)->getKind();
         }
-        if (auto *binary = dyn_cast<BinaryOperator>(first)) {
+        if (const auto *binary = dyn_cast<BinaryOperator>(first)) {
             return binary->getOpcode() == cast<BinaryOperator>(second)->getOpcode();
         }
-        if (auto *unary = dyn_cast<UnaryOperator>(first)) {
+        if (const auto *unary = dyn_cast<UnaryOperator>(first)) {
             return unary->getOpcode() == cast<UnaryOperator>(second)->getOpcode();
         }
-        if (auto *cast_ = dyn_cast<ImplicitCastExpr>(first)) {
+        if (const auto *cast_ = dyn_cast<ImplicitCastExpr>(first)) {
             return cast_->getCastKind() == cast<ImplicitCastExpr>(second)->getCastKind();
         }
-        if (auto *member = dyn_cast<MemberExpr>(first)) {
-            auto *other = cast<MemberExpr>(second);
+        if (const auto *member = dyn_cast<MemberExpr>(first)) {
+            const auto *other = cast<MemberExpr>(second);
             return member->isArrow() == other->isArrow() &&
                    member->getMemberDecl()->getCanonicalDecl() == other->getMemberDecl()->getCanonicalDecl();
         }
-        if (auto *loop = dyn_cast<ForStmt>(first)) {
+        if (const auto *loop = dyn_cast<ForStmt>(first)) {
             (void)loop;
             return true;
         }
         if (isa<CompoundStmt, ReturnStmt, IfStmt, WhileStmt, DoStmt, BreakStmt, ContinueStmt, NullStmt, ParenExpr,
                 ConditionalOperator, CallExpr, ArraySubscriptExpr, CXXNullPtrLiteralExpr, CStyleCastExpr,
                 CXXStaticCastExpr, CompoundAssignOperator>(first)) {
-            if (auto *compound = dyn_cast<CompoundAssignOperator>(first)) {
+            if (const auto *compound = dyn_cast<CompoundAssignOperator>(first)) {
                 return compound->getOpcode() == cast<CompoundAssignOperator>(second)->getOpcode();
             }
-            if (auto *block = dyn_cast<CompoundStmt>(first)) {
+            if (const auto *block = dyn_cast<CompoundStmt>(first)) {
                 return block->size() == cast<CompoundStmt>(second)->size();
             }
-            if (auto *call = dyn_cast<CallExpr>(first)) {
+            if (const auto *call = dyn_cast<CallExpr>(first)) {
                 return !isa<CXXOperatorCallExpr, CXXMemberCallExpr>(call) &&
                        call->getNumArgs() == cast<CallExpr>(second)->getNumArgs();
             }
@@ -182,10 +182,10 @@ class BodyComparer {
 };
 
 SourceLocation nameLocationOf(const Expr *expression) {
-    if (auto *reference = dyn_cast<DeclRefExpr>(expression)) {
+    if (const auto *reference = dyn_cast<DeclRefExpr>(expression)) {
         return reference->getNameInfo().getLoc();
     }
-    if (auto *member = dyn_cast<MemberExpr>(expression)) {
+    if (const auto *member = dyn_cast<MemberExpr>(expression)) {
         return member->getMemberLoc();
     }
     return expression->getExprLoc();
@@ -198,9 +198,9 @@ bool isInsideFunction(const Reference &reference, const FunctionDecl *function) 
 
 struct Hazards : RecursiveASTVisitor<Hazards> {
     bool found = false;
-    bool VisitPredefinedExpr(PredefinedExpr *) { return found = true, true; }
-    bool VisitLambdaExpr(LambdaExpr *) { return found = true, true; }
-    bool VisitSourceLocExpr(SourceLocExpr *) { return found = true, true; }
+    bool VisitPredefinedExpr(PredefinedExpr * /*unused*/) { return found = true, true; }
+    bool VisitLambdaExpr(LambdaExpr * /*unused*/) { return found = true, true; }
+    bool VisitSourceLocExpr(SourceLocExpr * /*unused*/) { return found = true, true; }
     bool VisitVarDecl(VarDecl *variable) {
         if (variable->isStaticLocal()) {
             found = true;
@@ -235,20 +235,20 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         }
         return refuse(makeRefusal(code, std::move(message), range));
     };
-    auto *keepAsFunction = dyn_cast<FunctionDecl>(keepDeclaration);
-    auto *duplicateAsFunction = dyn_cast<FunctionDecl>(duplicateDeclaration);
+    const auto *keepAsFunction = dyn_cast<FunctionDecl>(keepDeclaration);
+    const auto *duplicateAsFunction = dyn_cast<FunctionDecl>(duplicateDeclaration);
     if (!keepAsFunction || !duplicateAsFunction || !keepAsFunction->getDeclName().isIdentifier() ||
         !duplicateAsFunction->getDeclName().isIdentifier()) {
         return problem(codes::NoSymbol, "Both locations must be on functions named by identifiers.", keepDeclaration);
     }
-    const FunctionDecl *keep = cast<FunctionDecl>(keepAsFunction->getCanonicalDecl());
-    const FunctionDecl *duplicate = cast<FunctionDecl>(duplicateAsFunction->getCanonicalDecl());
+    const auto *keep = cast<FunctionDecl>(keepAsFunction->getCanonicalDecl());
+    const auto *duplicate = cast<FunctionDecl>(duplicateAsFunction->getCanonicalDecl());
     if (keep == duplicate) {
         return problem(codes::InvalidTarget, "The function to keep and the duplicate are the same function.", keep);
     }
     auto definitionOf = [&](const FunctionDecl *function) -> const FunctionDecl * {
         for (const auto *declaration : declarationsOf(loaded, function)) {
-            if (auto *candidate = dyn_cast<FunctionDecl>(declaration);
+            if (const auto *candidate = dyn_cast<FunctionDecl>(declaration);
                 candidate && candidate->doesThisDeclarationHaveABody()) {
                 return candidate;
             }
@@ -293,7 +293,7 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
                 }
             }
         }
-        if (!context.hasSameType(keep->getType(), duplicate->getType())) {
+        if (!clang::ASTContext::hasSameType(keep->getType(), duplicate->getType())) {
             return problem(codes::SignatureDiffers,
                            "The signatures differ (return type, parameter types or exception specification).",
                            duplicate);
@@ -366,10 +366,11 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         if (!offset || !end) {
             return problem(codes::MacroInvolved, "A reference is written with a macro.", duplicate);
         }
-        edits.add(offset->file, Replacement{offset->offset, *end - offset->offset, keepName});
+        edits.add(offset->file,
+                  Replacement{.offset = offset->offset, .length = *end - offset->offset, .newText = keepName});
     }
     for (const auto *declaration : declarations) {
-        auto *function = cast<FunctionDecl>(declaration);
+        const auto *function = cast<FunctionDecl>(declaration);
         auto range = fileRangeOf(function->getASTContext(), function->getSourceRange());
         if (!range) {
             return problem(codes::MacroInvolved, "A declaration of the duplicate is written with a macro.", duplicate);
@@ -416,10 +417,11 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         } else if (deleteEnd < fileText->size() && (*fileText)[deleteEnd] == '\r') {
             // keep CRLF files tidy: leave as is
         }
-        if (!edits.add(range->file, Replacement{deleteBegin, deleteEnd - deleteBegin, ""})) {
+        if (!edits.add(range->file,
+                       Replacement{.offset = deleteBegin, .length = deleteEnd - deleteBegin, .newText = ""})) {
             return problem(codes::UnsupportedContext, "The edits overlap.", duplicate);
         }
-        removed.push_back({range->file, OffsetRange{range->file, deleteBegin, deleteEnd}});
+        removed.emplace_back(range->file, OffsetRange{.file = range->file, .begin = deleteBegin, .end = deleteEnd});
     }
 
     if (auto refusal = verifyCompiles(workspace, edits, "replacing the duplicate")) {
@@ -455,10 +457,11 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
     }
     auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
     if (duplicate->isExternallyVisible()) {
-        result.warnings.push_back(
-            Warning{"visible-outside-workspace",
-                    "`" + duplicateName + "` has external linkage, so code outside the workspace may still call it.",
-                    std::nullopt});
+        result.warnings.push_back(Warning{
+            .code = "visible-outside-workspace",
+            .message = "`" + duplicateName + "` has external linkage, so code outside the workspace may still call it.",
+            .location = std::nullopt,
+        });
     }
     return result;
 }

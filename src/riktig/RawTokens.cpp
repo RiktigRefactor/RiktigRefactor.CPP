@@ -54,7 +54,8 @@ void forEachRawIdentifier(llvm::StringRef unterminatedSource, const std::functio
                 expectDirectiveName = false;
                 continue;
             }
-            visit(RawIdentifier{offset, text, onDirectiveLine ? directive : llvm::StringRef()});
+            visit(RawIdentifier{
+                .offset = offset, .text = text, .directive = onDirectiveLine ? directive : llvm::StringRef()});
         }
         expectDirectiveName = false;
     }

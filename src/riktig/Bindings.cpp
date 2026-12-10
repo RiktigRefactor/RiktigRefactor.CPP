@@ -1,5 +1,7 @@
 #include "Bindings.h"
 
+#include <algorithm>
+
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/ExprConcepts.h"
@@ -56,7 +58,7 @@ std::optional<FileOffset> fileOffsetOf(const SourceManager &sourceManager, Sourc
     if (path.empty()) {
         return std::nullopt;
     }
-    return FileOffset{path, skipTilde(sourceManager, file, offset)};
+    return FileOffset{.file = path, .offset = skipTilde(sourceManager, file, offset)};
 }
 
 struct NormalizedLocation {
@@ -75,16 +77,16 @@ static std::optional<NormalizedLocation> normalize(const SourceManager &sourceMa
         if (!fileOffset) {
             return std::nullopt;
         }
-        return NormalizedLocation{*fileOffset, ""};
+        return NormalizedLocation{.location = *fileOffset, .macroSuffix = ""};
     }
     auto spelling = sourceManager.getSpellingLoc(location);
     if (!sourceManager.isWrittenInScratchSpace(spelling)) {
         if (auto fileOffset = fileOffsetOf(sourceManager, spelling)) {
-            return NormalizedLocation{*fileOffset, "@macro"};
+            return NormalizedLocation{.location = *fileOffset, .macroSuffix = "@macro"};
         }
     }
     if (auto fileOffset = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(location))) {
-        return NormalizedLocation{*fileOffset, "@paste"};
+        return NormalizedLocation{.location = *fileOffset, .macroSuffix = "@paste"};
     }
     return std::nullopt;
 }
@@ -188,8 +190,8 @@ class BindingVisitor : public RecursiveASTVisitor<BindingVisitor> {
     BindingVisitor(const Workspace &workspace, ASTContext &context, TranslationUnitBindings &out)
         : workspace_(workspace), sourceManager_(context.getSourceManager()), out_(out) {}
 
-    bool shouldVisitTemplateInstantiations() const { return true; }
-    bool shouldVisitImplicitCode() const { return true; }
+    [[nodiscard]] bool shouldVisitTemplateInstantiations() const { return true; }
+    [[nodiscard]] bool shouldVisitImplicitCode() const { return true; }
 
     bool TraverseDecl(Decl *declaration) {
         bool instantiation = declaration && isTemplateInstantiation(declaration);
@@ -391,14 +393,14 @@ class BindingVisitor : public RecursiveASTVisitor<BindingVisitor> {
             out_.workspaceFiles.insert(normalized->location.file);
             auto &named = normalized->macroSuffix.empty() ? out_.namedAtToken : out_.namedAtTokenInMacro;
             auto &atToken = named[normalized->location];
-            if (std::find(atToken.begin(), atToken.end(), declaration) == atToken.end()) {
+            if (std::ranges::find(atToken, declaration) == atToken.end()) {
                 atToken.push_back(declaration);
             }
         } else if (!inWorkspace && instantiationDepth_ == 0) {
             return;
         }
-        out_.bindings[BindingKey{normalized->location, role.str() + normalized->macroSuffix}].insert(
-            identityOf(declaration));
+        out_.bindings[BindingKey{.location = normalized->location, .role = role.str() + normalized->macroSuffix}]
+            .insert(identityOf(declaration));
     }
 
     const Workspace &workspace_;

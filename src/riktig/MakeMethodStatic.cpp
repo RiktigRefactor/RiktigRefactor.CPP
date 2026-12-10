@@ -222,7 +222,7 @@ void MakeMethodStaticPlanner::checkPreconditions() {
         breakPrecondition(codes::UnsupportedMethod, "`" + name + "` is deleted or defaulted.", &context, location);
     }
     for (const auto &unit : loaded_.units) {
-        if (unit.macroNames.count(request_.receiverName) || unit.macroNames.count(name)) {
+        if (unit.macroNames.contains(request_.receiverName) || unit.macroNames.contains(name)) {
             breakPrecondition(codes::MacroInvolved,
                               "`" + request_.receiverName + "` or `" + name + "` is also the name of a macro.");
         }
@@ -382,17 +382,17 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::rewriteCall(const Referenc
         qualifierOffset = base->begin;
         if (inBody && isThisOrDereferencedThis(member->getBase())) {
             receiverText = request_.receiverName;
-            receiversInBody_.push_back({*base, false});
+            receiversInBody_.push_back({.range = *base, .moves = false});
         } else {
             receiverPrefix = member->isArrow() ? 1 : 0;
             receiverText = (member->isArrow() ? "*" : "") + textOf(plan_, *base);
             movedReceiver = base;
             if (inBody) {
-                receiversInBody_.push_back({*base, true});
+                receiversInBody_.push_back({.range = *base, .moves = true});
             }
         }
     }
-    auto argumentSeparator = hasArguments ? ", " : "";
+    const auto *argumentSeparator = hasArguments ? ", " : "";
     if (!plan_.replace(file, qualifierOffset, name->offset - qualifierOffset, qualifierText) ||
         !plan_.insert(file, lparen->end, receiverText + argumentSeparator)) {
         return failed("The call to `" + method_->getNameAsString() +
@@ -405,7 +405,8 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::rewriteCall(const Referenc
                        receiverPrefix);
     }
     if (inBody && !movedReceiver) {
-        receiverUsesInBody_.push_back({file, lparen->end, 0, 0});
+        receiverUsesInBody_.push_back(
+            {.file = file, .replacementOffset = lparen->end, .replacementLength = 0, .positionInNewText = 0});
     }
     return std::nullopt;
 }
@@ -441,7 +442,10 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::rewriteDeclaration(const C
         return failed("The declaration's parameter list overlaps another edit.");
     }
     plan_.expectBinding(file, replacementOffset, replacementLength, typePosition, "type", identityOf(record_));
-    parameterNames_.push_back({file, replacementOffset, replacementLength, namePosition});
+    parameterNames_.push_back({.file = file,
+                               .replacementOffset = replacementOffset,
+                               .replacementLength = replacementLength,
+                               .positionInNewText = namePosition});
     if (declaration->doesThisDeclarationHaveABody()) {
         definitionParameter_ = parameterNames_.back();
     }
@@ -504,7 +508,10 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::rewriteBody(const CXXMetho
         if (!plan_.replace(file, offset, length, std::move(text))) {
             return failed("A use of `this` overlaps another edit.", location);
         }
-        receiverUsesInBody_.push_back({file, offset, length, receiverPosition});
+        receiverUsesInBody_.push_back({.file = file,
+                                       .replacementOffset = offset,
+                                       .replacementLength = length,
+                                       .positionInNewText = receiverPosition});
         return std::nullopt;
     };
     for (const auto *member : finder.implicitAccesses) {
@@ -586,15 +593,21 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::writeEdits() {
         auto after = plan_.afterOffset(parameter.file, parameter.replacementOffset, parameter.replacementLength,
                                        parameter.positionInNewText);
         plan_.expectBinding(parameter.file, parameter.replacementOffset, parameter.replacementLength,
-                            parameter.positionInNewText, "decl", DeclIdentity{{parameter.file, after}, "ParmVar"},
+                            parameter.positionInNewText, "decl",
+                            DeclIdentity{.location = {.file = parameter.file, .offset = after}, .tag = "ParmVar"},
                             /*identityIsAfter=*/true);
     }
     if (definitionParameter_) {
         const auto &parameter = *definitionParameter_;
         DeclIdentity receiver{
-            {parameter.file, plan_.afterOffset(parameter.file, parameter.replacementOffset, parameter.replacementLength,
-                                               parameter.positionInNewText)},
-            "ParmVar"};
+            .location =
+                {
+                    .file = parameter.file,
+                    .offset = plan_.afterOffset(parameter.file, parameter.replacementOffset,
+                                                parameter.replacementLength, parameter.positionInNewText),
+                },
+            .tag = "ParmVar",
+        };
         for (const auto &use : receiverUsesInBody_) {
             plan_.expectBinding(use.file, use.replacementOffset, use.replacementLength, use.positionInNewText, "ref",
                                 receiver, /*identityIsAfter=*/true);
@@ -625,7 +638,7 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::verify() {
         return false;
     };
     intended.isDropped = [&](const BindingKey &key, const DeclIdentity &identity) {
-        return (key.role == "decl" || key.role == "type") && closureMembersCapturingThis_.count(key.location) > 0;
+        return (key.role == "decl" || key.role == "type") && closureMembersCapturingThis_.contains(key.location);
     };
     return verifyEditPlan(workspace_, loaded_, plan_, intended, "making the method static");
 }

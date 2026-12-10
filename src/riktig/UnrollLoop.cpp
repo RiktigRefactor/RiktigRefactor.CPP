@@ -51,7 +51,7 @@ struct LoopFinder : RecursiveASTVisitor<LoopFinder> {
 // A literal written in the source, with an optional minus sign.
 std::optional<std::string> literalText(ASTContext &context, const Expr *expression, const std::string &text) {
     const Expr *inner = expression->IgnoreParenImpCasts();
-    if (auto *unary = dyn_cast<UnaryOperator>(inner); unary && unary->getOpcode() == UO_Minus) {
+    if (const auto *unary = dyn_cast<UnaryOperator>(inner); unary && unary->getOpcode() == UO_Minus) {
         inner = unary->getSubExpr()->IgnoreParenImpCasts();
         if (!isa<IntegerLiteral, FloatingLiteral>(inner)) {
             return std::nullopt;
@@ -70,11 +70,11 @@ std::optional<std::string> literalText(ASTContext &context, const Expr *expressi
 std::optional<long long> integerValue(const Expr *expression) {
     const Expr *inner = expression->IgnoreParenImpCasts();
     bool negative = false;
-    if (auto *unary = dyn_cast<UnaryOperator>(inner); unary && unary->getOpcode() == UO_Minus) {
+    if (const auto *unary = dyn_cast<UnaryOperator>(inner); unary && unary->getOpcode() == UO_Minus) {
         negative = true;
         inner = unary->getSubExpr()->IgnoreParenImpCasts();
     }
-    auto *literal = dyn_cast<IntegerLiteral>(inner);
+    const auto *literal = dyn_cast<IntegerLiteral>(inner);
     if (!literal || literal->getValue().getActiveBits() > 30) {
         return std::nullopt;
     }
@@ -114,7 +114,7 @@ struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
     bool staticLocal = false;
     bool captureByReference = false;
     bool coroutine = false;
-    bool visitLambdaBodies() const { return true; }
+    [[nodiscard]] bool visitLambdaBodies() const { return true; }
     bool VisitVarDecl(VarDecl *variable) {
         if (variable->isStaticLocal() || variable->getTLSKind() != VarDecl::TLS_None) {
             staticLocal = true;
@@ -133,11 +133,11 @@ struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
         }
         return true;
     }
-    bool VisitCoawaitExpr(CoawaitExpr *) {
+    bool VisitCoawaitExpr(CoawaitExpr * /*unused*/) {
         coroutine = true;
         return true;
     }
-    bool VisitCoyieldExpr(CoyieldExpr *) {
+    bool VisitCoyieldExpr(CoyieldExpr * /*unused*/) {
         coroutine = true;
         return true;
     }
@@ -159,11 +159,11 @@ struct VariableUses : RecursiveASTVisitor<VariableUses> {
                 onlyReads = false;
                 return true;
             }
-            if (auto *parent = parents[0].get<ParenExpr>()) {
+            if (const auto *parent = parents[0].get<ParenExpr>()) {
                 node = DynTypedNode::create(*parent);
                 continue;
             }
-            auto *cast = parents[0].get<ImplicitCastExpr>();
+            const auto *cast = parents[0].get<ImplicitCastExpr>();
             if (!cast || cast->getCastKind() != CK_LValueToRValue) {
                 onlyReads = false;
             }
@@ -192,7 +192,7 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         return refuse(makeRefusal(codes::InvalidLocation, "The position is not in the file."));
     }
     auto here = [&](unsigned offset, unsigned length = 0) {
-        return rangeOf(workspace, FileOffset{file, offset}, length);
+        return rangeOf(workspace, FileOffset{.file = file, .offset = offset}, length);
     };
 
     TranslationUnitBindings *unit = nullptr;
@@ -241,8 +241,8 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
     std::vector<std::string> bindings; // the initializer of each copy's variable
     const VarDecl *variable = nullptr;
 
-    if (auto *counting = dyn_cast<ForStmt>(loop)) {
-        auto *declarationStatement = dyn_cast_or_null<DeclStmt>(counting->getInit());
+    if (const auto *counting = dyn_cast<ForStmt>(loop)) {
+        const auto *declarationStatement = dyn_cast_or_null<DeclStmt>(counting->getInit());
         if (!declarationStatement || !declarationStatement->isSingleDecl() ||
             !isa<VarDecl>(declarationStatement->getSingleDecl())) {
             return problem(codes::NotAnUnrollableLoop, "The loop does not declare one counter in its first clause.",
@@ -250,17 +250,17 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         }
         variable = cast<VarDecl>(declarationStatement->getSingleDecl());
         auto first = variable->getInit() ? integerValue(variable->getInit()) : std::nullopt;
-        auto *condition = dyn_cast_or_null<BinaryOperator>(counting->getCond());
+        const auto *condition = dyn_cast_or_null<BinaryOperator>(counting->getCond());
         auto *conditionVariable =
             condition ? dyn_cast<DeclRefExpr>(condition->getLHS()->IgnoreParenImpCasts()) : nullptr;
         auto limit = condition ? integerValue(condition->getRHS()) : std::nullopt;
         std::optional<long long> step;
-        if (auto *increment = dyn_cast_or_null<UnaryOperator>(counting->getInc())) {
+        if (const auto *increment = dyn_cast_or_null<UnaryOperator>(counting->getInc())) {
             auto *target = dyn_cast<DeclRefExpr>(increment->getSubExpr()->IgnoreParenImpCasts());
             if (target && target->getDecl() == variable && increment->isIncrementDecrementOp()) {
                 step = increment->isIncrementOp() ? 1 : -1;
             }
-        } else if (auto *compound = dyn_cast_or_null<CompoundAssignOperator>(counting->getInc())) {
+        } else if (const auto *compound = dyn_cast_or_null<CompoundAssignOperator>(counting->getInc())) {
             auto *target = dyn_cast<DeclRefExpr>(compound->getLHS()->IgnoreParenImpCasts());
             auto amount = integerValue(compound->getRHS());
             if (target && target->getDecl() == variable && amount && *amount > 0 &&
@@ -326,7 +326,7 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
             }
         }
     } else {
-        auto *ranged = cast<CXXForRangeStmt>(loop);
+        const auto *ranged = cast<CXXForRangeStmt>(loop);
         variable = ranged->getLoopVariable();
         if (ranged->getInit() || variable->getType()->isReferenceType()) {
             return problem(codes::NotAnUnrollableLoop,
@@ -442,7 +442,9 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         }
     }
     EditMap edits;
-    edits.add(file, Replacement{loopRange->begin, loopRange->end - loopRange->begin, replacement});
+    edits.add(
+        file,
+        Replacement{.offset = loopRange->begin, .length = loopRange->end - loopRange->begin, .newText = replacement});
     if (auto refusal = verifyCompiles(workspace, edits, "unrolling the loop")) {
         return refuse(*refusal);
     }

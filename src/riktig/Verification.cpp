@@ -6,7 +6,7 @@ DeclIdentity moved(const EditMap &edits, const DeclIdentity &identity) {
     if (identity.location.file.empty()) {
         return identity;
     }
-    return DeclIdentity{edits.map(identity.location), identity.tag};
+    return DeclIdentity{.location = edits.map(identity.location), .tag = identity.tag};
 }
 
 static std::string describe(const std::set<DeclIdentity> &identities) {
@@ -34,7 +34,7 @@ static std::optional<BindingDifference> compareTranslationUnit(const Translation
     };
     BindingTable expected;
     for (const auto &[key, identities] : before.bindings) {
-        BindingKey movedKey{mapLocation(key.location), key.role};
+        BindingKey movedKey{.location = mapLocation(key.location), .role = key.role};
         for (const auto &identity : identities) {
             if (expectations.isDropped && expectations.isDropped(key, identity)) {
                 continue;
@@ -45,7 +45,7 @@ static std::optional<BindingDifference> compareTranslationUnit(const Translation
                 substitute = expectations.substitute(key, identity);
             }
             if (!substitute && !identity.location.file.empty()) {
-                substitute = DeclIdentity{mapLocation(identity.location), identity.tag};
+                substitute = DeclIdentity{.location = mapLocation(identity.location), .tag = identity.tag};
             }
             expectedIdentities.insert(substitute ? *substitute : identity);
         }
@@ -59,18 +59,24 @@ static std::optional<BindingDifference> compareTranslationUnit(const Translation
             if (expectations.isExpectedNew && expectations.isExpectedNew(key, identities)) {
                 continue;
             }
-            return BindingDifference{key.location, "a new " + key.role + " binding to " + describe(identities)};
+            return BindingDifference{.location = key.location,
+                                     .description = "a new " + key.role + " binding to " + describe(identities)};
         }
         if (found->second != identities) {
-            return BindingDifference{key.location, "the " + key.role + " binding changes from " +
-                                                       describe(found->second) + " to " + describe(identities)};
+            return BindingDifference{
+                .location = key.location,
+                .description = "the " + key.role + " binding changes from " + describe(found->second) + " to " +
+                               describe(identities),
+            };
         }
         expected.erase(found);
     }
     if (!expected.empty()) {
         const auto &[key, identities] = *expected.begin();
-        return BindingDifference{key.location,
-                                 "the " + key.role + " binding to " + describe(identities) + " disappears"};
+        return BindingDifference{
+            .location = key.location,
+            .description = "the " + key.role + " binding to " + describe(identities) + " disappears",
+        };
     }
     return std::nullopt;
 }
@@ -86,7 +92,8 @@ std::optional<BindingDifference> compareBindings(const std::vector<TranslationUn
             }
         }
         if (!afterUnit) {
-            return BindingDifference{FileOffset{beforeUnit.mainFile, 0}, "the translation unit was not parsed again"};
+            return BindingDifference{.location = FileOffset{.file = beforeUnit.mainFile, .offset = 0},
+                                     .description = "the translation unit was not parsed again"};
         }
         if (auto difference = compareTranslationUnit(beforeUnit, *afterUnit, edits, expectations)) {
             return difference;

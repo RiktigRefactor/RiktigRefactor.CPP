@@ -31,7 +31,7 @@ struct BranchEnds {
 };
 
 const Stmt *lastStatementOf(const Stmt *branch) {
-    if (auto *block = dyn_cast<CompoundStmt>(branch)) {
+    if (const auto *block = dyn_cast<CompoundStmt>(branch)) {
         return block->body_empty() ? nullptr : block->body_back();
     }
     return branch;
@@ -50,8 +50,8 @@ void collectBranchEnds(const IfStmt *statement, const VarDecl *variable, BranchE
         return;
     }
     auto addBranch = [&](const Stmt *branch) {
-        auto *last = lastStatementOf(branch);
-        auto *assignment = last ? dyn_cast<BinaryOperator>(last) : nullptr;
+        const auto *last = lastStatementOf(branch);
+        const auto *assignment = last ? dyn_cast<BinaryOperator>(last) : nullptr;
         auto *target = assignment ? dyn_cast<DeclRefExpr>(assignment->getLHS()->IgnoreParens()) : nullptr;
         if (!assignment || assignment->getOpcode() != BO_Assign || !target || target->getDecl() != variable ||
             isa<InitListExpr>(assignment->getRHS()->IgnoreParenImpCasts())) {
@@ -61,7 +61,7 @@ void collectBranchEnds(const IfStmt *statement, const VarDecl *variable, BranchE
         ends.assignments.push_back(assignment);
     };
     addBranch(statement->getThen());
-    if (auto *chained = dyn_cast<IfStmt>(statement->getElse())) {
+    if (const auto *chained = dyn_cast<IfStmt>(statement->getElse())) {
         collectBranchEnds(chained, variable, ends);
     } else {
         addBranch(statement->getElse());
@@ -83,15 +83,15 @@ struct VariableUses : RecursiveASTVisitor<VariableUses> {
                 plain = false;
                 return true;
             }
-            if (auto *parent = parents[0].get<ParenExpr>()) {
+            if (const auto *parent = parents[0].get<ParenExpr>()) {
                 node = DynTypedNode::create(*parent);
                 continue;
             }
-            if (auto *cast = parents[0].get<ImplicitCastExpr>()) {
+            if (const auto *cast = parents[0].get<ImplicitCastExpr>()) {
                 plain = plain && cast->getCastKind() == CK_LValueToRValue;
                 return true;
             }
-            if (auto *assignment = parents[0].get<BinaryOperator>()) {
+            if (const auto *assignment = parents[0].get<BinaryOperator>()) {
                 plain =
                     plain && assignment->getOpcode() == BO_Assign && assignment->getLHS()->IgnoreParens() == reference;
                 return true;
@@ -116,7 +116,7 @@ struct CandidateFinder : RecursiveASTVisitor<CandidateFinder> {
     unsigned cursor = 0;
     Candidate found;
 
-    bool covers(const Expr *expression) {
+    bool covers(const Expr *expression) const {
         auto range = fileRangeOf(*context, expression->getSourceRange());
         return range && range->file == file && range->begin <= cursor && cursor <= range->end;
     }
@@ -126,12 +126,12 @@ struct CandidateFinder : RecursiveASTVisitor<CandidateFinder> {
         }
         const Stmt *previous = nullptr;
         for (const Stmt *current : block->body()) {
-            auto *ifStatement = previous ? dyn_cast<IfStmt>(previous) : nullptr;
-            auto *returnStatement = dyn_cast<ReturnStmt>(current);
-            auto *returned = returnStatement && returnStatement->getRetValue()
-                                 ? dyn_cast<DeclRefExpr>(returnStatement->getRetValue()->IgnoreParenImpCasts())
-                                 : nullptr;
-            auto *variable = returned ? dyn_cast<VarDecl>(returned->getDecl()) : nullptr;
+            const auto *ifStatement = previous ? dyn_cast<IfStmt>(previous) : nullptr;
+            const auto *returnStatement = dyn_cast<ReturnStmt>(current);
+            const auto *returned = returnStatement && returnStatement->getRetValue()
+                                       ? dyn_cast<DeclRefExpr>(returnStatement->getRetValue()->IgnoreParenImpCasts())
+                                       : nullptr;
+            const auto *variable = returned ? dyn_cast<VarDecl>(returned->getDecl()) : nullptr;
             previous = current;
             if (!ifStatement || !variable) {
                 continue;
@@ -140,12 +140,12 @@ struct CandidateFinder : RecursiveASTVisitor<CandidateFinder> {
             if (!cursorOnVariable) {
                 BranchEnds ends;
                 collectBranchEnds(ifStatement, variable, ends);
-                for (auto *assignment : ends.assignments) {
+                for (const auto *assignment : ends.assignments) {
                     cursorOnVariable = cursorOnVariable || covers(assignment->getLHS());
                 }
             }
             if (cursorOnVariable) {
-                found = Candidate{ifStatement, returnStatement, variable};
+                found = Candidate{.statement = ifStatement, .returnStatement = returnStatement, .variable = variable};
                 return true;
             }
         }
@@ -173,7 +173,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         return refuse(makeRefusal(codes::InvalidLocation, "The position is not in the file."));
     }
     auto here = [&](unsigned offset, unsigned length = 0) {
-        return rangeOf(workspace, FileOffset{file, offset}, length);
+        return rangeOf(workspace, FileOffset{.file = file, .offset = offset}, length);
     };
 
     TranslationUnitBindings *unit = nullptr;
@@ -291,7 +291,9 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
                            assignment->getSourceRange());
         }
         // The value's own parentheses are not part of the span before the value.
-        edits.add(file, Replacement{assignmentRange->begin, valueRange->begin - assignmentRange->begin, "return "});
+        edits.add(file, Replacement{.offset = assignmentRange->begin,
+                                    .length = valueRange->begin - assignmentRange->begin,
+                                    .newText = "return "});
     }
     unsigned deleteBegin = startOfLine(text, returnRange->begin);
     unsigned deleteEnd = endOfLine(text, returnEnd);
@@ -302,7 +304,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         deleteBegin = returnRange->begin;
         deleteEnd = returnEnd;
     }
-    edits.add(file, Replacement{deleteBegin, deleteEnd - deleteBegin, ""});
+    edits.add(file, Replacement{.offset = deleteBegin, .length = deleteEnd - deleteBegin, .newText = ""});
     if (auto refusal = verifyCompiles(workspace, edits, "returning from each branch")) {
         return refuse(*refusal);
     }

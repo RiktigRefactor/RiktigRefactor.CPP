@@ -18,28 +18,33 @@ RefactoringResult RefactoringResult::success(std::string workspaceRoot, std::vec
 }
 
 static llvm::json::Value toJson(const Position &position) {
-    return llvm::json::Object{{"line", position.line}, {"column", position.column}};
+    return llvm::json::Object{{.K = "line", .V = position.line}, {.K = "column", .V = position.column}};
 }
 
 static llvm::json::Value toJson(const FileRange &range) {
-    return llvm::json::Object{{"file", range.file}, {"start", toJson(range.start)}, {"end", toJson(range.end)}};
+    return llvm::json::Object{
+        {.K = "file", .V = range.file}, {.K = "start", .V = toJson(range.start)}, {.K = "end", .V = toJson(range.end)}};
 }
 
 llvm::json::Value toJson(const RefactoringResult &result) {
-    llvm::json::Object object{{"status", result.succeeded ? "success" : "refused"},
-                              {"workspaceRoot", result.workspaceRoot}};
+    llvm::json::Object object{
+        {.K = "status", .V = result.succeeded ? "success" : "refused"},
+        {.K = "workspaceRoot", .V = result.workspaceRoot},
+    };
     if (result.succeeded) {
         llvm::json::Array edits;
         for (const auto &edit : result.edits) {
-            edits.push_back(llvm::json::Object{{"file", edit.file},
-                                               {"start", toJson(edit.start)},
-                                               {"end", toJson(edit.end)},
-                                               {"newText", edit.newText}});
+            edits.push_back(llvm::json::Object{
+                {.K = "file", .V = edit.file},
+                {.K = "start", .V = toJson(edit.start)},
+                {.K = "end", .V = toJson(edit.end)},
+                {.K = "newText", .V = edit.newText},
+            });
         }
         object["edits"] = std::move(edits);
         llvm::json::Array warnings;
         for (const auto &warning : result.warnings) {
-            llvm::json::Object entry{{"code", warning.code}, {"message", warning.message}};
+            llvm::json::Object entry{{.K = "code", .V = warning.code}, {.K = "message", .V = warning.message}};
             if (warning.location) {
                 entry["location"] = toJson(*warning.location);
             }
@@ -49,7 +54,7 @@ llvm::json::Value toJson(const RefactoringResult &result) {
     } else {
         llvm::json::Array reasons;
         for (const auto &reason : result.reasons) {
-            llvm::json::Object entry{{"code", reason.code}, {"message", reason.message}};
+            llvm::json::Object entry{{.K = "code", .V = reason.code}, {.K = "message", .V = reason.message}};
             if (reason.location) {
                 entry["location"] = toJson(*reason.location);
             }

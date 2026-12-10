@@ -71,7 +71,7 @@ class GuardClauseIntroducer {
         if (auto begin = fileOffsetOfLocation(context_, statement_->getIfLoc())) {
             location = rangeOf(workspace_, *begin);
         }
-        throw Refused{code, std::move(message), location};
+        throw Refused{.code = code, .message = std::move(message), .location = location};
     }
 
     unsigned offsetOf(SourceLocation location, const char *what) const {
@@ -99,7 +99,7 @@ class GuardClauseIntroducer {
         const CompoundStmt *enclosingBlock = nullptr;
     };
 
-    Exit findExit() const {
+    [[nodiscard]] Exit findExit() const {
         Exit exit;
         auto parents = context_.getParents(*statement_);
         exit.enclosingBlock = parents.size() == 1 ? parents[0].get<CompoundStmt>() : nullptr;
@@ -116,7 +116,7 @@ class GuardClauseIntroducer {
             refuse(codes::NoGuardForm, "The block has no single parent.");
         }
         const DynTypedNode &owner = blockParents[0];
-        if (auto *function = owner.get<FunctionDecl>()) {
+        if (const auto *function = owner.get<FunctionDecl>()) {
             exit.function = function;
         } else if (owner.get<ForStmt>() || owner.get<WhileStmt>() || owner.get<DoStmt>() ||
                    owner.get<CXXForRangeStmt>()) {
@@ -143,7 +143,7 @@ class GuardClauseIntroducer {
         if (isa<CoroutineBodyStmt>(function->getBody())) {
             refuse(codes::ContainsCoroutineKeyword, "The function is a coroutine.");
         }
-        if (auto *method = dyn_cast<CXXMethodDecl>(function); method && method->getParent()->isLambda()) {
+        if (const auto *method = dyn_cast<CXXMethodDecl>(function); method && method->getParent()->isLambda()) {
             refuse(codes::UnsupportedContext, "The statement is in a lambda.");
         }
         if (!exit.continuesLoop) {
@@ -162,9 +162,9 @@ class GuardClauseIntroducer {
     static bool containsLabelOrGoto(const Stmt *statement) {
         struct Finder : RecursiveASTVisitor<Finder> {
             bool found = false;
-            bool VisitLabelStmt(LabelStmt *) { return found = true, false; }
-            bool VisitGotoStmt(GotoStmt *) { return found = true, false; }
-            bool VisitIndirectGotoStmt(IndirectGotoStmt *) { return found = true, false; }
+            bool VisitLabelStmt(LabelStmt * /*unused*/) { return found = true, false; }
+            bool VisitGotoStmt(GotoStmt * /*unused*/) { return found = true, false; }
+            bool VisitIndirectGotoStmt(IndirectGotoStmt * /*unused*/) { return found = true, false; }
         } finder;
         finder.TraverseStmt(const_cast<Stmt *>(statement));
         return finder.found;
@@ -181,7 +181,7 @@ class GuardClauseIntroducer {
             refuse(codes::UnsupportedContext,
                    "The if statement declares a variable in its header, which would leave its scope.");
         }
-        auto *body = dyn_cast<CompoundStmt>(statement_->getThen());
+        const auto *body = dyn_cast<CompoundStmt>(statement_->getThen());
         if (!body) {
             refuse(codes::UnsupportedLayout, "The body of the if statement must be a block in braces.");
         }
@@ -193,13 +193,13 @@ class GuardClauseIntroducer {
     // Looks through implicit conversions; a class converted to bool means the written condition is not a scalar.
     static const Expr *writtenExpression(const Expr *expression, bool &convertsClass) {
         while (true) {
-            if (auto *cast = dyn_cast<ImplicitCastExpr>(expression)) {
+            if (const auto *cast = dyn_cast<ImplicitCastExpr>(expression)) {
                 convertsClass = convertsClass || cast->getCastKind() == CK_UserDefinedConversion ||
                                 cast->getCastKind() == CK_ConstructorConversion;
                 expression = cast->getSubExpr();
-            } else if (auto *cleanups = dyn_cast<ExprWithCleanups>(expression)) {
+            } else if (const auto *cleanups = dyn_cast<ExprWithCleanups>(expression)) {
                 expression = cleanups->getSubExpr();
-            } else if (auto *constant = dyn_cast<ConstantExpr>(expression)) {
+            } else if (const auto *constant = dyn_cast<ConstantExpr>(expression)) {
                 expression = constant->getSubExpr();
             } else {
                 return expression;
@@ -208,17 +208,17 @@ class GuardClauseIntroducer {
     }
 
     static const Expr *negatedOperand(const Expr *written) {
-        if (auto *unary = dyn_cast<UnaryOperator>(written); unary && unary->getOpcode() == UO_LNot) {
+        if (const auto *unary = dyn_cast<UnaryOperator>(written); unary && unary->getOpcode() == UO_LNot) {
             return unary->getSubExpr();
         }
-        if (auto *call = dyn_cast<CXXOperatorCallExpr>(written); call && call->getOperator() == OO_Exclaim) {
+        if (const auto *call = dyn_cast<CXXOperatorCallExpr>(written); call && call->getOperator() == OO_Exclaim) {
             return call->getArg(0);
         }
         return nullptr;
     }
 
     static bool isPostfixForm(const Expr *written) {
-        if (auto *operatorCall = dyn_cast<CXXOperatorCallExpr>(written)) {
+        if (const auto *operatorCall = dyn_cast<CXXOperatorCallExpr>(written)) {
             return operatorCall->getOperator() == OO_Call || operatorCall->getOperator() == OO_Subscript;
         }
         if (isa<UserDefinedLiteral>(written)) {
@@ -246,11 +246,14 @@ class GuardClauseIntroducer {
         }
     }
 
-    std::vector<Replacement> negationEdits(const IfLayout &layout) const {
+    [[nodiscard]] std::vector<Replacement> negationEdits(const IfLayout &layout) const {
         auto wrap = [&] {
-            return std::vector<Replacement>{{layout.conditionBegin, 0, "!("}, {layout.conditionEnd, 0, ")"}};
+            return std::vector<Replacement>{{.offset = layout.conditionBegin, .length = 0, .newText = "!("},
+                                            {.offset = layout.conditionEnd, .length = 0, .newText = ")"}};
         };
-        auto prefix = [&] { return std::vector<Replacement>{{layout.conditionBegin, 0, "!"}}; };
+        auto prefix = [&] {
+            return std::vector<Replacement>{{.offset = layout.conditionBegin, .length = 0, .newText = "!"}};
+        };
 
         bool convertsClass = false;
         const Expr *written = writtenExpression(statement_->getCond(), convertsClass);
@@ -267,9 +270,11 @@ class GuardClauseIntroducer {
             auto operandBegin = fileOffsetOfLocation(context_, operandWritten->getBeginLoc());
             auto operandEnd = endOfTokenAt(context_, operandWritten->getEndLoc());
             if (operandBegin && operandEnd && operandBegin->file == file_ && *operandEnd == layout.conditionEnd) {
-                auto *parenthesized = dyn_cast<ParenExpr>(operandWritten);
+                const auto *parenthesized = dyn_cast<ParenExpr>(operandWritten);
                 if (!parenthesized) {
-                    return {{layout.conditionBegin, operandBegin->offset - layout.conditionBegin, ""}};
+                    return {{.offset = layout.conditionBegin,
+                             .length = operandBegin->offset - layout.conditionBegin,
+                             .newText = ""}};
                 }
                 bool ignoredInner = false;
                 const Expr *inner = writtenExpression(parenthesized->getSubExpr(), ignoredInner);
@@ -278,8 +283,12 @@ class GuardClauseIntroducer {
                 if (innerBegin && innerEnd && innerBegin->file == file_ && *innerEnd <= layout.conditionEnd &&
                     text_.substr(*innerEnd, layout.conditionEnd - *innerEnd).find_first_not_of(" \t\r\n)") ==
                         std::string::npos) {
-                    return {{layout.conditionBegin, innerBegin->offset - layout.conditionBegin, ""},
-                            {*innerEnd, layout.conditionEnd - *innerEnd, ""}};
+                    return {
+                        {.offset = layout.conditionBegin,
+                         .length = innerBegin->offset - layout.conditionBegin,
+                         .newText = ""},
+                        {.offset = *innerEnd, .length = layout.conditionEnd - *innerEnd, .newText = ""},
+                    };
                 }
             }
             return wrap();
@@ -292,7 +301,7 @@ class GuardClauseIntroducer {
         layout.ifKeyword = offsetOf(statement_->getIfLoc(), "if statement");
         layout.openParenthesis = offsetOf(statement_->getLParenLoc(), "condition");
         layout.closeParenthesis = offsetOf(statement_->getRParenLoc(), "condition");
-        auto *body = cast<CompoundStmt>(statement_->getThen());
+        const auto *body = cast<CompoundStmt>(statement_->getThen());
         layout.openBrace = offsetOf(body->getLBracLoc(), "opening brace");
         layout.closeBrace = offsetOf(body->getRBracLoc(), "closing brace");
         layout.enclosingCloseBrace = offsetOf(enclosingBlock->getRBracLoc(), "closing brace of the block");
@@ -354,7 +363,7 @@ class GuardClauseIntroducer {
     }
 
     // Removes one level of indentation from each line of the body; lines are only inside the braces.
-    std::vector<Replacement> dedentEdits(const IfLayout &layout) const {
+    [[nodiscard]] std::vector<Replacement> dedentEdits(const IfLayout &layout) const {
         auto ifIndentation = indentationIfFirstOnLine(text_, layout.ifKeyword);
         if (!ifIndentation) {
             refuse(codes::UnsupportedLayout, "The if statement does not start its line.");
@@ -391,8 +400,9 @@ class GuardClauseIntroducer {
             if (text_.compare(lineBegin, prefix.size(), prefix) != 0) {
                 refuse(codes::UnsupportedLayout, "A line of the body is not indented one level deeper than the if.");
             }
-            edits.push_back(
-                {lineBegin + static_cast<unsigned>(ifIndentation->size()), static_cast<unsigned>(unit.size()), ""});
+            edits.push_back({.offset = lineBegin + static_cast<unsigned>(ifIndentation->size()),
+                             .length = static_cast<unsigned>(unit.size()),
+                             .newText = ""});
         }
         if (!naive_ && layout.braceOnItsOwnLine) {
             auto body = text_.substr(bodyBegin, bodyEnd - bodyBegin);
@@ -405,7 +415,7 @@ class GuardClauseIntroducer {
     }
 
     void refuseCoroutine() const {
-        auto *function = enclosingFunctionOf(context_, node(statement_));
+        const auto *function = enclosingFunctionOf(context_, node(statement_));
         if (function && function->hasBody() && isa<CoroutineBodyStmt>(function->getBody())) {
             refuse(codes::ContainsCoroutineKeyword, "The function is a coroutine.");
         }
@@ -440,7 +450,9 @@ class GuardClauseIntroducer {
             add(edit);
         }
         const char *guard = exit.continuesLoop && !naive_ ? " continue;" : " return;";
-        add({layout.closeParenthesis + 1, layout.openBrace + 1 - (layout.closeParenthesis + 1), guard});
+        add({.offset = layout.closeParenthesis + 1,
+             .length = layout.openBrace + 1 - (layout.closeParenthesis + 1),
+             .newText = guard});
         for (const auto &edit : dedentEdits(layout)) {
             add(edit);
         }
@@ -449,7 +461,7 @@ class GuardClauseIntroducer {
         if (closeLineEnd < text_.size()) {
             ++closeLineEnd;
         }
-        add({closeLineBegin, closeLineEnd - closeLineBegin, ""});
+        add({.offset = closeLineBegin, .length = closeLineEnd - closeLineBegin, .newText = ""});
 
         if (!naive_) {
             if (auto refusal = verifyEditPlan(workspace_, loaded_, plan, {}, "introducing the guard clause")) {
@@ -513,7 +525,7 @@ RefactoringResult introduceGuardClause(const Workspace &workspace, const Introdu
         }
     }
     return refuse(makeRefusal(codes::NoGuardForm, "The cursor is not on an if statement.",
-                              rangeOf(workspace, FileOffset{file, *cursor})));
+                              rangeOf(workspace, FileOffset{.file = file, .offset = *cursor})));
 }
 
 } // namespace riktig

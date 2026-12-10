@@ -1,6 +1,7 @@
 #include "EditMap.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace riktig {
 
@@ -20,7 +21,7 @@ bool EditMap::add(const std::string &file, Replacement replacement) {
         }
     }
     replacements.push_back(std::move(replacement));
-    std::sort(replacements.begin(), replacements.end(), [](const Replacement &left, const Replacement &right) {
+    std::ranges::sort(replacements, [](const Replacement &left, const Replacement &right) {
         return std::pair(left.offset, left.length) < std::pair(right.offset, right.length);
     });
     return true;
@@ -57,10 +58,10 @@ unsigned EditMap::unmapOffset(const std::string &file, unsigned editedOffset) co
     for (const auto &replacement : found->second) {
         long newStart = static_cast<long>(replacement.offset) + shift;
         long newEnd = newStart + static_cast<long>(replacement.newText.size());
-        if (editedOffset < newStart) {
+        if (std::cmp_less(editedOffset, newStart)) {
             break;
         }
-        if (editedOffset < newEnd) {
+        if (std::cmp_less(editedOffset, newEnd)) {
             return replacement.offset;
         }
         shift += static_cast<long>(replacement.newText.size()) - static_cast<long>(replacement.length);

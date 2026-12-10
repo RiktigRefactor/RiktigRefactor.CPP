@@ -39,16 +39,16 @@ class IifePlanner {
     std::optional<RefusalReason> parseAndCollect();
     // Finds the selected expression or statements, and records every precondition the selection breaks.
     std::optional<RefusalReason> analyzeSelection();
-    const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
+    [[nodiscard]] const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
-    const EditMap &edits() const { return edits_; }
+    [[nodiscard]] const EditMap &edits() const { return edits_; }
 
     // Implementation details shared with the analysis.
     void breakPrecondition(const char *code, std::string message, clang::SourceLocation location = {},
                            std::string suggestion = {});
-    bool isInSelection(clang::SourceLocation location) const;
+    [[nodiscard]] bool isInSelection(clang::SourceLocation location) const;
 
   private:
     std::optional<RefusalReason> findSelection();

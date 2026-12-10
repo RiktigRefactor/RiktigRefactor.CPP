@@ -70,14 +70,14 @@ struct Assignment {
 // The assignment `name = value` (built-in or overloaded) whose target is the reference.
 std::optional<Assignment> assignmentTargeting(ASTContext &context, const DeclRefExpr *reference) {
     const Stmt *parent = singleParentStatement(context, DynTypedNode::create(*reference));
-    if (auto *builtin = dyn_cast_or_null<BinaryOperator>(parent);
+    if (const auto *builtin = dyn_cast_or_null<BinaryOperator>(parent);
         builtin && builtin->getOpcode() == BO_Assign && builtin->getLHS() == reference) {
-        return Assignment{builtin, builtin->getRHS()};
+        return Assignment{.expression = builtin, .value = builtin->getRHS()};
     }
-    if (auto *overloaded = dyn_cast_or_null<CXXOperatorCallExpr>(parent);
+    if (const auto *overloaded = dyn_cast_or_null<CXXOperatorCallExpr>(parent);
         overloaded && overloaded->getOperator() == OO_Equal && overloaded->getNumArgs() == 2 &&
         overloaded->getArg(0) == reference) {
-        return Assignment{overloaded, overloaded->getArg(1)};
+        return Assignment{.expression = overloaded, .value = overloaded->getArg(1)};
     }
     return std::nullopt;
 }
@@ -135,28 +135,28 @@ bool isFloatingConversionThatMayBeUndefined(CastKind kind) {
 // Why evaluating the expression could do something or fail, or nothing when it provably cannot.
 std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *expression) {
     auto mayDo = [](const std::string &what) { return std::optional<std::string>(what); };
-    if (auto *parenthesized = dyn_cast<ParenExpr>(expression)) {
+    if (const auto *parenthesized = dyn_cast<ParenExpr>(expression)) {
         return whyValueHasEffect(context, parenthesized->getSubExpr());
     }
-    if (auto *constant = dyn_cast<ConstantExpr>(expression)) {
+    if (const auto *constant = dyn_cast<ConstantExpr>(expression)) {
         return whyValueHasEffect(context, constant->getSubExpr());
     }
     if (isa<IntegerLiteral, FloatingLiteral, CharacterLiteral, CXXBoolLiteralExpr, CXXNullPtrLiteralExpr,
             StringLiteral>(expression)) {
         return std::nullopt;
     }
-    if (auto *reference = dyn_cast<DeclRefExpr>(expression)) {
+    if (const auto *reference = dyn_cast<DeclRefExpr>(expression)) {
         if (isa<EnumConstantDecl>(reference->getDecl())) {
             return std::nullopt;
         }
         return mayDo("a variable is used as more than its value");
     }
-    if (auto *cast = dyn_cast<CastExpr>(expression)) {
+    if (const auto *cast = dyn_cast<CastExpr>(expression)) {
         CastKind kind = cast->getCastKind();
         const Expr *operand = cast->getSubExpr();
         if (kind == CK_LValueToRValue) {
-            auto *reference = dyn_cast<DeclRefExpr>(operand->IgnoreParens());
-            auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
+            const auto *reference = dyn_cast<DeclRefExpr>(operand->IgnoreParens());
+            const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
             if (!variable || !isReadableWithoutEffect(variable)) {
                 return mayDo("reading it may be volatile, uninitialized or not a plain local");
             }
@@ -176,7 +176,7 @@ std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *ex
         }
         return whyValueHasEffect(context, operand);
     }
-    if (auto *unary = dyn_cast<UnaryOperator>(expression)) {
+    if (const auto *unary = dyn_cast<UnaryOperator>(expression)) {
         switch (unary->getOpcode()) {
         case UO_Plus:
         case UO_Not:
@@ -192,7 +192,7 @@ std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *ex
             return mayDo("it dereferences, takes an address or modifies a variable");
         }
     }
-    if (auto *binary = dyn_cast<BinaryOperator>(expression)) {
+    if (const auto *binary = dyn_cast<BinaryOperator>(expression)) {
         switch (binary->getOpcode()) {
         case BO_LAnd:
         case BO_LOr:
@@ -229,7 +229,7 @@ std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *ex
         }
         return whyValueHasEffect(context, binary->getRHS());
     }
-    if (auto *conditional = dyn_cast<ConditionalOperator>(expression)) {
+    if (const auto *conditional = dyn_cast<ConditionalOperator>(expression)) {
         for (const Expr *part : {conditional->getCond(), conditional->getTrueExpr(), conditional->getFalseExpr()}) {
             if (auto reason = whyValueHasEffect(context, part)) {
                 return reason;
@@ -237,7 +237,7 @@ std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *ex
         }
         return std::nullopt;
     }
-    if (auto *trait = dyn_cast<UnaryExprOrTypeTraitExpr>(expression)) {
+    if (const auto *trait = dyn_cast<UnaryExprOrTypeTraitExpr>(expression)) {
         bool isSizeOrAlignment = trait->getKind() == UETT_SizeOf || trait->getKind() == UETT_AlignOf ||
                                  trait->getKind() == UETT_PreferredAlignOf;
         QualType operandType = trait->isArgumentType() ? trait->getArgumentType() : trait->getArgumentExpr()->getType();
@@ -250,7 +250,7 @@ std::optional<std::string> whyValueHasEffect(ASTContext &context, const Expr *ex
 }
 
 const Expr *initializerValue(const Expr *initializer) {
-    if (auto *list = dyn_cast_or_null<InitListExpr>(initializer)) {
+    if (const auto *list = dyn_cast_or_null<InitListExpr>(initializer)) {
         return list->getNumInits() == 1 ? list->getInit(0) : nullptr;
     }
     return initializer;
@@ -292,7 +292,7 @@ class UnitAnalysis {
     Outcome run(const std::vector<const NamedDecl *> &named) {
         const VarDecl *variable = nullptr;
         for (const auto *declaration : named) {
-            if (auto *candidate = dyn_cast<VarDecl>(declaration); candidate && !candidate->isImplicit()) {
+            if (const auto *candidate = dyn_cast<VarDecl>(declaration); candidate && !candidate->isImplicit()) {
                 variable = candidate;
             }
         }
@@ -308,11 +308,12 @@ class UnitAnalysis {
 
   private:
     std::optional<RefusalReason> problem(const char *code, std::string message) const {
-        return makeRefusal(code, std::move(message), rangeOf(workspace_, FileOffset{file_, tokenStart_}, tokenLength_));
+        return makeRefusal(code, std::move(message),
+                           rangeOf(workspace_, FileOffset{.file = file_, .offset = tokenStart_}, tokenLength_));
     }
 
     std::optional<RefusalReason> analyze(const VarDecl *variable, Outcome &outcome) {
-        const FunctionDecl *function = dyn_cast<FunctionDecl>(variable->getDeclContext());
+        const auto *function = dyn_cast<FunctionDecl>(variable->getDeclContext());
         if (!function || !function->hasBody()) {
             return problem(codes::NotADeadAssignment, "The variable is not a local variable of a function.");
         }
@@ -492,7 +493,7 @@ class UnitAnalysis {
         if (!end) {
             return problem(codes::UnsupportedContext, "The statement is not followed directly by its semicolon.");
         }
-        Deletion deletion{file_, range->begin, *end};
+        Deletion deletion{.file = file_, .begin = range->begin, .end = *end};
         if (indentationIfFirstOnLine(text_, range->begin) && restOfLineIsBlank(text_, *end)) {
             deletion.begin = startOfLine(text_, range->begin);
             deletion.end = std::min<unsigned>(endOfLine(text_, *end) + 1, text_.size());
@@ -529,11 +530,12 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
     auto cursor = offsetOfPosition(text, request.at);
     std::optional<unsigned> tokenStart = cursor ? identifierStartAround(text, *cursor) : std::nullopt;
     if (!tokenStart) {
-        return refuse(makeRefusal(codes::NoSymbol, "There is no identifier at the cursor.",
-                                  FileRange{workspace.displayPath(file), request.at, request.at}));
+        return refuse(
+            makeRefusal(codes::NoSymbol, "There is no identifier at the cursor.",
+                        FileRange{.file = workspace.displayPath(file), .start = request.at, .end = request.at}));
     }
     unsigned tokenLength = identifierAt(text, *tokenStart)->size();
-    FileOffset token{file, *tokenStart};
+    FileOffset token{.file = file, .offset = *tokenStart};
 
     bool foundVariable = false;
     bool inMacro = false;
@@ -544,7 +546,7 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
         }
         auto named = unit.namedAtToken.find(token);
         if (named == unit.namedAtToken.end()) {
-            inMacro = inMacro || unit.namedAtTokenInMacro.count(token);
+            inMacro = inMacro || unit.namedAtTokenInMacro.contains(token);
             continue;
         }
         UnitAnalysis analysis(workspace, unit, file, text, *tokenStart, tokenLength, request.naive);
@@ -573,7 +575,7 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
     }
 
     EditMap edits;
-    edits.add(file, Replacement{deletion->begin, deletion->end - deletion->begin, ""});
+    edits.add(file, Replacement{.offset = deletion->begin, .length = deletion->end - deletion->begin, .newText = ""});
     if (request.naive) {
         return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
     }

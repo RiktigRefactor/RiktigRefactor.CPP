@@ -8,7 +8,10 @@ namespace riktig {
 
 RefusalReason makeRefusal(const char *code, std::string message, std::optional<FileRange> location,
                           std::string suggestion) {
-    return RefusalReason{code, std::move(message), std::move(location), std::move(suggestion)};
+    return RefusalReason{.code = code,
+                         .message = std::move(message),
+                         .location = std::move(location),
+                         .suggestion = std::move(suggestion)};
 }
 
 std::optional<FileRange> rangeOf(const Workspace &workspace, const FileOffset &location, unsigned length,
@@ -18,8 +21,11 @@ std::optional<FileRange> rangeOf(const Workspace &workspace, const FileOffset &l
         llvm::consumeError(text.takeError());
         return std::nullopt;
     }
-    return FileRange{workspace.displayPath(location.file), positionOfOffset(*text, location.offset),
-                     positionOfOffset(*text, location.offset + length)};
+    return FileRange{
+        .file = workspace.displayPath(location.file),
+        .start = positionOfOffset(*text, location.offset),
+        .end = positionOfOffset(*text, location.offset + length),
+    };
 }
 
 FileOverlay applyEdits(const Workspace &workspace, const EditMap &edits) {

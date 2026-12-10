@@ -57,10 +57,10 @@ std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &work
         }
         std::optional<RefusalReason> refusal;
         forEachRawIdentifier(*text, [&](const RawIdentifier &identifier) {
-            if (refusal || !names.count(identifier.text.str())) {
+            if (refusal || !names.contains(identifier.text.str())) {
                 return;
             }
-            FileOffset location{file, identifier.offset};
+            FileOffset location{.file = file, .offset = identifier.offset};
             auto range = rangeOf(workspace, location, identifier.text.size(), overlay);
             if (identifier.directive == "include" || identifier.directive == "include_next" ||
                 identifier.directive == "import") {
@@ -90,7 +90,7 @@ std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &work
             bool understood = false;
             for (const auto &unit : units) {
                 understood =
-                    understood || unit.namedAtToken.count(location) || unit.namedAtTokenInMacro.count(location);
+                    understood || unit.namedAtToken.contains(location) || unit.namedAtTokenInMacro.contains(location);
             }
             for (const auto &unit : units) {
                 if (understood) {

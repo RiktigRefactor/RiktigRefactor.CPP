@@ -21,19 +21,19 @@ class EditMap {
     bool add(const std::string &file, Replacement replacement);
 
     // An offset at the start of a replaced range maps to the start of its new text.
-    unsigned mapOffset(const std::string &file, unsigned offset) const;
-    FileOffset map(const FileOffset &location) const {
-        return {location.file, mapOffset(location.file, location.offset)};
+    [[nodiscard]] unsigned mapOffset(const std::string &file, unsigned offset) const;
+    [[nodiscard]] FileOffset map(const FileOffset &location) const {
+        return {.file = location.file, .offset = mapOffset(location.file, location.offset)};
     }
     // The original offset of an edited one; offsets inside new text map to the start of the replaced range.
-    unsigned unmapOffset(const std::string &file, unsigned editedOffset) const;
-    FileOffset unmap(const FileOffset &location) const {
-        return {location.file, unmapOffset(location.file, location.offset)};
+    [[nodiscard]] unsigned unmapOffset(const std::string &file, unsigned editedOffset) const;
+    [[nodiscard]] FileOffset unmap(const FileOffset &location) const {
+        return {.file = location.file, .offset = unmapOffset(location.file, location.offset)};
     }
-    std::string apply(const std::string &file, const std::string &original) const;
+    [[nodiscard]] std::string apply(const std::string &file, const std::string &original) const;
 
-    const std::map<std::string, std::vector<Replacement>> &replacements() const { return byFile_; }
-    bool empty() const { return byFile_.empty(); }
+    [[nodiscard]] const std::map<std::string, std::vector<Replacement>> &replacements() const { return byFile_; }
+    [[nodiscard]] bool empty() const { return byFile_.empty(); }
 
   private:
     std::map<std::string, std::vector<Replacement>> byFile_;

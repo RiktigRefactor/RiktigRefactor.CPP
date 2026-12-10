@@ -72,20 +72,20 @@ std::string accessSpelling(AccessSpecifier access) {
 
 class SourceScopeNameFinder : public RecursiveASTVisitor<SourceScopeNameFinder> {
   public:
-    bool shouldVisitImplicitCode() const { return false; }
+    [[nodiscard]] bool shouldVisitImplicitCode() const { return false; }
 
     bool VisitDeclRefExpr(DeclRefExpr *reference) {
         if (!reference->hasQualifier()) {
-            names.push_back({reference->getLocation(), reference->getFoundDecl()});
+            names.push_back({.location = reference->getLocation(), .declaration = reference->getFoundDecl()});
         }
         return true;
     }
     bool VisitTagTypeLoc(TagTypeLoc type) {
-        names.push_back({type.getNameLoc(), type.getDecl()});
+        names.push_back({.location = type.getNameLoc(), .declaration = type.getDecl()});
         return true;
     }
     bool VisitTypedefTypeLoc(TypedefTypeLoc type) {
-        names.push_back({type.getNameLoc(), type.getTypePtr()->getDecl()});
+        names.push_back({.location = type.getNameLoc(), .declaration = type.getTypePtr()->getDecl()});
         return true;
     }
     bool TraverseNestedNameSpecifierLoc(NestedNameSpecifierLoc specifier) {
@@ -94,14 +94,14 @@ class SourceScopeNameFinder : public RecursiveASTVisitor<SourceScopeNameFinder> 
             auto nested = specifier.getNestedNameSpecifier();
             if (nested.getKind() == NestedNameSpecifier::Kind::Namespace) {
                 if (const auto *ns = dyn_cast<NamespaceDecl>(nested.getAsNamespaceAndPrefix().Namespace)) {
-                    names.push_back({specifier.getLocalBeginLoc(), ns});
+                    names.push_back({.location = specifier.getLocalBeginLoc(), .declaration = ns});
                 }
             } else if (nested.getKind() == NestedNameSpecifier::Kind::Type) {
                 const auto *type = nested.getAsType();
                 if (const auto *tag = type->getAsTagDecl()) {
-                    names.push_back({specifier.getLocalBeginLoc(), tag});
+                    names.push_back({.location = specifier.getLocalBeginLoc(), .declaration = tag});
                 } else if (const auto *typedefType = type->getAs<TypedefType>()) {
-                    names.push_back({specifier.getLocalBeginLoc(), typedefType->getDecl()});
+                    names.push_back({.location = specifier.getLocalBeginLoc(), .declaration = typedefType->getDecl()});
                 }
             }
             return true;
@@ -355,11 +355,11 @@ void MoveStaticMemberPlanner::checkPreconditions() {
     }
 
     for (const auto &unit : loaded_.units) {
-        if (unit.macroNames.count(name)) {
+        if (unit.macroNames.contains(name)) {
             breakPrecondition(codes::MacroInvolved, "`" + name + "` is also the name of a macro.");
         }
         for (const auto &[key, identities] : unit.bindings) {
-            if (key.role.starts_with("using") && identities.count(identity)) {
+            if (key.role.starts_with("using") && identities.contains(identity)) {
                 breakPrecondition(codes::UnsupportedReference,
                                   "A using-declaration names `" + name + "`, and the tool does not update it.",
                                   &unit.unit->getASTContext(), {});
@@ -450,7 +450,7 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::qualifyNamesFromSource(con
             continue;
         }
         auto contextName = qualifiedNameOf(namedContext);
-        if (!sourceNames.count(contextName) || targetNames.count(contextName)) {
+        if (!sourceNames.contains(contextName) || targetNames.contains(contextName)) {
             continue;
         }
         auto offset = fileOffsetOfLocation(context, location);
@@ -476,8 +476,11 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::qualifyNamesFromSource(con
                 return makeRefusal(codes::MacroInvolved, "A name in the moved declaration is outside its text.",
                                    rangeAt(context, location));
             }
-            innerEdits.push_back(
-                InnerEdit{Replacement{offset->offset - movingRangeHere->begin, 0, text}, *qualifier, 0});
+            innerEdits.push_back(InnerEdit{
+                .replacement =
+                    Replacement{.offset = offset->offset - movingRangeHere->begin, .length = 0, .newText = text},
+                .qualifier = *qualifier,
+                .qualifierPosition = 0});
         } else {
             if (!plan_.insert(offset->file, offset->offset, text)) {
                 return makeRefusal(codes::UnsupportedReference, "Two edits overlap.", rangeAt(context, location));
@@ -557,7 +560,11 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::writeEdits() {
         }
         auto text = qualifier->empty() ? std::string() : spell(*qualifier) + "::";
         if (insideMovingText) {
-            innerEdits.push_back(InnerEdit{Replacement{from - range->begin, name->offset - from, text}, *qualifier, 0});
+            innerEdits.push_back(InnerEdit{
+                .replacement =
+                    Replacement{.offset = from - range->begin, .length = name->offset - from, .newText = text},
+                .qualifier = *qualifier,
+                .qualifierPosition = 0});
             continue;
         }
         if (!plan_.replace(name->file, from, name->offset - from, text)) {
@@ -630,7 +637,7 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::writeEdits() {
     bool braceStartsLine = lineStart == 0 || destinationText[lineStart - 1] == '\n';
     unsigned insertAt = braceStartsLine ? lineStart : brace->offset;
     if (!braceStartsLine) {
-        prefix += "\n";
+        prefix += '\n';
     }
     const auto &movedOriginal = plan_.text(range->file);
     std::string moved = movedOriginal.substr(range->begin, range->end - range->begin);
@@ -646,6 +653,7 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::writeEdits() {
         prefix += labelIndentation + accessSpelling(moving->getAccess()) + ":\n";
     }
     std::vector<Replacement> inner;
+    inner.reserve(innerEdits.size());
     for (const auto &edit : innerEdits) {
         inner.push_back(edit.replacement);
     }
@@ -656,7 +664,7 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::writeEdits() {
         }
     }
     auto movedText = innerMap.apply("", moved);
-    std::string suffix = movedText.ends_with("\n") ? "" : "\n";
+    std::string suffix = movedText.ends_with('\n') ? "" : "\n";
     if (!braceStartsLine) {
         suffix += indentation.size() >= 4 ? indentation.substr(4) : "";
     }

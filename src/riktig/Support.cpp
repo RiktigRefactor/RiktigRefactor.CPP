@@ -31,7 +31,7 @@ std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const Ed
 }
 
 bool unitCovers(const TranslationUnitBindings &unit, const std::string &file) {
-    return unit.workspaceFiles.count(file) || unit.mainFile == file;
+    return unit.workspaceFiles.contains(file) || unit.mainFile == file;
 }
 
 unsigned startOfLine(const std::string &text, unsigned offset) {
@@ -79,14 +79,14 @@ bool mentionsIdentifier(const std::string &text, const std::string &name) {
 
 const Expr *withoutImplicit(const Expr *expression) {
     while (expression) {
-        auto *next = expression->IgnoreParenImpCasts();
-        if (auto *temporary = dyn_cast<MaterializeTemporaryExpr>(next)) {
+        const auto *next = expression->IgnoreParenImpCasts();
+        if (const auto *temporary = dyn_cast<MaterializeTemporaryExpr>(next)) {
             next = temporary->getSubExpr();
-        } else if (auto *bound = dyn_cast<CXXBindTemporaryExpr>(next)) {
+        } else if (const auto *bound = dyn_cast<CXXBindTemporaryExpr>(next)) {
             next = bound->getSubExpr();
-        } else if (auto *cleanups = dyn_cast<ExprWithCleanups>(next)) {
+        } else if (const auto *cleanups = dyn_cast<ExprWithCleanups>(next)) {
             next = cleanups->getSubExpr();
-        } else if (auto *constant = dyn_cast<ConstantExpr>(next)) {
+        } else if (const auto *constant = dyn_cast<ConstantExpr>(next)) {
             next = constant->getSubExpr();
         }
         if (next == expression) {
@@ -103,7 +103,7 @@ const FunctionDecl *enclosingFunctionOf(ASTContext &context, const DynTypedNode 
     while (!pending.empty()) {
         auto node = pending.back();
         pending.pop_back();
-        if (auto *function = node.get<FunctionDecl>()) {
+        if (const auto *function = node.get<FunctionDecl>()) {
             return function;
         }
         for (const auto &parent : context.getParents(node)) {
@@ -117,7 +117,7 @@ const FunctionDecl *enclosingFunctionOf(ASTContext &context, const DynTypedNode 
 }
 
 bool isInTemplate(ASTContext &context, const DynTypedNode &node) {
-    auto *function = enclosingFunctionOf(context, node);
+    const auto *function = enclosingFunctionOf(context, node);
     if (!function) {
         return false;
     }
@@ -125,7 +125,7 @@ bool isInTemplate(ASTContext &context, const DynTypedNode &node) {
         return true;
     }
     for (const DeclContext *scope = function->getDeclContext(); scope; scope = scope->getParent()) {
-        if (auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->isTemplated()) {
+        if (const auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->isTemplated()) {
             return true;
         }
     }
@@ -140,7 +140,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
     Placement placement;
     auto fail = [&](const char *code, std::string message) {
         if (!placement.refusal) {
-            placement.refusal = Refusal{code, std::move(message)};
+            placement.refusal = Refusal{.code = code, .message = std::move(message)};
         }
     };
     DynTypedNode child = DynTypedNode::create(*selected);
@@ -160,7 +160,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             }
             break;
         }
-        if (auto *expression = parent.get<Expr>()) {
+        if (const auto *expression = parent.get<Expr>()) {
             if (isa<LambdaExpr, StmtExpr, UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, CXXTypeidExpr, CXXFoldExpr,
                     RequiresExpr>(expression)) {
                 fail(isa<LambdaExpr>(expression) ? codes::UnsupportedContext : codes::UnevaluatedOperand,
@@ -170,7 +170,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             }
             const Stmt *childStatement = child.get<Stmt>();
             bool skipSiblings = false;
-            if (auto *binary = dyn_cast<BinaryOperator>(expression)) {
+            if (const auto *binary = dyn_cast<BinaryOperator>(expression)) {
                 bool isLeft = binary->getLHS() == childStatement;
                 if (isTypeOfShortCircuit(binary->getOpcode()) && !isLeft) {
                     fail(codes::EvaluationCount, "The expression is the right operand of && or ||, so it may not run.");
@@ -183,13 +183,13 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
                 if (!isLeft && binary->isAssignmentOp()) {
                     skipSiblings = true;
                 }
-            } else if (auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
+            } else if (const auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
                 if (conditional->getCond() != childStatement) {
                     fail(codes::EvaluationCount, "The expression is in a branch of a conditional expression.");
                     break;
                 }
                 skipSiblings = true;
-            } else if (auto *call = dyn_cast<CXXOperatorCallExpr>(expression)) {
+            } else if (const auto *call = dyn_cast<CXXOperatorCallExpr>(expression)) {
                 auto op = call->getOperator();
                 if (call->getNumArgs() == 2 && call->getArg(0) == childStatement &&
                     (op == OO_LessLess || op == OO_GreaterGreater)) {
@@ -206,7 +206,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
                 if (sibling == childStatement || !sibling) {
                     continue;
                 }
-                auto *siblingExpression = dyn_cast<Expr>(sibling);
+                const auto *siblingExpression = dyn_cast<Expr>(sibling);
                 if (!siblingExpression) {
                     fail(codes::UnsupportedContext, "The expression is in a construct with statements in it.");
                     break;
@@ -218,7 +218,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             child = parent;
             continue;
         }
-        if (auto *variable = parent.get<VarDecl>()) {
+        if (const auto *variable = parent.get<VarDecl>()) {
             if (variable->isStaticLocal() || variable->isConstexpr() || variable->getType()->isArrayType() ||
                 variable->isStaticDataMember() || isa<DecompositionDecl>(variable)) {
                 fail(codes::UnsupportedContext,
@@ -228,12 +228,12 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             child = parent;
             continue;
         }
-        if (auto *declarationStatement = parent.get<DeclStmt>()) {
+        if (const auto *declarationStatement = parent.get<DeclStmt>()) {
             for (const Decl *declaration : declarationStatement->decls()) {
                 if (declaration == child.get<Decl>()) {
                     break;
                 }
-                if (auto *earlier = dyn_cast<VarDecl>(declaration); earlier && earlier->getInit()) {
+                if (const auto *earlier = dyn_cast<VarDecl>(declaration); earlier && earlier->getInit()) {
                     placement.evaluatedBefore.push_back(earlier->getInit());
                 }
             }
@@ -244,7 +244,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             child = parent;
             continue;
         }
-        if (auto *branch = parent.get<IfStmt>()) {
+        if (const auto *branch = parent.get<IfStmt>()) {
             if (branch->getCond() != child.get<Stmt>() || branch->getInit() || branch->getConditionVariable() ||
                 branch->isConstexpr() || branch->isConsteval()) {
                 fail(codes::UnsupportedContext,
@@ -254,7 +254,7 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             child = parent;
             continue;
         }
-        if (auto *selection = parent.get<SwitchStmt>()) {
+        if (const auto *selection = parent.get<SwitchStmt>()) {
             if (selection->getCond() != child.get<Stmt>() || selection->getInit() ||
                 selection->getConditionVariable()) {
                 fail(codes::UnsupportedContext,
@@ -281,7 +281,7 @@ std::optional<std::string> whyNameIsTaken(ASTContext &context, const Translation
     if (mentionsIdentifier(fileText.substr(functionRange->begin, functionRange->end - functionRange->begin), name)) {
         return "The name `" + name + "` is already used in the function.";
     }
-    if (unit.macroNames.count(name)) {
+    if (unit.macroNames.contains(name)) {
         return "The name `" + name + "` is a macro.";
     }
     auto declarationName = DeclarationName(&context.Idents.get(name));
@@ -289,7 +289,7 @@ std::optional<std::string> whyNameIsTaken(ASTContext &context, const Translation
         if (!scope->lookup(declarationName).empty()) {
             return "The name `" + name + "` is already declared in a scope that sees the function.";
         }
-        if (auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
+        if (const auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
             CXXBasePaths paths;
             if (record->lookupInBases(
                     [&](const CXXBaseSpecifier *specifier, CXXBasePath &) {
@@ -314,23 +314,23 @@ bool contextTreatsValueByValue(ASTContext &context, const Expr *selected, const 
             return false;
         }
         const DynTypedNode parent = parents[0];
-        if (auto *paren = parent.get<ParenExpr>()) {
+        if (const auto *paren = parent.get<ParenExpr>()) {
             node = DynTypedNode::create(*paren);
             continue;
         }
-        if (auto *cast = parent.get<ImplicitCastExpr>()) {
+        if (const auto *cast = parent.get<ImplicitCastExpr>()) {
             node = DynTypedNode::create(*cast);
             continue;
         }
-        if (auto *cleanups = parent.get<ExprWithCleanups>()) {
+        if (const auto *cleanups = parent.get<ExprWithCleanups>()) {
             node = DynTypedNode::create(*cleanups);
             continue;
         }
-        if (auto *explicitCast = parent.get<ExplicitCastExpr>()) {
+        if (const auto *explicitCast = parent.get<ExplicitCastExpr>()) {
             return !explicitCast->getTypeAsWritten()->isReferenceType() && !isa<CXXReinterpretCastExpr>(explicitCast);
         }
-        if (auto *call = parent.get<CallExpr>()) {
-            auto *callee = call->getDirectCallee();
+        if (const auto *call = parent.get<CallExpr>()) {
+            const auto *callee = call->getDirectCallee();
             if (!callee || call->getCallee()->IgnoreParenImpCasts() == node.get<Stmt>()) {
                 return false;
             }
@@ -350,7 +350,7 @@ bool contextTreatsValueByValue(ASTContext &context, const Expr *selected, const 
             }
             return false;
         }
-        if (auto *construct = parent.get<CXXConstructExpr>()) {
+        if (const auto *construct = parent.get<CXXConstructExpr>()) {
             auto *constructor = construct->getConstructor();
             for (unsigned index = 0; index < construct->getNumArgs(); ++index) {
                 if (construct->getArg(index) == node.get<Stmt>() ||
@@ -360,7 +360,7 @@ bool contextTreatsValueByValue(ASTContext &context, const Expr *selected, const 
             }
             return false;
         }
-        if (auto *binary = parent.get<BinaryOperator>()) {
+        if (const auto *binary = parent.get<BinaryOperator>()) {
             return !binary->isAssignmentOp() || binary->getRHS()->IgnoreParenImpCasts() == node.get<Stmt>() ? true
                                                                                                             : false;
         }
@@ -375,7 +375,7 @@ bool contextTreatsValueByValue(ASTContext &context, const Expr *selected, const 
             return function && !function->getReturnType()->isReferenceType() &&
                    !function->getReturnType()->isUndeducedType();
         }
-        if (auto *variable = parent.get<VarDecl>()) {
+        if (const auto *variable = parent.get<VarDecl>()) {
             return !variable->getType()->isReferenceType() && !variable->getType()->isUndeducedType() &&
                    !variable->getType()->isDecltypeType();
         }

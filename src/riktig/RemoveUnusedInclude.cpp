@@ -39,7 +39,8 @@ const std::set<std::string> &standardHeadersWithoutSideEffects() {
         "cstddef",  "cstdint",  "climits",       "cfloat",   "limits",  "type_traits",
         "utility",  "tuple",    "array",         "vector",   "string",  "string_view",
         "map",      "set",      "unordered_map", "optional", "variant", "initializer_list",
-        "stddef.h", "stdint.h", "limits.h",      "float.h"};
+        "stddef.h", "stdint.h", "limits.h",      "float.h",
+    };
     return headers;
 }
 
@@ -54,45 +55,51 @@ bool isBlankOrCommentLine(llvm::StringRef line) {
 std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previousLineContinues) {
     auto text = trimmed(line);
     if (text.empty()) {
-        return Problem{codes::NoSymbol, "The cursor is on a blank line, not on an #include directive."};
+        return Problem{.code = codes::NoSymbol,
+                       .message = "The cursor is on a blank line, not on an #include directive."};
     }
     if (!text.starts_with("#")) {
         if (text.contains("#include") && text.contains("/*")) {
-            return Problem{codes::CommentWouldBeLost, "A comment shares the line with the #include directive."};
+            return Problem{.code = codes::CommentWouldBeLost,
+                           .message = "A comment shares the line with the #include directive."};
         }
-        return Problem{codes::NoSymbol, "The cursor is not on an #include directive."};
+        return Problem{.code = codes::NoSymbol, .message = "The cursor is not on an #include directive."};
     }
     if (previousLineContinues || text.ends_with("\\")) {
-        return Problem{codes::NotAnInclude, "The directive continues over several lines."};
+        return Problem{.code = codes::NotAnInclude, .message = "The directive continues over several lines."};
     }
     auto afterHash = text.drop_front(1).ltrim(" \t");
     auto word = afterHash.take_while([](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
     if (word == "include_next" || word == "import") {
-        return Problem{codes::NotAnInclude, "#" + word.str() + " depends on where the including file was found."};
+        return Problem{.code = codes::NotAnInclude,
+                       .message = "#" + word.str() + " depends on where the including file was found."};
     }
     if (word != "include") {
-        return Problem{codes::NotAnInclude, "The cursor is on a #" + word.str() + " directive, not on an #include."};
+        return Problem{.code = codes::NotAnInclude,
+                       .message = "The cursor is on a #" + word.str() + " directive, not on an #include."};
     }
     auto operand = afterHash.drop_front(word.size()).ltrim(" \t");
     if (operand.starts_with("//") || operand.starts_with("/*")) {
-        return Problem{codes::CommentWouldBeLost, "A comment shares the line with the #include directive."};
+        return Problem{.code = codes::CommentWouldBeLost,
+                       .message = "A comment shares the line with the #include directive."};
     }
     if (!operand.starts_with("\"") && !operand.starts_with("<")) {
-        return Problem{codes::MacroInvolved, "The header name is produced by a macro."};
+        return Problem{.code = codes::MacroInvolved, .message = "The header name is produced by a macro."};
     }
     char closing = operand.front() == '"' ? '"' : '>';
     auto closingAt = operand.find(closing, 1);
     if (closingAt == llvm::StringRef::npos) {
-        return Problem{codes::NotAnInclude, "The header name is not closed."};
+        return Problem{.code = codes::NotAnInclude, .message = "The header name is not closed."};
     }
     auto rest = operand.substr(closingAt + 1).ltrim(" \t");
     if (rest.empty()) {
         return std::nullopt;
     }
     if (rest.starts_with("//") || rest.starts_with("/*")) {
-        return Problem{codes::CommentWouldBeLost, "A comment shares the line with the #include directive."};
+        return Problem{.code = codes::CommentWouldBeLost,
+                       .message = "A comment shares the line with the #include directive."};
     }
-    return Problem{codes::NotAnInclude, "Other text shares the line with the #include directive."};
+    return Problem{.code = codes::NotAnInclude, .message = "Other text shares the line with the #include directive."};
 }
 
 struct DirectiveLine {
@@ -121,7 +128,8 @@ std::vector<DirectiveLine> directiveLinesOf(const std::vector<std::string> &line
             auto afterHash = text.drop_front(1).ltrim(" \t");
             auto word =
                 afterHash.take_while([](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
-            directives.push_back({index, word.str(), trimmed(afterHash.drop_front(word.size())).str()});
+            directives.push_back(
+                {.lineIndex = index, .word = word.str(), .operand = trimmed(afterHash.drop_front(word.size())).str()});
         }
         auto open = line.rfind("/*");
         auto close = line.rfind("*/");
@@ -224,8 +232,11 @@ std::vector<Inclusion> inclusionsOf(ASTUnit &unit) {
             continue;
         }
         std::string included = directive->getFile() ? absolutePathOf(sourceManager, *directive->getFile()) : "";
-        result.push_back(
-            {*at, included, directive->getFileName().str(), directive->getKind(), directive->importedModule()});
+        result.push_back({.directive = *at,
+                          .includedFile = included,
+                          .spelling = directive->getFileName().str(),
+                          .kind = directive->getKind(),
+                          .importedModule = directive->importedModule()});
     }
     return result;
 }
@@ -275,7 +286,7 @@ DirectiveReach reachOf(size_t unitIndex, const Inclusion &directive, std::vector
 }
 
 bool isHarmlessStandardHeader(const std::string &spelling) {
-    return standardHeadersWithoutSideEffects().count(spelling) != 0;
+    return standardHeadersWithoutSideEffects().contains(spelling);
 }
 
 // Every header outside the workspace that the removed directive pulls in, directly or through a workspace header,
@@ -286,19 +297,23 @@ std::optional<Problem> problemWithHeadersOutsideWorkspace(const Workspace &works
             isHarmlessStandardHeader(inclusion.spelling)) {
             return std::nullopt;
         }
-        return Problem{codes::IncludeHasSideEffects,
-                       "<" + inclusion.spelling +
-                           "> is outside the workspace and may define objects that run code at startup or macros "
-                           "other code relies on, so removing it cannot be proven safe."};
+        return Problem{
+            .code = codes::IncludeHasSideEffects,
+            .message = "<" + inclusion.spelling +
+                       "> is outside the workspace and may define objects that run code at startup or macros "
+                       "other code relies on, so removing it cannot be proven safe.",
+        };
     };
     if (auto problem = check(reach.directive)) {
         return problem;
     }
     for (const auto &inclusion : reach.inclusions) {
-        if (reach.filesIncluded.count(inclusion.directive.file) && workspace.contains(inclusion.directive.file)) {
+        if (reach.filesIncluded.contains(inclusion.directive.file) && workspace.contains(inclusion.directive.file)) {
             if (inclusion.kind != InclusionDirective::Include) {
-                return Problem{codes::IncludeHasSideEffects,
-                               "A header reached through the include uses #import or #include_next."};
+                return Problem{
+                    .code = codes::IncludeHasSideEffects,
+                    .message = "A header reached through the include uses #import or #include_next.",
+                };
             }
             if (auto problem = check(inclusion)) {
                 return problem;
@@ -416,10 +431,12 @@ std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &w
         auto text = workspace.read(file);
         if (!text) {
             llvm::consumeError(text.takeError());
-            return Problem{codes::IncludeHasSideEffects, workspace.displayPath(file) + " cannot be read."};
+            return Problem{.code = codes::IncludeHasSideEffects,
+                           .message = workspace.displayPath(file) + " cannot be read."};
         }
         if (auto effect = directiveWithGlobalEffect(*text)) {
-            return Problem{codes::IncludeHasSideEffects, workspace.displayPath(file) + " " + *effect + "."};
+            return Problem{.code = codes::IncludeHasSideEffects,
+                           .message = workspace.displayPath(file) + " " + *effect + "."};
         }
     }
     for (const auto &unit : loaded.units) {
@@ -427,13 +444,16 @@ std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &w
             auto written =
                 fileOffsetOf(declaration->getASTContext().getSourceManager(),
                              declaration->getASTContext().getSourceManager().getFileLoc(declaration->getLocation()));
-            if (!written || !files.count(written->file) || !workspace.contains(written->file)) {
+            if (!written || !files.contains(written->file) || !workspace.contains(written->file)) {
                 continue;
             }
             const auto &file = written->file;
             if (auto effect = sideEffectOf(declaration)) {
-                return Problem{codes::IncludeHasSideEffects, "'" + declaration->getNameAsString() + "' in " +
-                                                                 workspace.displayPath(file) + " " + *effect + "."};
+                return Problem{
+                    .code = codes::IncludeHasSideEffects,
+                    .message = "'" + declaration->getNameAsString() + "' in " + workspace.displayPath(file) + " " +
+                               *effect + ".",
+                };
             }
         }
     }
@@ -460,7 +480,7 @@ std::optional<std::string> fileWithDifferentRanges(const RangeTable &before, con
     RangeTable expected;
     RangeTable actual;
     for (const auto &[file, ranges] : before) {
-        if (droppedFiles.count(file)) {
+        if (droppedFiles.contains(file)) {
             continue;
         }
         for (const auto &[begin, end] : ranges) {
@@ -468,22 +488,22 @@ std::optional<std::string> fileWithDifferentRanges(const RangeTable &before, con
         }
     }
     for (const auto &[file, ranges] : after) {
-        if (!droppedFiles.count(file)) {
+        if (!droppedFiles.contains(file)) {
             actual[file] = ranges;
         }
     }
     for (auto *table : {&expected, &actual}) {
         for (auto &[file, ranges] : *table) {
-            std::sort(ranges.begin(), ranges.end());
+            std::ranges::sort(ranges);
         }
     }
     for (const auto &[file, ranges] : expected) {
-        if (!actual.count(file) || actual[file] != ranges) {
+        if (!actual.contains(file) || actual[file] != ranges) {
             return file;
         }
     }
     for (const auto &[file, ranges] : actual) {
-        if (!expected.count(file)) {
+        if (!expected.contains(file)) {
             return file;
         }
     }
@@ -513,7 +533,7 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     }
     unsigned lineStart = startOfLine(text, *cursor);
     unsigned lineEnd = endOfLine(text, *cursor);
-    auto lineRange = rangeOf(workspace, FileOffset{file, lineStart}, lineEnd - lineStart);
+    auto lineRange = rangeOf(workspace, FileOffset{.file = file, .offset = lineStart}, lineEnd - lineStart);
     auto refuseWith = [&](const Problem &problem) {
         return refuse(makeRefusal(problem.code, problem.message, lineRange));
     };
@@ -525,15 +545,17 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     }
     EditMap edits;
     unsigned removedEnd = lineEnd < text.size() ? lineEnd + 1 : lineEnd;
-    edits.add(file, Replacement{lineStart, removedEnd - lineStart, ""});
+    edits.add(file, Replacement{.offset = lineStart, .length = removedEnd - lineStart, .newText = ""});
     if (request.naive) {
         return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
     }
 
     unsigned lineIndex = static_cast<unsigned>(std::count(text.begin(), text.begin() + lineStart, '\n'));
     if (isInsideConditionalRegion(text, lineIndex)) {
-        return refuseWith({codes::PreprocessorRegion,
-                           "The directive is inside conditional compilation; another configuration may need it."});
+        return refuseWith({
+            .code = codes::PreprocessorRegion,
+            .message = "The directive is inside conditional compilation; another configuration may need it.",
+        });
     }
 
     LoadedWorkspace loaded;
@@ -549,17 +571,18 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
                 continue;
             }
             if (inclusion.kind != InclusionDirective::Include || inclusion.importedModule) {
-                return refuseWith({codes::NotAnInclude, "Only a plain #include can be removed."});
+                return refuseWith({.code = codes::NotAnInclude, .message = "Only a plain #include can be removed."});
             }
             if (inclusion.includedFile.empty()) {
-                return refuseWith({codes::InvalidLocation, "The included file cannot be resolved."});
+                return refuseWith({.code = codes::InvalidLocation, .message = "The included file cannot be resolved."});
             }
             reaches.push_back(reachOf(index, inclusion, inclusions));
             break;
         }
     }
     if (reaches.empty()) {
-        return refuseWith({codes::InvalidLocation, "No translation unit of the workspace processes this directive."});
+        return refuseWith({.code = codes::InvalidLocation,
+                           .message = "No translation unit of the workspace processes this directive."});
     }
     std::set<std::string> filesIncluded;
     for (const auto &reach : reaches) {
@@ -580,7 +603,7 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     }
     std::set<std::string> droppedFiles;
     for (const auto &included : filesIncluded) {
-        if (!enteredAfter.count(included)) {
+        if (!enteredAfter.contains(included)) {
             droppedFiles.insert(included);
         }
     }
@@ -589,11 +612,11 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     for (const auto &unit : loaded.units) {
         const auto &enteredInUnit = enteredAfterByMainFile[unit.mainFile];
         for (const auto &[key, identities] : unit.bindings) {
-            if (!workspace.contains(key.location.file) || filesIncluded.count(key.location.file)) {
+            if (!workspace.contains(key.location.file) || filesIncluded.contains(key.location.file)) {
                 continue;
             }
             for (const auto &identity : identities) {
-                if (filesIncluded.count(identity.location.file) && !enteredInUnit.count(identity.location.file)) {
+                if (filesIncluded.contains(identity.location.file) && !enteredInUnit.contains(identity.location.file)) {
                     return refuse(makeRefusal(codes::NameIsUsed,
                                               "'" + nameBoundAt(unit, key, identity) + "' declared in " +
                                                   workspace.displayPath(identity.location.file) +
@@ -614,9 +637,11 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     }
     auto laterText = text.substr(lineEnd);
     if (laterTextShiftsWithLineNumbers(*loaded.units[reaches.front().unitIndex].unit, laterText)) {
-        return refuseWith({codes::MacroInvolved,
-                           "Later code uses __LINE__, __COUNTER__ or source_location, which change when a line is "
-                           "removed."});
+        return refuseWith({
+            .code = codes::MacroInvolved,
+            .message = "Later code uses __LINE__, __COUNTER__ or source_location, which change when a line is "
+                       "removed.",
+        });
     }
 
     for (const auto &before : loaded.units) {
@@ -627,10 +652,12 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
         for (auto member : {&TranslationUnitBindings::macroExpansionRanges, &TranslationUnitBindings::skippedRanges}) {
             if (auto changedFile =
                     fileWithDifferentRanges(before.*member, counterpart->second->*member, edits, droppedFiles)) {
-                return refuseWith({codes::IncludeHasSideEffects,
-                                   "Without it, a macro expands differently or a conditional branch is compiled "
-                                   "differently in " +
-                                       workspace.displayPath(*changedFile) + "."});
+                return refuseWith({
+                    .code = codes::IncludeHasSideEffects,
+                    .message = "Without it, a macro expands differently or a conditional branch is compiled "
+                               "differently in " +
+                               workspace.displayPath(*changedFile) + ".",
+                });
             }
         }
     }
@@ -638,13 +665,13 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
         std::string firstError =
             parsedAfter.errors.empty() ? "a translation unit could not be parsed" : parsedAfter.errors[0];
-        return refuseWith(
-            {codes::WouldIntroduceErrors, "Without the include, the code would not compile: " + firstError + "."});
+        return refuseWith({.code = codes::WouldIntroduceErrors,
+                           .message = "Without the include, the code would not compile: " + firstError + "."});
     }
 
     BindingExpectations expectations;
     expectations.isDropped = [&](const BindingKey &key, const DeclIdentity &) {
-        return droppedFiles.count(key.location.file) != 0;
+        return droppedFiles.contains(key.location.file);
     };
     if (auto difference = compareBindings(loaded.units, after, edits, expectations)) {
         return refuse(

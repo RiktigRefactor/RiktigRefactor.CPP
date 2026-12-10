@@ -1,5 +1,7 @@
 #include "ExtractObjectFromArguments.h"
 
+#include <algorithm>
+
 #include "Independence.h"
 #include "NameChecks.h"
 #include "RawTokens.h"
@@ -27,7 +29,7 @@ class GroupedParameterUseFinder : public RecursiveASTVisitor<GroupedParameterUse
     bool VisitDeclRefExpr(DeclRefExpr *reference) {
         for (unsigned index = 0; index < parameters_.size(); ++index) {
             if (reference->getDecl() == parameters_[index]) {
-                uses.push_back({reference, index});
+                uses.push_back({.reference = reference, .index = index});
             }
         }
         return true;
@@ -131,8 +133,8 @@ std::optional<RefusalReason> ExtractObjectPlanner::findFunctionAndParameters() {
         }
         indices.push_back(*found);
     }
-    std::sort(indices.begin(), indices.end());
-    if (std::adjacent_find(indices.begin(), indices.end()) != indices.end()) {
+    std::ranges::sort(indices);
+    if (std::ranges::adjacent_find(indices) != indices.end()) {
         return makeRefusal(codes::InvalidParameter, "A parameter is named twice.");
     }
     if (indices.back() - indices.front() + 1 != indices.size()) {
@@ -258,8 +260,8 @@ void ExtractObjectPlanner::checkPreconditions() {
     std::set<std::string> files;
     for (const auto &unit : loaded_.units) {
         files.insert(unit.workspaceFiles.begin(), unit.workspaceFiles.end());
-        if (unit.macroNames.count(request_.typeName) || unit.macroNames.count(request_.parameterName) ||
-            unit.macroNames.count(name)) {
+        if (unit.macroNames.contains(request_.typeName) || unit.macroNames.contains(request_.parameterName) ||
+            unit.macroNames.contains(name)) {
             breakPrecondition(codes::MacroInvolved, "A new name or the function's name is also a macro.");
         }
     }
@@ -348,7 +350,10 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
     }
     std::string indentation = text.substr(lineStart, begin->offset - lineStart);
     std::string declaration = indentation + "struct ";
-    typeName_ = InsertedText{begin->file, lineStart, 0, static_cast<unsigned>(declaration.size())};
+    typeName_ = InsertedText{.file = begin->file,
+                             .replacementOffset = lineStart,
+                             .replacementLength = 0,
+                             .positionInNewText = static_cast<unsigned>(declaration.size())};
     declaration += request_.typeName + " {\n";
     struct Copy {
         OffsetRange range;
@@ -368,9 +373,12 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
                                rangeAt(context, parameter->getLocation()));
         }
         declaration += indentation + "    ";
-        copies.push_back({*typeRange, static_cast<unsigned>(declaration.size())});
+        copies.push_back({.range = *typeRange, .position = static_cast<unsigned>(declaration.size())});
         declaration += textOf(plan_, *typeRange) + " ";
-        memberNames_.push_back(InsertedText{begin->file, lineStart, 0, static_cast<unsigned>(declaration.size())});
+        memberNames_.push_back(InsertedText{.file = begin->file,
+                                            .replacementOffset = lineStart,
+                                            .replacementLength = 0,
+                                            .positionInNewText = static_cast<unsigned>(declaration.size())});
         declaration += first->getParamDecl(index)->getName().str();
         // A default argument may be on a later declaration.
         const ParmVarDecl *withDefault = nullptr;
@@ -386,7 +394,7 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
                                    rangeAt(context, withDefault->getLocation()));
             }
             declaration += " = ";
-            copies.push_back({*defaultRange, static_cast<unsigned>(declaration.size())});
+            copies.push_back({.range = *defaultRange, .position = static_cast<unsigned>(declaration.size())});
             declaration += textOf(plan_, *defaultRange);
         }
         declaration += ";\n";
@@ -424,9 +432,16 @@ std::optional<RefusalReason> ExtractObjectPlanner::rewriteDeclaration(const Func
         return makeRefusal(codes::UnsupportedReference, "The parameter list overlaps another edit.",
                            rangeAt(context, declaration->getLocation()));
     }
-    typeUses_.push_back(InsertedText{first->file, first->begin, last->end - first->begin, 0});
-    InsertedText name{first->file, first->begin, last->end - first->begin,
-                      static_cast<unsigned>(request_.typeName.size() + 1)};
+    typeUses_.push_back(InsertedText{.file = first->file,
+                                     .replacementOffset = first->begin,
+                                     .replacementLength = last->end - first->begin,
+                                     .positionInNewText = 0});
+    InsertedText name{
+        .file = first->file,
+        .replacementOffset = first->begin,
+        .replacementLength = last->end - first->begin,
+        .positionInNewText = static_cast<unsigned>(request_.typeName.size() + 1),
+    };
     parameterNames_.push_back(name);
     if (declaration->doesThisDeclarationHaveABody()) {
         definitionParameterName_ = name;
@@ -454,10 +469,20 @@ std::optional<RefusalReason> ExtractObjectPlanner::rewriteBody(const FunctionDec
             return makeRefusal(codes::UnsupportedReference, "A use of a parameter overlaps another edit.",
                                rangeAt(context, use.reference->getLocation()));
         }
-        parameterUses_.push_back(InsertedText{range->file, range->begin, range->end - range->begin, 0});
-        memberUses_.push_back(MemberName{InsertedText{range->file, range->begin, range->end - range->begin,
-                                                      static_cast<unsigned>(request_.parameterName.size() + 1)},
-                                         use.index});
+        parameterUses_.push_back(InsertedText{.file = range->file,
+                                              .replacementOffset = range->begin,
+                                              .replacementLength = range->end - range->begin,
+                                              .positionInNewText = 0});
+        memberUses_.push_back(MemberName{
+            .text =
+                InsertedText{
+                    .file = range->file,
+                    .replacementOffset = range->begin,
+                    .replacementLength = range->end - range->begin,
+                    .positionInNewText = static_cast<unsigned>(request_.parameterName.size() + 1),
+                },
+            .memberIndex = use.index,
+        });
     }
     return std::nullopt;
 }
@@ -490,10 +515,16 @@ std::optional<RefusalReason> ExtractObjectPlanner::rewriteCall(const Reference &
                                rangeAt(context, arguments[index]->getBeginLoc()));
         }
         if (index == firstGrouped_) {
-            typeUses_.push_back(InsertedText{range->file, range->begin, 0, 0});
+            typeUses_.push_back(InsertedText{.file = range->file,
+                                             .replacementOffset = range->begin,
+                                             .replacementLength = 0,
+                                             .positionInNewText = 0});
         }
-        memberUses_.push_back(
-            MemberName{InsertedText{range->file, range->begin, 0, designatorPosition}, index - firstGrouped_});
+        memberUses_.push_back(MemberName{.text = InsertedText{.file = range->file,
+                                                              .replacementOffset = range->begin,
+                                                              .replacementLength = 0,
+                                                              .positionInNewText = designatorPosition},
+                                         .memberIndex = index - firstGrouped_});
     }
     return std::nullopt;
 }
@@ -523,12 +554,13 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeEdits() {
         }
     }
     // What the inserted names must bind to, now that every edit is known.
-    DeclIdentity type{{typeName_->file, afterOffsetOf(*typeName_)}, "CXXRecord"};
+    DeclIdentity type{.location = {.file = typeName_->file, .offset = afterOffsetOf(*typeName_)}, .tag = "CXXRecord"};
     plan_.expectBinding(typeName_->file, typeName_->replacementOffset, 0, typeName_->positionInNewText, "decl", type,
                         true);
     std::vector<DeclIdentity> members;
     for (const auto &member : memberNames_) {
-        members.push_back(DeclIdentity{{member.file, afterOffsetOf(member)}, "Field"});
+        members.push_back(
+            DeclIdentity{.location = {.file = member.file, .offset = afterOffsetOf(member)}, .tag = "Field"});
         plan_.expectBinding(member.file, member.replacementOffset, 0, member.positionInNewText, "decl", members.back(),
                             true);
     }
@@ -537,11 +569,14 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeEdits() {
                             true);
     }
     for (const auto &name : parameterNames_) {
-        plan_.expectBinding(name.file, name.replacementOffset, name.replacementLength, name.positionInNewText, "decl",
-                            DeclIdentity{{name.file, afterOffsetOf(name)}, "ParmVar"}, true);
+        plan_.expectBinding(
+            name.file, name.replacementOffset, name.replacementLength, name.positionInNewText, "decl",
+            DeclIdentity{.location = {.file = name.file, .offset = afterOffsetOf(name)}, .tag = "ParmVar"}, true);
     }
     if (definitionParameterName_) {
-        DeclIdentity parameter{{definitionParameterName_->file, afterOffsetOf(*definitionParameterName_)}, "ParmVar"};
+        DeclIdentity parameter{
+            .location = {.file = definitionParameterName_->file, .offset = afterOffsetOf(*definitionParameterName_)},
+            .tag = "ParmVar"};
         for (const auto &use : parameterUses_) {
             plan_.expectBinding(use.file, use.replacementOffset, use.replacementLength, use.positionInNewText, "ref",
                                 parameter, true);

@@ -43,7 +43,7 @@ struct LiteralFinder : RecursiveASTVisitor<LiteralFinder> {
 
 // A number, character, boolean or string literal, with an optional sign on a number.
 bool isImmutableLiteral(const Expr *expression) {
-    if (auto *unary = dyn_cast<UnaryOperator>(expression)) {
+    if (const auto *unary = dyn_cast<UnaryOperator>(expression)) {
         auto *operand = unary->getSubExpr()->IgnoreParens();
         return (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus) &&
                isa<IntegerLiteral, FloatingLiteral>(operand);
@@ -100,7 +100,7 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
         --end;
     }
     auto here = [&](unsigned offset, unsigned length = 0) {
-        return rangeOf(workspace, FileOffset{file, offset}, length);
+        return rangeOf(workspace, FileOffset{.file = file, .offset = offset}, length);
     };
 
     TranslationUnitBindings *unit = nullptr;
@@ -150,13 +150,13 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
                            "The literal is used where a constant would change overload resolution, deduction, or the "
                            "type of something (a reference parameter, sizeof, an array bound, a template argument).");
         }
-        if (auto *string = dyn_cast<StringLiteral>(literal); string && !string->isOrdinary() && !string->isUTF8() &&
-                                                             !string->isWide() && !string->isUTF16() &&
-                                                             !string->isUTF32()) {
+        if (const auto *string = dyn_cast<StringLiteral>(literal); string && !string->isOrdinary() &&
+                                                                   !string->isUTF8() && !string->isWide() &&
+                                                                   !string->isUTF16() && !string->isUTF32()) {
             return problem(codes::NotALiteral, "This kind of string literal is not supported.");
         }
     }
-    auto holder = topLevelDeclarationHolding(function);
+    const auto *holder = topLevelDeclarationHolding(function);
     if (!holder) {
         return problem(codes::UnsupportedContext, "The function is in a linkage specification.");
     }
@@ -198,7 +198,7 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
             }
         }
         for (auto &each : loaded.units) {
-            if (each.macroNames.count(request.name)) {
+            if (each.macroNames.contains(request.name)) {
                 return problem(codes::MacroInvolved, "The name `" + request.name + "` is a macro.");
             }
         }
@@ -218,7 +218,7 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
     std::string literalText = text.substr(start, end - start);
     bool header = file != unit->mainFile;
     std::string prefix = header ? "inline constexpr " : "constexpr ";
-    if (auto *string = dyn_cast<StringLiteral>(literal)) {
+    if (const auto *string = dyn_cast<StringLiteral>(literal)) {
         std::string elementType =
             string->getType()->getAsArrayTypeUnsafe()->getElementType().getUnqualifiedType().getAsString(policy);
         declaration = prefix + elementType + " " + request.name + "[] = " + literalText + ";";
@@ -229,8 +229,8 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
     std::string newline = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
     std::string inserted = declaration + newline + newline;
     EditMap edits;
-    edits.add(file, Replacement{insertAt, 0, inserted});
-    edits.add(file, Replacement{start, end - start, request.name});
+    edits.add(file, Replacement{.offset = insertAt, .length = 0, .newText = inserted});
+    edits.add(file, Replacement{.offset = start, .length = end - start, .newText = request.name});
     if (auto refusal = verifyCompiles(workspace, edits, "extracting the constant")) {
         return refuse(*refusal);
     }

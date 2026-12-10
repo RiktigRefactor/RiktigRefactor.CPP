@@ -240,9 +240,9 @@ std::optional<RefusalReason> RenamePlanner::findSymbolAtCursor() {
     }
     if (!tokenStart) {
         return makeRefusal(codes::NoSymbol, "There is no identifier at the cursor.",
-                           FileRange{workspace_.displayPath(file), request_.at, request_.at});
+                           FileRange{.file = workspace_.displayPath(file), .start = request_.at, .end = request_.at});
     }
-    FileOffset token{file, *tokenStart};
+    FileOffset token{.file = file, .offset = *tokenStart};
     auto tokenRange = rangeOf(workspace_, token);
     std::map<DeclIdentity, const NamedDecl *> roots;
     bool inMacro = false;
@@ -256,7 +256,7 @@ std::optional<RefusalReason> RenamePlanner::findSymbolAtCursor() {
                 roots.emplace(identityOf(root), root);
             }
         }
-        inMacro = inMacro || unit.namedAtTokenInMacro.count(token);
+        inMacro = inMacro || unit.namedAtTokenInMacro.contains(token);
     }
     if (roots.empty()) {
         if (inMacro) {
@@ -314,14 +314,14 @@ std::optional<RefusalReason> RenamePlanner::expandTargets() {
         }
         for (const auto &candidates : candidatesPerUnit) {
             for (const auto *candidate : candidates) {
-                if (processed.count(candidate)) {
+                if (processed.contains(candidate)) {
                     continue;
                 }
-                bool sameEntity = targets_.count(identityOf(candidate)) || targetUsrs_.count(usrOf(candidate));
+                bool sameEntity = targets_.contains(identityOf(candidate)) || targetUsrs_.contains(usrOf(candidate));
                 bool overridesTarget = false;
                 if (const auto *method = dyn_cast<CXXMethodDecl>(candidate)) {
                     for (const auto *overridden : method->overridden_methods()) {
-                        overridesTarget = overridesTarget || targets_.count(identityOf(overridden));
+                        overridesTarget = overridesTarget || targets_.contains(identityOf(overridden));
                     }
                 }
                 if (sameEntity || overridesTarget) {
@@ -394,8 +394,9 @@ std::optional<RefusalReason> RenamePlanner::collectEdits(bool refuseUnsafeTokens
             if (identifierAt(textOf(token.file), token.offset) != oldName_) {
                 continue;
             }
-            if (!edits_.add(token.file,
-                            Replacement{token.offset, static_cast<unsigned>(oldName_.size()), request_.newName})) {
+            if (!edits_.add(token.file, Replacement{.offset = token.offset,
+                                                    .length = static_cast<unsigned>(oldName_.size()),
+                                                    .newText = request_.newName})) {
                 return makeRefusal(codes::InternalVerificationFailed, "Two edits of the rename overlap.",
                                    rangeOf(workspace_, token));
             }
@@ -451,7 +452,7 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
     auto &before = planner.translationUnits();
     for (const auto &unit : before) {
         for (const auto &name : {planner.oldName(), request.newName}) {
-            if (unit.macroNames.count(name)) {
+            if (unit.macroNames.contains(name)) {
                 return refuse(makeRefusal(codes::MacroInvolved, "`" + name + "` is also the name of a macro."));
             }
         }
@@ -486,10 +487,10 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
     }
     for (const auto &unit : after) {
         for (const auto *declaration : unit.declarations) {
-            if (!movedTargets.count(identityOf(declaration))) {
+            if (!movedTargets.contains(identityOf(declaration))) {
                 continue;
             }
-            if (auto usr = usrOf(declaration); !usr.empty() && existingUsrsOfNewName.count(usr)) {
+            if (auto usr = usrOf(declaration); !usr.empty() && existingUsrsOfNewName.contains(usr)) {
                 auto location = edits.unmap(identityOf(declaration).location);
                 return refuse(makeRefusal(codes::ConflictingDeclaration,
                                           "The renamed symbol would be the same entity as an existing `" +

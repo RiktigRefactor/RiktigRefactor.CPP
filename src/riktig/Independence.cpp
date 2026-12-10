@@ -109,7 +109,7 @@ IndependenceAnalysis::IndependenceAnalysis(ASTContext &context, const FunctionDe
 
 bool IndependenceAnalysis::isUnaliasedLocal(const VarDecl *variable) const {
     if (!enclosingFunction_ || !variable->hasLocalStorage() || variable->getType()->isReferenceType() ||
-        variable->getType().isVolatileQualified() || aliased_.count(variable)) {
+        variable->getType().isVolatileQualified() || aliased_.contains(variable)) {
         return false;
     }
     for (const DeclContext *context = variable->getDeclContext(); context; context = context->getParent()) {
@@ -226,7 +226,7 @@ IndependenceAnalysis::Facts IndependenceAnalysis::factsOf(const Expr *expression
 
 static bool disjoint(const std::set<const VarDecl *> &first, const std::set<const VarDecl *> &second) {
     for (const auto *variable : first) {
-        if (second.count(variable)) {
+        if (second.contains(variable)) {
             return false;
         }
     }

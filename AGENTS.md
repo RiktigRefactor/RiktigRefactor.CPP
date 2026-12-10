@@ -1,5 +1,5 @@
 This repo implements the C++ side of RiktigRefactor.
-The specification is the source of truth: https://github.com/RiktigRefactor/riktigrefactor.spec
+The specification is the source of truth: <https://github.com/RiktigRefactor/riktigrefactor.spec>
 Read its `README.md`, `principles.md`, and the page for the refactoring you are changing before you change behavior.
 Soundness comes before completeness: refusing is always acceptable, and wrong output never is.
 
@@ -76,7 +76,6 @@ When you need input on a decision:
 
 Then have a discussion.
 This formatting applies every time you present a decision, even a quick one — don't let a short or informal-feeling exchange skip it.
-
 
 - Think before coding. State assumptions, surface tradeoffs, push back when warranted.
 - Simplicity first. Minimum code that solves the problem. Nothing speculative.

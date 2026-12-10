@@ -111,14 +111,15 @@ class EditPlan {
     void expectQualifier(const std::string &file, unsigned replacementOffset, unsigned replacementLength,
                          unsigned positionInNewText, const std::vector<QualifierComponent> &qualifier);
 
-    const EditMap &edits() const { return edits_; }
+    [[nodiscard]] const EditMap &edits() const { return edits_; }
     // Where a position in a replacement's new text is after the edits.
-    unsigned afterOffset(const std::string &file, unsigned replacementOffset, unsigned replacementLength,
-                         unsigned positionInNewText) const;
+    [[nodiscard]] unsigned afterOffset(const std::string &file, unsigned replacementOffset, unsigned replacementLength,
+                                       unsigned positionInNewText) const;
 
-    BindingExpectations expectations() const;
+    [[nodiscard]] BindingExpectations expectations() const;
     // Expected bindings in inserted text that the re-parse did not find; call after compareBindings succeeded.
-    std::optional<std::string> missingExpectedBinding(const std::vector<TranslationUnitBindings> &after) const;
+    [[nodiscard]] std::optional<std::string>
+    missingExpectedBinding(const std::vector<TranslationUnitBindings> &after) const;
 
   private:
     struct Relocation {
@@ -140,8 +141,8 @@ class EditPlan {
         DeclIdentity identity;
         bool identityIsAfter;
     };
-    std::optional<FileOffset> relocated(const FileOffset &before) const;
-    bool isInInsertedText(const FileOffset &after) const;
+    [[nodiscard]] std::optional<FileOffset> relocated(const FileOffset &before) const;
+    [[nodiscard]] bool isInInsertedText(const FileOffset &after) const;
 
     const Workspace &workspace_;
     std::map<std::string, std::string> texts_;

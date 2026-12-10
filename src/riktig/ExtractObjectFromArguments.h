@@ -35,16 +35,17 @@ class ExtractObjectPlanner {
     std::optional<RefusalReason> findFunctionAndParameters();
     // Records the first precondition that the function, a parameter or a call breaks.
     void checkPreconditions();
-    const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
+    [[nodiscard]] const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
-    const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const EditPlan &plan() const { return plan_; }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,
                            clang::SourceLocation location = {}, std::string suggestion = {});
-    std::optional<FileRange> rangeAt(const clang::ASTContext &context, clang::SourceLocation location) const;
+    [[nodiscard]] std::optional<FileRange> rangeAt(const clang::ASTContext &context,
+                                                   clang::SourceLocation location) const;
     std::optional<RefusalReason> writeTypeDeclaration();
     std::optional<RefusalReason> rewriteDeclaration(const clang::FunctionDecl *declaration);
     std::optional<RefusalReason> rewriteBody(const clang::FunctionDecl *definition);
@@ -56,7 +57,7 @@ class ExtractObjectPlanner {
         unsigned replacementLength = 0;
         unsigned positionInNewText = 0;
     };
-    unsigned afterOffsetOf(const InsertedText &inserted) const;
+    [[nodiscard]] unsigned afterOffsetOf(const InsertedText &inserted) const;
 
     const Workspace &workspace_;
     ExtractObjectFromArgumentsRequest request_;

@@ -32,20 +32,21 @@ class ConvertToInstanceMethodPlanner {
     std::optional<RefusalReason> findMethodAndReceiver();
     // Records the first precondition that the method, the receiver parameter or a call breaks.
     void checkPreconditions();
-    const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
+    [[nodiscard]] const std::optional<RefusalReason> &firstBrokenPrecondition() const { return brokenPrecondition_; }
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
-    const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const EditPlan &plan() const { return plan_; }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,
                            clang::SourceLocation location = {}, std::string suggestion = {});
-    std::optional<FileRange> rangeAt(const clang::ASTContext &context, clang::SourceLocation location) const;
+    [[nodiscard]] std::optional<FileRange> rangeAt(const clang::ASTContext &context,
+                                                   clang::SourceLocation location) const;
     std::optional<RefusalReason> rewriteDeclaration(const clang::CXXMethodDecl *declaration);
     std::optional<RefusalReason> rewriteBody(const clang::CXXMethodDecl *definition);
     std::optional<RefusalReason> rewriteCall(const Reference &reference);
-    bool isInBody(const clang::ASTContext &context, clang::SourceLocation location) const;
+    [[nodiscard]] bool isInBody(const clang::ASTContext &context, clang::SourceLocation location) const;
     // The edit for a use of the receiver parameter in the body: `order.price` becomes `price`, `order` `*this`.
     std::optional<Replacement> editForParameterUse(clang::ASTContext &context, const clang::DeclRefExpr *use) const;
 

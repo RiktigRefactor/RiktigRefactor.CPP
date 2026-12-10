@@ -1,5 +1,11 @@
 #include "FunctionRefactoring.h"
 
+#include <ranges>
+
+#include <algorithm>
+
+#include <utility>
+
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "Results.h"
@@ -70,9 +76,9 @@ std::optional<RefusalReason> findDeclarationAtCursor(const Workspace &workspace,
     }
     if (!tokenStart) {
         return makeRefusal(codes::NoSymbol, "There is no identifier at the cursor.",
-                           FileRange{workspace.displayPath(file), at, at});
+                           FileRange{.file = workspace.displayPath(file), .start = at, .end = at});
     }
-    FileOffset token{file, *tokenStart};
+    FileOffset token{.file = file, .offset = *tokenStart};
     auto tokenRange = rangeOf(workspace, token);
     std::map<std::string, const NamedDecl *> roots;
     bool inMacro = false;
@@ -87,7 +93,7 @@ std::optional<RefusalReason> findDeclarationAtCursor(const Workspace &workspace,
                 roots.emplace(key.empty() ? identityOf(root).describe() : key, root);
             }
         }
-        inMacro = inMacro || unit.namedAtTokenInMacro.count(token);
+        inMacro = inMacro || unit.namedAtTokenInMacro.contains(token);
     }
     if (roots.empty()) {
         if (inMacro) {
@@ -129,7 +135,7 @@ std::optional<OffsetRange> fileRangeOf(const ASTContext &context, SourceRange ra
     if (!begin || !endFile || !end || begin->file != endFile->file || *end < begin->offset) {
         return std::nullopt;
     }
-    return OffsetRange{begin->file, begin->offset, *end};
+    return OffsetRange{.file = begin->file, .begin = begin->offset, .end = *end};
 }
 
 std::optional<OffsetRange> nextTokenAfter(const ASTContext &context, SourceLocation location) {
@@ -144,7 +150,7 @@ std::optional<OffsetRange> nextTokenAfter(const ASTContext &context, SourceLocat
     if (!begin) {
         return std::nullopt;
     }
-    return OffsetRange{begin->file, begin->offset, begin->offset + token->getLength()};
+    return OffsetRange{.file = begin->file, .begin = begin->offset, .end = begin->offset + token->getLength()};
 }
 
 namespace {
@@ -170,8 +176,8 @@ class ReferenceFinder : public RecursiveASTVisitor<ReferenceFinder> {
                     const std::string &name, std::vector<Reference> &out)
         : workspace_(workspace), unit_(unit), context_(unit.unit->getASTContext()), usr_(usr), name_(name), out_(out) {}
 
-    bool shouldVisitTemplateInstantiations() const { return true; }
-    bool shouldVisitImplicitCode() const { return true; }
+    [[nodiscard]] bool shouldVisitTemplateInstantiations() const { return true; }
+    [[nodiscard]] bool shouldVisitImplicitCode() const { return true; }
 
     bool TraverseDecl(Decl *declaration) {
         if (!declaration) {
@@ -228,13 +234,13 @@ class ReferenceFinder : public RecursiveASTVisitor<ReferenceFinder> {
         auto spelled = context_.getSourceManager().getSpellingLoc(nameLocation);
         auto offset = fileOffsetOf(context_.getSourceManager(), context_.getSourceManager().getExpansionLoc(spelled));
         reference.inWorkspace = offset && workspace_->contains(offset->file);
-        for (auto it = stack_.rbegin(); it != stack_.rend(); ++it) {
+        for (auto &it : std::views::reverse(stack_)) {
             if (!reference.semanticContext) {
-                if (const auto *context = dyn_cast<DeclContext>(*it)) {
+                if (const auto *context = dyn_cast<DeclContext>(it)) {
                     reference.semanticContext = context;
                 }
             }
-            if (const auto *function = dyn_cast<FunctionDecl>(*it); function && !reference.enclosingFunction) {
+            if (const auto *function = dyn_cast<FunctionDecl>(it); function && !reference.enclosingFunction) {
                 reference.enclosingFunction = function;
             }
         }
@@ -307,6 +313,7 @@ std::vector<const ValueDecl *> declarationsOf(const LoadedWorkspace &loaded, con
         }
     }
     std::vector<const ValueDecl *> result;
+    result.reserve(byLocation.size());
     for (const auto &[location, declaration] : byLocation) {
         result.push_back(declaration);
     }
@@ -361,7 +368,7 @@ std::optional<std::vector<QualifierComponent>> qualifierFrom(const DeclContext *
             named->getName().empty()) {
             return std::nullopt;
         }
-        qualifier.push_back(QualifierComponent{named, named->getName().str()});
+        qualifier.push_back(QualifierComponent{.declaration = named, .name = named->getName().str()});
     }
     return qualifier;
 }
@@ -400,7 +407,7 @@ const std::string &EditPlan::text(const std::string &file) {
 }
 
 bool EditPlan::replace(const std::string &file, unsigned offset, unsigned length, std::string newText) {
-    return edits_.add(file, Replacement{offset, length, std::move(newText)});
+    return edits_.add(file, Replacement{.offset = offset, .length = length, .newText = std::move(newText)});
 }
 
 void EditPlan::relocate(const std::string &file, unsigned from, unsigned length, const std::string &destinationFile,
@@ -411,11 +418,19 @@ void EditPlan::relocate(const std::string &file, unsigned from, unsigned length,
             return;
         }
     }
-    std::sort(innerEdits.begin(), innerEdits.end(), [](const Replacement &left, const Replacement &right) {
+    std::ranges::sort(innerEdits, [](const Replacement &left, const Replacement &right) {
         return std::pair(left.offset, left.length) < std::pair(right.offset, right.length);
     });
-    relocations_.push_back(Relocation{file, from, length, destinationFile, replacementOffset, replacementLength,
-                                      positionInNewText, std::move(innerEdits)});
+    relocations_.push_back(Relocation{
+        .file = file,
+        .from = from,
+        .length = length,
+        .destinationFile = destinationFile,
+        .replacementOffset = replacementOffset,
+        .replacementLength = replacementLength,
+        .positionInNewText = positionInNewText,
+        .innerEdits = std::move(innerEdits),
+    });
 }
 
 unsigned EditPlan::offsetInCopy(const std::vector<Replacement> &innerEdits, unsigned relativeOffset) {
@@ -436,8 +451,15 @@ void EditPlan::expectBinding(const std::string &file, unsigned replacementOffset
             return;
         }
     }
-    expectations_.push_back(Expectation{file, replacementOffset, replacementLength, positionInNewText, std::move(role),
-                                        std::move(identity), identityIsAfter});
+    expectations_.push_back(Expectation{
+        .file = file,
+        .replacementOffset = replacementOffset,
+        .replacementLength = replacementLength,
+        .positionInNewText = positionInNewText,
+        .role = std::move(role),
+        .identity = std::move(identity),
+        .identityIsAfter = identityIsAfter,
+    });
 }
 
 unsigned EditPlan::afterOffset(const std::string &file, unsigned replacementOffset, unsigned replacementLength,
@@ -460,10 +482,12 @@ std::optional<FileOffset> EditPlan::relocated(const FileOffset &before) const {
     for (const auto &relocation : relocations_) {
         if (relocation.file == before.file && relocation.from <= before.offset &&
             before.offset < relocation.from + relocation.length) {
-            return FileOffset{relocation.destinationFile,
-                              afterOffset(relocation.destinationFile, relocation.replacementOffset,
-                                          relocation.replacementLength, relocation.positionInNewText) +
-                                  offsetInCopy(relocation.innerEdits, before.offset - relocation.from)};
+            return FileOffset{
+                .file = relocation.destinationFile,
+                .offset = afterOffset(relocation.destinationFile, relocation.replacementOffset,
+                                      relocation.replacementLength, relocation.positionInNewText) +
+                          offsetInCopy(relocation.innerEdits, before.offset - relocation.from),
+            };
         }
     }
     return std::nullopt;
@@ -494,7 +518,8 @@ bool EditPlan::isInInsertedText(const FileOffset &after) const {
             long shift = 0;
             for (const auto &inner : relocation.innerEdits) {
                 long newStart = static_cast<long>(inner.offset) + shift;
-                if (newStart <= inCopy && inCopy < newStart + static_cast<long>(inner.newText.size())) {
+                if (std::cmp_less_equal(newStart, inCopy) &&
+                    inCopy < newStart + static_cast<long>(inner.newText.size())) {
                     return true;
                 }
                 shift += static_cast<long>(inner.newText.size()) - static_cast<long>(inner.length);
@@ -559,12 +584,17 @@ BindingExpectations EditPlan::expectations() const {
 std::optional<std::string> EditPlan::missingExpectedBinding(const std::vector<TranslationUnitBindings> &after) const {
     for (const auto &expectation : expectations_) {
         BindingKey key{
-            FileOffset{expectation.file, afterOffset(expectation.file, expectation.replacementOffset,
-                                                     expectation.replacementLength, expectation.positionInNewText)},
-            expectation.role};
+            .location =
+                FileOffset{
+                    .file = expectation.file,
+                    .offset = afterOffset(expectation.file, expectation.replacementOffset,
+                                          expectation.replacementLength, expectation.positionInNewText),
+                },
+            .role = expectation.role,
+        };
         bool found = false;
         for (const auto &unit : after) {
-            found = found || unit.bindings.count(key);
+            found = found || unit.bindings.contains(key);
         }
         if (!found) {
             return "the inserted text at " + key.location.file + ":" + std::to_string(key.location.offset) +
