@@ -14,6 +14,8 @@ CMake writes it with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
 The exit code is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
 Each refusal has a code, listed in [refusal codes](../refusal-codes.md).
 
+`riktig-cpp install` prints instructions for an AI agent to install a `riktig-cpp` skill that runs `riktig-cpp skill`.
+
 There are no release binaries yet; build from a clone and run `build/riktig-cpp`.
 
 ## Refactorings

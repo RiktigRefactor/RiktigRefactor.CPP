@@ -15,6 +15,10 @@ add_test(NAME cli/skill
     COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;skill"
         "-DEXPECTED=${CMAKE_SOURCE_DIR}/src/cli/SKILL.md" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
 
+add_test(NAME cli/install
+    COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;install"
+        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/install.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
+
 file(GLOB_RECURSE case_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cases/*/case.json")
 foreach(case_file IN LISTS case_files)
     get_filename_component(case_directory "${case_file}" DIRECTORY)

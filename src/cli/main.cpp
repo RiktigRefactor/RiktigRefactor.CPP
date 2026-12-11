@@ -56,6 +56,7 @@ const char *usage = R"(Usage:
   riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp skill
+  riktig-cpp install
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
@@ -64,6 +65,38 @@ Exit codes: 0 success, 1 refused, 2 error.
 
 AI agents: run `riktig-cpp skill` for instructions on using this tool.
 )";
+
+// The value of a front matter field of SKILL.md, such as "description".
+std::string skillFrontMatterValue(llvm::StringRef field) {
+    llvm::StringRef rest = skillText;
+    std::string prefix = (field + ": ").str();
+    while (!rest.empty()) {
+        auto [line, remainder] = rest.split('\n');
+        if (line.starts_with(prefix)) {
+            return line.substr(prefix.size()).str();
+        }
+        rest = remainder;
+    }
+    return "";
+}
+
+void printInstallInstructions() {
+    auto name = skillFrontMatterValue("name");
+    llvm::outs() << "# Install the " << name << " skill\n"
+                 << "\n"
+                 << "1. Ask the user: install it for this directory only, or globally?\n"
+                 << "1. Install a skill named `" << name << "`, the way you (the AI agent) do it.\n"
+                 << "   Use everything below the line as its contents.\n"
+                 << "\n"
+                 << "---\n"
+                 << "\n"
+                 << "---\n"
+                 << "name: " << name << "\n"
+                 << "description: " << skillFrontMatterValue("description") << "\n"
+                 << "---\n"
+                 << "\n"
+                 << "Run `" << name << " skill` and follow what it prints.\n";
+}
 
 std::optional<Position> parsePosition(llvm::StringRef text) {
     auto [line, column] = text.split(':');
@@ -173,6 +206,10 @@ int main(int argc, char **argv) {
     std::string command = argv[1];
     if (command == "--help" || command == "-h") {
         llvm::outs() << usage;
+        return ExitSuccess;
+    }
+    if (command == "install") {
+        printInstallInstructions();
         return ExitSuccess;
     }
     if (command == "skill") {

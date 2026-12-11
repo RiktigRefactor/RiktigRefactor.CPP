@@ -1,0 +1,14 @@
+# Install the riktig-cpp skill
+
+1. Ask the user: install it for this directory only, or globally?
+1. Install a skill named `riktig-cpp`, the way you (the AI agent) do it.
+   Use everything below the line as its contents.
+
+---
+
+---
+name: riktig-cpp
+description: Use when renaming, extracting, inlining, or moving C++ code. riktig-cpp makes behavior-preserving refactorings, or refuses.
+---
+
+Run `riktig-cpp skill` and follow what it prints.
