@@ -1,0 +1,13 @@
+# Runs a command and requires that it exits 0, prints nothing to stderr, and prints exactly the contents of EXPECTED.
+execute_process(COMMAND ${COMMAND} RESULT_VARIABLE exit_code OUTPUT_VARIABLE output ERROR_VARIABLE error)
+file(READ ${EXPECTED} expected)
+string(REPLACE "\r\n" "\n" output "${output}")
+if(NOT exit_code EQUAL 0)
+    message(FATAL_ERROR "Exit code ${exit_code}, expected 0. stderr: ${error}")
+endif()
+if(NOT error STREQUAL "")
+    message(FATAL_ERROR "Unexpected stderr: ${error}")
+endif()
+if(NOT output STREQUAL expected)
+    message(FATAL_ERROR "Output differs from ${EXPECTED}.\nActual output:\n${output}")
+endif()

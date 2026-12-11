@@ -15,6 +15,7 @@
 #include "ReplaceParameterWithValue.h"
 #include "Results.h"
 #include "ReturnFromEachBranch.h"
+#include "SkillText.h"
 #include "UnrollLoop.h"
 #include "Workspace.h"
 
@@ -54,11 +55,14 @@ const char *usage = R"(Usage:
   riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp skill
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
+
+AI agents: run `riktig-cpp skill` for instructions on using this tool.
 )";
 
 std::optional<Position> parsePosition(llvm::StringRef text) {
@@ -167,6 +171,14 @@ int main(int argc, char **argv) {
         return ExitError;
     }
     std::string command = argv[1];
+    if (command == "--help" || command == "-h") {
+        llvm::outs() << usage;
+        return ExitSuccess;
+    }
+    if (command == "skill") {
+        llvm::outs() << skillText;
+        return ExitSuccess;
+    }
     std::map<std::string, std::string> options;
     bool apply = false;
     bool json = false;

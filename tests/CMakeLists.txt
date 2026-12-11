@@ -10,6 +10,11 @@ add_executable(riktig-cpp-case-runner
 target_link_libraries(riktig-cpp-case-runner PRIVATE riktigrefactor-cpp)
 target_compile_definitions(riktig-cpp-case-runner PRIVATE RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}")
 
+# Commands that print fixed text: the whole output is compared with a file.
+add_test(NAME cli/skill
+    COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;skill"
+        "-DEXPECTED=${CMAKE_SOURCE_DIR}/src/cli/SKILL.md" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
+
 file(GLOB_RECURSE case_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cases/*/case.json")
 foreach(case_file IN LISTS case_files)
     get_filename_component(case_directory "${case_file}" DIRECTORY)

@@ -483,6 +483,8 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count
 ```
 
+`riktig-cpp skill` prints the instructions for AI agents (`SKILL.md`); have your agent run it before it uses the tool.
+
 See [the command line](docs/command-line.md) for the options, exit codes and refusal codes.
 
 ## Building and testing

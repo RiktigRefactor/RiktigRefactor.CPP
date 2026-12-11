@@ -107,7 +107,13 @@ else()
     endif()
 endif()
 
+# SKILL.md is embedded in the tool, so `riktig-cpp skill` always matches the installed version.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/cli/SKILL.md)
+file(READ src/cli/SKILL.md RIKTIG_SKILL_MD)
+configure_file(src/cli/SkillText.h.in ${CMAKE_BINARY_DIR}/generated/SkillText.h @ONLY)
+
 add_executable(riktig-cpp src/cli/main.cpp)
+target_include_directories(riktig-cpp PRIVATE ${CMAKE_BINARY_DIR}/generated)
 target_link_libraries(riktig-cpp PRIVATE riktigrefactor-cpp)
 
 # Release packaging: `cpack --config build/CPackConfig.cmake` makes an archive holding bin/riktig-cpp.
