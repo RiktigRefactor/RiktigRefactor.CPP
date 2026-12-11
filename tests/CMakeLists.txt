@@ -19,6 +19,10 @@ add_test(NAME cli/install
     COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;install"
         "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/install.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
 
+add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
+target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
+add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")
+
 file(GLOB_RECURSE case_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cases/*/case.json")
 foreach(case_file IN LISTS case_files)
     get_filename_component(case_directory "${case_file}" DIRECTORY)

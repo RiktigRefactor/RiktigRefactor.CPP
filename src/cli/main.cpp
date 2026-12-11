@@ -13,6 +13,7 @@
 #include "Rename.h"
 #include "ReplaceDuplicateMethod.h"
 #include "ReplaceParameterWithValue.h"
+#include "ReportIssue.h"
 #include "Results.h"
 #include "ReturnFromEachBranch.h"
 #include "SkillText.h"
@@ -23,6 +24,7 @@
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include <exception>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -57,11 +59,13 @@ const char *usage = R"(Usage:
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
   riktig-cpp skill
   riktig-cpp install
+  riktig-cpp report-issue
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
+report-issue prints a draft issue for you to fill in and file; it sends nothing.
 
 AI agents: run `riktig-cpp skill` for instructions on using this tool.
 )";
@@ -198,7 +202,7 @@ int report(const Workspace &workspace, const RefactoringResult &result, bool jso
 
 } // namespace
 
-int main(int argc, char **argv) {
+int run(int argc, char **argv) {
     if (argc < 2) {
         llvm::errs() << usage;
         return ExitError;
@@ -214,6 +218,10 @@ int main(int argc, char **argv) {
     }
     if (command == "skill") {
         llvm::outs() << skillText;
+        return ExitSuccess;
+    }
+    if (command == "report-issue") {
+        llvm::outs() << draftIssue(currentEnvironment());
         return ExitSuccess;
     }
     std::map<std::string, std::string> options;
@@ -445,5 +453,17 @@ int main(int argc, char **argv) {
                       apply);
     }
     llvm::errs() << "Unknown command " << command << "\n" << usage;
+    return ExitError;
+}
+
+int main(int argc, char **argv) {
+    try {
+        return run(argc, argv);
+    } catch (const std::exception &exception) {
+        llvm::errs() << "Unexpected error: " << exception.what() << "\n";
+    } catch (...) {
+        llvm::errs() << "Unexpected error\n";
+    }
+    llvm::errs() << crashMessage(currentEnvironment().toolVersion);
     return ExitError;
 }

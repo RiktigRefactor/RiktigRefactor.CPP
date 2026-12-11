@@ -83,6 +83,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/IntroduceGuardClause.cpp
     src/riktig/SourceText.cpp
     src/riktig/Verification.cpp
+    src/riktig/ReportIssue.cpp
     src/riktig/Workspace.cpp
 )
 target_include_directories(riktigrefactor-cpp PUBLIC src/riktig)
@@ -112,19 +113,21 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/cli/SKILL.md)
 file(READ src/cli/SKILL.md RIKTIG_SKILL_MD)
 configure_file(src/cli/SkillText.h.in ${CMAKE_BINARY_DIR}/generated/SkillText.h @ONLY)
 
+# RIKTIG_PACKAGE_VERSION is passed by .github/workflows/release.yml; VERSION holds the base for prereleases.
+if(NOT RIKTIG_PACKAGE_VERSION)
+    file(STRINGS VERSION RIKTIG_PACKAGE_VERSION LIMIT_COUNT 1)
+endif()
+target_compile_definitions(riktigrefactor-cpp PRIVATE RIKTIG_VERSION="${RIKTIG_PACKAGE_VERSION}")
+
 add_executable(riktig-cpp src/cli/main.cpp)
 target_include_directories(riktig-cpp PRIVATE ${CMAKE_BINARY_DIR}/generated)
 target_link_libraries(riktig-cpp PRIVATE riktigrefactor-cpp)
 
 # Release packaging: `cpack --config build/CPackConfig.cmake` makes an archive holding bin/riktig-cpp.
-# RIKTIG_PACKAGE_VERSION is passed by .github/workflows/release.yml; VERSION holds the base for prereleases.
 install(TARGETS riktig-cpp RUNTIME DESTINATION bin)
 install(FILES LICENSE README.md DESTINATION .)
 install(DIRECTORY "${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}/include"
     DESTINATION lib/riktig-cpp/clang/${LLVM_VERSION_MAJOR})
-if(NOT RIKTIG_PACKAGE_VERSION)
-    file(STRINGS VERSION RIKTIG_PACKAGE_VERSION LIMIT_COUNT 1)
-endif()
 set(CPACK_PACKAGE_NAME riktig-cpp)
 set(CPACK_PACKAGE_VERSION "${RIKTIG_PACKAGE_VERSION}")
 set(CPACK_GENERATOR TGZ)
