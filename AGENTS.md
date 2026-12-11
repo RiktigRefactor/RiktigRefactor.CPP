@@ -46,8 +46,10 @@ Always obscure API keys and other secrets, especially in saved screenshots.
 
 ## Cloud sessions
 
-- The pending work for this repo is tracked in the todo list of the claude.ai Project "RiktigRefactor", at `claude/todo.md`.
-  Read it at the start of a task, and report what you finished and what is still pending at the end, so it can be updated.
+- The [cross-repo to-do list](https://github.com/RiktigRefactor/RiktigRefactor.Spec/blob/main/TODO.md) in the Spec repo holds open decisions and remaining work across all repos.
+  Update it as items are decided or done, and delete what is done.
+  [TODO.md](TODO.md) holds this repo's remaining work.
+  Don't use the claude.ai project's to-do doc.
 - `gh pr create` is blocked in cloud sessions (it uses GraphQL).
   Open pull requests with `gh api repos/OWNER/REPO/pulls -f title=... -f head=... -f base=main -f body=...`.
 - Cloud sessions reach the network only through an allowlisting proxy.
