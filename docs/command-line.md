@@ -18,6 +18,11 @@ Each refusal has a code, listed in [refusal codes](../refusal-codes.md).
 
 There are no release binaries yet; build from a clone and run `build/riktig-cpp`.
 
+## Reporting an issue
+
+`riktig-cpp report-issue` prints a draft issue body to stdout and exits 0; it needs no workspace and sends nothing.
+When the tool crashes, its error output ends with a line pointing to this command.
+
 ## Refactorings
 
 - [Rename](rename.md): `rename`

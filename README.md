@@ -32,6 +32,7 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
     * [Return from each branch](#return-from-each-branch)
     * [Unroll loop](#unroll-loop)
   * [Using it](#using-it)
+  * [Reporting issues](#reporting-issues)
   * [Building and testing](#building-and-testing)<!-- endToc -->
 
 ## What it can do
@@ -487,6 +488,13 @@ riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --a
 The skill runs `riktig-cpp skill`, which prints the instructions for AI agents (`SKILL.md`) that match the installed version.
 
 See [the command line](docs/command-line.md) for the options, exit codes and refusal codes.
+
+## Reporting issues
+
+Report a problem at <https://github.com/RiktigRefactor/RiktigRefactor.CPP/issues/new/choose>.
+`riktig-cpp report-issue` prints a draft issue body with the tool, version and environment filled in.
+It sends nothing: fill it in, cut the case down to a small standalone program, and file it yourself, for example with `gh issue create --repo RiktigRefactor/RiktigRefactor.CPP --title "..." --body-file <file>`.
+AI agents should show the person the complete text and file it only with their approval.
 
 ## Building and testing
 
