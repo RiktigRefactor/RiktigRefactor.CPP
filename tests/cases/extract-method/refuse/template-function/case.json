@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [temp.fct]",
+    "C++ [temp.dep]"
+  ],
+  "notes": "A selection in a function template that mentions a template parameter: templates are not supported yet."
+}

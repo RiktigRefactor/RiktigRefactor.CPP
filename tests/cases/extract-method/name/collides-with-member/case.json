@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "area"
+  },
+  "refuse": "name-collision",
+  "spec": [
+    "C++ [class.mem]",
+    "C++ [over.load]"
+  ],
+  "notes": "The class already has a member with the new name; the new member would overload it."
+}

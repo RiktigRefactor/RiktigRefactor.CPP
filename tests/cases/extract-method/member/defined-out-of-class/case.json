@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "discounted"
+  },
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [class.access.spec]",
+    "C++ [dcl.type.cv]"
+  ],
+  "notes": "A const member defined outside its class: the new member is declared in a private section at the end of the class, defined before the enclosing member, and const like it."
+}

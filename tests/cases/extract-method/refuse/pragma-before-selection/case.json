@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "mixed"
+  },
+  "refuse": "directive-in-the-way",
+  "spec": [
+    "C++ [cpp.pragma]",
+    "C++ [expr.pre]"
+  ],
+  "notes": "A pragma in the enclosing function sets how floating-point expressions after it are compiled; the new function would be compiled without it."
+}

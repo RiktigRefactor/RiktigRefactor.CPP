@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "temporary-lifetime",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.temporary]"
+  ],
+  "notes": "The temporary is destroyed at the end of the full-expression, after destroyed is read; inside the new function it would be destroyed first."
+}

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "mode"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [meta.const.eval]"
+  ],
+  "notes": "The selection initializes a constant, which is evaluated at compile time; a call of a function that is not constexpr would be evaluated at run time, where std::is_constant_evaluated() is false."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [class.friend]"
+  ],
+  "notes": "A friend function defined in a class body is not a member; a function declared before it there would become one."
+}

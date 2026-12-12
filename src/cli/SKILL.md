@@ -17,6 +17,7 @@ Review the diff, then build and run the tests after using one.
 | --- | --- | --- |
 | `rename --new-name NAME` | cursor | Renames a symbol and every reference to it in every translation unit of the workspace, including headers. |
 | `extract-iife` | range | Wraps an expression or whole statements of one block in an immediately-invoked non-capturing lambda. |
+| `extract-method --new-name NAME` | range | Moves an expression or whole statements of one block into a new function, or private member function, and calls it. |
 | `make-method-static [--receiver-name NAME]` | cursor on the method | Makes an instance method static, taking its receiver as the first parameter. |
 | `move-static-member --target QUALIFIED_NAME` | cursor on the member | Moves a static member, or a namespace-scope function or variable, to another class or namespace and updates every reference. |
 | `convert-to-instance-method --receiver PARAMETER` | cursor on the method | Makes a static method an instance method of the class that its parameter `PARAMETER` refers to. |

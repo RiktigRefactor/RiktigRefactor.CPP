@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "remaining"
+  },
+  "spec": [
+    "C++ [class.static]",
+    "C++ [class.access]"
+  ],
+  "notes": "The selection uses a private static member and no object, so the new function is a private static member, which has the same access."
+}

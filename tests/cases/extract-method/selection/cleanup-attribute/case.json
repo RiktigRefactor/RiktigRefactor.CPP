@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "open"
+  },
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [dcl.attr]"
+  ],
+  "notes": "The cleanup function of a variable declared in the selection would run when the new function returns, before the rest of the block."
+}

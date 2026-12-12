@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "computeTax"
+  },
+  "spec": [
+    "C++ [dcl.fct.def.general]",
+    "C++ [expr.call]"
+  ],
+  "notes": "The example from the specification: a free function gets a static function before it, and read-only scalars are passed by value."
+}

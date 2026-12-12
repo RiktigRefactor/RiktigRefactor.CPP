@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "mixed"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [dcl.attr]"
+  ],
+  "notes": "The enclosing function has an attribute that changes how its body is compiled; the new function would not have it."
+}

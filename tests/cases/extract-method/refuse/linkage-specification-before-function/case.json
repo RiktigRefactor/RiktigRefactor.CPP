@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [dcl.link]"
+  ],
+  "notes": "The tool does not put a function between a linkage specification and the function it applies to."
+}

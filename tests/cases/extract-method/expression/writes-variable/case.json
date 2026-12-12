@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "next"
+  },
+  "spec": [
+    "C++ [dcl.ref]",
+    "C++ [expr.post.incr]"
+  ],
+  "notes": "A variable the expression writes is passed by reference."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "record"
+  },
+  "spec": [
+    "C++ [stmt.expr]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "One statement that writes nothing the caller reads: the new function returns void."
+}

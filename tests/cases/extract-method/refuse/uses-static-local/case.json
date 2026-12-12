@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "addTwo"
+  },
+  "refuse": "uses-local-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "A static local variable is not passed as a parameter and can't be named from another function."
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "area"
+  },
+  "refuse": "directive-in-the-way",
+  "spec": [
+    "C++ [cpp.cond]",
+    "C++ [class.mem]"
+  ],
+  "notes": "The class body has conditional compilation, so a declaration added at its end might not be seen in every configuration."
+}

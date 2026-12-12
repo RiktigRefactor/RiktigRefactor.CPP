@@ -235,6 +235,16 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
                                    positionOfOffset(text, markers.end)};
         return naive ? naiveExtractIife(*workspace, request) : extractIife(*workspace, request);
     }
+    if (definition.refactoring == "extract-method") {
+        auto newName = definition.options.getString("newName");
+        if (!newName) {
+            throw Failure{"An extract-method case needs options.newName"};
+        }
+        auto text = readFile(workspaceDirectory + "/" + markers.file);
+        ExtractMethodRequest request{markers.file, positionOfOffset(text, markers.start),
+                                     positionOfOffset(text, markers.end), newName->str()};
+        return naive ? naiveExtractMethod(*workspace, request) : extractMethod(*workspace, request);
+    }
     auto text = readFile(workspaceDirectory + "/" + markers.file);
     auto cursor = positionOfOffset(text, markers.start);
     if (definition.refactoring == "make-method-static") {

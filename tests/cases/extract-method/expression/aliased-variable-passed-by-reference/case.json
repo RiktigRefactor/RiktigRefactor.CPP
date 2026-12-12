@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "bumpAndRead"
+  },
+  "spec": [
+    "C++ [dcl.ref]",
+    "C++ [basic.lval]"
+  ],
+  "notes": "The variable is also reached through a pointer, so it is passed by reference to see the write made through the pointer."
+}

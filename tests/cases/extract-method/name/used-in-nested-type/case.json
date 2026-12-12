@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "weight"
+  },
+  "refuse": "name-collision",
+  "spec": [
+    "C++ [class.nest]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "A nested class uses the new name; inside it, the name would now find the member of the enclosing class first."
+}

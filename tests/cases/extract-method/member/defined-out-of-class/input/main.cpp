@@ -1,0 +1,19 @@
+class Order {
+  public:
+    Order(double price, int qty) : price_(price), qty_(qty) {}
+    double total(double discount) const;
+
+  private:
+    double price_;
+    int qty_;
+};
+
+double Order::total(double discount) const {
+    double amount = /*[*/price_ * qty_ * (1 - discount)/*]*/;
+    return amount;
+}
+
+int main() {
+    const Order order(10.0, 3);
+    return order.total(0.5) == 15.0 ? 0 : 1;
+}

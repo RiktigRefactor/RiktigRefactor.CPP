@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "three"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [class.mem]"
+  ],
+  "notes": "A default member initializer is not in a function body."
+}

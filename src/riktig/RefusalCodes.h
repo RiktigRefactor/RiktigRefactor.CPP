@@ -99,6 +99,12 @@ inline constexpr const char *IncludeHasSideEffects = "include-has-side-effects";
 inline constexpr const char *NoGuardForm = "no-guard-form";
 inline constexpr const char *UnsupportedLayout = "unsupported-layout";
 
+// Extract method
+inline constexpr const char *ConventionalName = "conventional-name";
+inline constexpr const char *UsesLocalDeclaration = "uses-local-declaration";
+inline constexpr const char *AccessWouldBeLost = "access-would-be-lost";
+inline constexpr const char *DirectiveInTheWay = "directive-in-the-way";
+
 inline constexpr const char *InternalVerificationFailed = "internal-verification-failed";
 
 } // namespace riktig::refusal_codes

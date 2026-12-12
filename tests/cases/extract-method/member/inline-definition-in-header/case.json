@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "scaled"
+  },
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [basic.def.odr]",
+    "C++ [dcl.inline]"
+  ],
+  "notes": "A member defined inline after its class in a header: the declaration goes in the class and the new definition is inline like the enclosing one."
+}

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "doubledBalance"
+  },
+  "refuse": "access-would-be-lost",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.friend]",
+    "C++ [class.access]"
+  ],
+  "notes": "The enclosing function is a friend of the class whose private member the selection uses; the new function would not be."
+}

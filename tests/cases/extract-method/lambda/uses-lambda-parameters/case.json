@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "weighted"
+  },
+  "spec": [
+    "C++ [expr.prim.lambda]",
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]"
+  ],
+  "notes": "A selection in a lambda uses the lambda's parameters, which become the new function's. The lambda's call operator is implicitly constexpr, so the new function is constexpr and the lambda can still be called in a constant expression."
+}

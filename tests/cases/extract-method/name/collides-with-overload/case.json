@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "scale"
+  },
+  "refuse": "name-collision",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [over.match.best]",
+    "C++ [over.ics.rank]"
+  ],
+  "notes": "A new function scale(int) would be a better match than scale(long) for the call in main, which would then run the new function."
+}

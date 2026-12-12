@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "nextId"
+  },
+  "spec": [
+    "C++ [class.static.mfct]",
+    "C++ [class.static.data]"
+  ],
+  "notes": "A selection in a static member that uses a static data member becomes a private static member."
+}

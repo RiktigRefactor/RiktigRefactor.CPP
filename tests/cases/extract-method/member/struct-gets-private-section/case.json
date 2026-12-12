@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "wholeSeconds"
+  },
+  "spec": [
+    "C++ [class.access.spec]",
+    "C++ [class.mfct]"
+  ],
+  "notes": "A struct has no private section, so the declaration gets a new one at the end of the class."
+}

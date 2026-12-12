@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "smaller"
+  },
+  "spec": [
+    "C++ [basic.scope.namespace]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "The selection calls the enclosing function, which a declaration earlier in the file makes visible from the new function."
+}

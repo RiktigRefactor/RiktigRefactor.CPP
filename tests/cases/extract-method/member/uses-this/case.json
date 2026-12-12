@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "bumpTwice"
+  },
+  "spec": [
+    "C++ [class.mfct.non.static]",
+    "C++ [class.access.spec]"
+  ],
+  "notes": "A selection that uses members becomes a private non-static member, defined in the class body before the enclosing member."
+}

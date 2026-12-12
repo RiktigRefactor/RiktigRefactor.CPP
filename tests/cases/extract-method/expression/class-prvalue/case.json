@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "makePoint"
+  },
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "A class prvalue is returned with guaranteed copy elision, so no copy or move is made."
+}

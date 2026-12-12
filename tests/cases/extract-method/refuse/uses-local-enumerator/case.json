@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "scaled"
+  },
+  "refuse": "uses-local-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.enum]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "An enumerator declared in the enclosing function can't be named from another function."
+}
