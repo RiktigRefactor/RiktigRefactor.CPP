@@ -19,11 +19,13 @@ Usage:
   riktig-cpp skill
   riktig-cpp install
   riktig-cpp report-issue
+  riktig-cpp doctor [--workspace <compile_commands.json>] [--json]
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
+doctor checks whether the tool can work in the workspace, and changes nothing; it exits 2 when the workspace does not load.
 
 AI agents: run `riktig-cpp skill` for instructions on using this tool.
