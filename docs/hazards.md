@@ -94,8 +94,8 @@ Cases: `expression/lvalue-assigned`, `member/uses-this`.
 
 ## [H-13](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-13-lifetime): Lifetime
 
-**Refused** by `SelectionAnalysis`: a temporary that would be destroyed when the function returns, a variable declared in the selection that needs destruction or has a cleanup attribute, a declaration used after the selection, and `alloca`.
-Cases: `selection/temporary-destroyed-early`, `selection/destructor-runs-early`, `selection/cleanup-attribute`, `selection/declaration-used-after`, `selection/alloca`, `statements/local-declarations-stay-inside`.
+**Refused** by `SelectionAnalysis`: a temporary that would be destroyed when the function returns while the rest of its full-expression could still refer to it, a variable declared in the selection that needs destruction or has a cleanup attribute, a declaration used after the selection, and `alloca`.
+Cases: `selection/temporary-destroyed-early`, `selection/temporary-address-kept-by-a-call`, `selection/destructor-runs-early`, `selection/cleanup-attribute`, `selection/declaration-used-after`, `selection/alloca`, `statements/local-declarations-stay-inside`.
 
 ## [H-14](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-14-initialization-of-the-types-or-modules-involved): Initialization of the types or modules involved
 

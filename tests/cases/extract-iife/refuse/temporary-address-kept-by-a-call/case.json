@@ -1,0 +1,8 @@
+{
+  "refuse": "temporary-lifetime",
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [dcl.init.ref]"
+  ],
+  "notes": "`count + 1` is a temporary that `keep` keeps the address of; it lives until the end of the full-expression, where `*kept` reads it, but in the lambda it would die before. Reading it is undefined behavior, which the naive result shows on AArch64, so this is not an edge case for the naive check."
+}

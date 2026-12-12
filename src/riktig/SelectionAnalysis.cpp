@@ -233,6 +233,24 @@ bool constructionCanKeepItsAddress(const Expr *initializer) {
     return finder.found;
 }
 
+// Nothing of the full-expression runs after the expression but converting its value, so nothing else can observe a
+// temporary it creates being destroyed early, as a call that kept its address could.
+bool isWholeFullExpression(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const auto *parent = parents[0].get<Stmt>();
+        if (isa_and_nonnull<ParenExpr, ImplicitCastExpr, ExprWithCleanups>(parent)) {
+            node = parents[0];
+            continue;
+        }
+        return !isa_and_nonnull<Expr>(parent);
+    }
+}
+
 // A class object's constructor and member functions see `this`; a lambda's do not.
 bool isTemporaryThatCanKeepItsAddress(const MaterializeTemporaryExpr *temporary) {
     const auto *record = temporary->getType()->getAsCXXRecordDecl();
@@ -598,7 +616,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        location);
         } else if (isExpression_ && (isa<CXXBindTemporaryExpr>(statement) ||
                                      (isa<MaterializeTemporaryExpr>(statement) &&
-                                      (!resultCannotReferToTemporary() ||
+                                      (!resultCannotReferToTemporary() || !selectionIsWholeFullExpression ||
                                        isTemporaryThatCanKeepItsAddress(cast<MaterializeTemporaryExpr>(statement)))))) {
             planner_.breakPrecondition(codes::TemporaryLifetime,
                                        "The selection creates a temporary object, which would be destroyed when the " +
@@ -630,6 +648,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     std::set<const VarDecl *> notOnlyRead;
     bool needsThis = false;
     const Expr *selectedExpression = nullptr;
+    bool selectionIsWholeFullExpression = false;
 
   private:
     // A temporary with a trivial destructor is destroyed unobservably, unless the result can point or refer to it.
@@ -1058,6 +1077,7 @@ std::optional<std::string> SelectionAnalysis::typeForParameter(const VarDecl *va
 void SelectionAnalysis::analyzeVariables() {
     SelectionAnalyzer analyzer(*this, *context_, expression_ != nullptr);
     analyzer.selectedExpression = expression_;
+    analyzer.selectionIsWholeFullExpression = expression_ && isWholeFullExpression(*context_, expression_);
     if (expression_) {
         analyzer.TraverseStmt(const_cast<Expr *>(expression_));
     } else {
