@@ -355,6 +355,43 @@ bool isDeducedAsDecltypeAuto(ASTContext &context, const Expr *expression) {
     }
 }
 
+bool isSignOperator(const Expr *expression) {
+    const auto *unary = dyn_cast<UnaryOperator>(expression);
+    return unary && (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus);
+}
+
+// A floating-point multiplication that an addition or subtraction uses directly can be contracted with it into one
+// fused multiply-add, rounded once; a call between them keeps them apart, rounded twice.
+bool isMultiplicationThatCanBeContracted(ASTContext &context, const Expr *expression) {
+    const Expr *inner = expression->IgnoreParens();
+    while (isSignOperator(inner)) {
+        inner = cast<UnaryOperator>(inner)->getSubExpr()->IgnoreParens();
+    }
+    const auto *multiplication = dyn_cast<BinaryOperator>(inner);
+    if (!multiplication || multiplication->getOpcode() != BO_Mul ||
+        !multiplication->getType()->hasFloatingRepresentation()) {
+        return false;
+    }
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return true;
+        }
+        const auto *parent = parents[0].get<Expr>();
+        if (isa_and_nonnull<ParenExpr, ImplicitCastExpr>(parent) || (parent && isSignOperator(parent))) {
+            node = parents[0];
+            continue;
+        }
+        const auto *binary = dyn_cast_or_null<BinaryOperator>(parent);
+        if (!binary) {
+            return false;
+        }
+        auto opcode = binary->getOpcode();
+        return opcode == BO_Add || opcode == BO_Sub || opcode == BO_AddAssign || opcode == BO_SubAssign;
+    }
+}
+
 class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     using Base = RecursiveASTVisitor<SelectionAnalyzer>;
 
@@ -785,6 +822,12 @@ void SelectionAnalysis::checkExpressionSelection() {
     if (expression->hasPlaceholderType() || expression->getType()->isFunctionType()) {
         breakPrecondition(codes::TargetTypedExpression,
                           "The selection names a function or an overload set, whose meaning depends on its use.");
+    }
+    if (isMultiplicationThatCanBeContracted(*context_, expression)) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection is a floating-point multiplication that the addition or subtraction around "
+                          "it can fuse with it into one operation, rounded once; the result of a call is rounded "
+                          "before it is added.");
     }
     if (expression->refersToBitField()) {
         breakPrecondition(codes::BitField,
