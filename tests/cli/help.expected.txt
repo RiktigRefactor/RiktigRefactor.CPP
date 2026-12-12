@@ -1,0 +1,29 @@
+Usage:
+  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> [--apply] [--json]
+  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> [--apply] [--json]
+  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] [--apply] [--json]
+  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> [--apply] [--json]
+  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> [--apply] [--json]
+  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] [--apply] [--json]
+  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> [--apply] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --name <name> [--apply] [--json]
+  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--duplicate-file <file>] --duplicate-at <line>:<column> [--apply] [--json]
+  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp skill
+  riktig-cpp install
+  riktig-cpp report-issue
+
+The workspace is a compile_commands.json file, or the directory holding it.
+Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
+By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
+Exit codes: 0 success, 1 refused, 2 error.
+report-issue prints a draft issue for you to fill in and file; it sends nothing.
+
+AI agents: run `riktig-cpp skill` for instructions on using this tool.

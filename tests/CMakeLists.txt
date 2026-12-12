@@ -19,6 +19,10 @@ add_test(NAME cli/install
     COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;install"
         "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/install.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
 
+add_test(NAME cli/help
+    COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;--help"
+        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/help.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
+
 add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")
