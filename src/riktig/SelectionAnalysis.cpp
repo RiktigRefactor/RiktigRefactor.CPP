@@ -8,6 +8,7 @@
 #include "Verification.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/QualTypeNames.h"
@@ -216,6 +217,103 @@ bool containsSourceLocationBuiltin(const Stmt *statement) {
     return false;
 }
 
+// Memory from alloca is freed, and a context saved by setjmp ends, when the function that called them returns.
+bool dependsOnTheStackFrameItIsCalledIn(const CallExpr *call) {
+    const auto *callee = call->getDirectCallee();
+    if (!callee) {
+        return false;
+    }
+    if (callee->hasAttr<ReturnsTwiceAttr>()) {
+        return true;
+    }
+    static const std::set<std::string> names{
+        "alloca",
+        "_alloca",
+        "__builtin_alloca",
+        "__builtin_alloca_with_align",
+        "__builtin_alloca_uninitialized",
+        "__builtin_alloca_with_align_uninitialized",
+        "__builtin_frame_address",
+        "__builtin_return_address",
+        "__builtin_va_start",
+        "__builtin_va_end",
+        "__builtin_va_copy",
+        "setjmp",
+        "_setjmp",
+        "__sigsetjmp",
+        "sigsetjmp",
+        "__builtin_setjmp",
+        "vfork",
+        "getcontext",
+    };
+    return callee->getIdentifier() && names.contains(callee->getName().str());
+}
+
+// The variables and members that a glvalue expression can refer to as a whole: itself, the operands of a conditional
+// expression, the right operand of a comma, the object of a member access and the array of a subscript.
+void collectPotentialResults(const Expr *expression, std::vector<const Expr *> &results) {
+    expression = expression->IgnoreParens();
+    if (isa<DeclRefExpr>(expression)) {
+        results.push_back(expression);
+    } else if (const auto *member = dyn_cast<MemberExpr>(expression)) {
+        results.push_back(expression);
+        if (!member->isArrow()) {
+            collectPotentialResults(member->getBase(), results);
+        }
+    } else if (const auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
+        collectPotentialResults(conditional->getTrueExpr(), results);
+        collectPotentialResults(conditional->getFalseExpr(), results);
+    } else if (const auto *binary = dyn_cast<BinaryOperator>(expression)) {
+        if (binary->getOpcode() == BO_Comma) {
+            collectPotentialResults(binary->getRHS(), results);
+        } else if (binary->getOpcode() == BO_PtrMemD) {
+            collectPotentialResults(binary->getLHS(), results);
+        }
+    } else if (const auto *subscript = dyn_cast<ArraySubscriptExpr>(expression)) {
+        collectPotentialResults(subscript->getBase(), results);
+    } else if (const auto *cast = dyn_cast<ImplicitCastExpr>(expression)) {
+        auto kind = cast->getCastKind();
+        if (kind == CK_NoOp || kind == CK_ArrayToPointerDecay || kind == CK_DerivedToBase ||
+            kind == CK_UncheckedDerivedToBase) {
+            collectPotentialResults(cast->getSubExpr(), results);
+        }
+    }
+}
+
+// `return x;` and `throw x;` move from a local variable of class type; they would copy from a call that returns a
+// reference to it.
+bool isMovedFromByReturnOrThrow(ASTContext &context, const Expr *expression) {
+    const auto *reference = dyn_cast<DeclRefExpr>(expression->IgnoreParens());
+    const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
+    if (!variable || !variable->hasLocalStorage() || !variable->getType().getNonReferenceType()->isRecordType()) {
+        return false;
+    }
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const auto *parent = parents[0].get<Stmt>();
+        if (!parent) {
+            return false;
+        }
+        if (isa<ReturnStmt, CoreturnStmt, CXXThrowExpr>(parent)) {
+            return true;
+        }
+        const auto *construction = dyn_cast<CXXConstructExpr>(parent);
+        bool isImplicitConstruction = construction && !isa<CXXTemporaryObjectExpr>(construction) &&
+                                      construction->getNumArgs() == 1 &&
+                                      construction->getParenOrBraceRange().isInvalid();
+        if (!isImplicitConstruction &&
+            !isa<ParenExpr, ImplicitCastExpr, ExprWithCleanups, MaterializeTemporaryExpr, CXXBindTemporaryExpr>(
+                parent)) {
+            return false;
+        }
+        node = parents[0];
+    }
+}
+
 class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     using Base = RecursiveASTVisitor<SelectionAnalyzer>;
 
@@ -366,6 +464,14 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        "The selection creates a temporary object, which would be destroyed when the " +
                                            planner_.callable() +
                                            " returns instead of at the end of the full-expression.",
+                                       location);
+        }
+        if (const auto *call = dyn_cast<CallExpr>(statement); call && dependsOnTheStackFrameItIsCalledIn(call)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "The selection calls `" + call->getDirectCallee()->getNameAsString() +
+                                           "`, which depends on the stack frame it is called in; that would be the "
+                                           "frame of the new " +
+                                           planner_.callable() + ".",
                                        location);
         }
         return true;
@@ -649,6 +755,33 @@ void SelectionAnalysis::checkExpressionSelection() {
           cast<ImplicitCastExpr>(parent)->getCastKind() == CK_ArrayToPointerDecay)) {
         breakPrecondition(codes::TargetTypedExpression, "The selected string literal initializes an array.");
     }
+    if (expression->isGLValue() && expression->getType().isVolatileQualified()) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection is a volatile object; whether naming it reads it depends on how it is used, "
+                          "and a call that returns a reference to it is not read in the same places.");
+    }
+    if (expression->isGLValue()) {
+        std::vector<const Expr *> results;
+        collectPotentialResults(expression, results);
+        for (const auto *result : results) {
+            const auto *reference = dyn_cast<DeclRefExpr>(result);
+            const auto *member = dyn_cast<MemberExpr>(result);
+            if ((reference && reference->isNonOdrUse() == NOUR_Constant) ||
+                (member && member->isNonOdrUse() == NOUR_Constant)) {
+                const ValueDecl *constant = reference ? reference->getDecl() : member->getMemberDecl();
+                breakPrecondition(codes::TargetTypedExpression,
+                                  "The selection names the constant `" + constant->getNameAsString() +
+                                      "`, which is only read here and so needs no definition; a call that returns "
+                                      "a reference to it would need one.",
+                                  result->getExprLoc());
+            }
+        }
+    }
+    if (isMovedFromByReturnOrThrow(*context_, expression)) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection is a local variable that `return` or `throw` moves from; a call that "
+                          "returns a reference to it would be copied instead.");
+    }
     if (expression->isPRValue() && expression->getType()->isRecordType() && expression->getType().hasQualifiers()) {
         breakPrecondition(codes::TypeNotNameable, "The selection is a cv-qualified class prvalue, whose qualifiers a " +
                                                       callable_ + " would drop.");
@@ -691,7 +824,7 @@ void SelectionAnalysis::checkStatementSelection() {
                     extendsTemporary = extendsTemporary || isa<MaterializeTemporaryExpr>(cleanups->getSubExpr());
                 }
             }
-            if (variable->needsDestruction(*context_) || extendsTemporary) {
+            if (variable->needsDestruction(*context_) || extendsTemporary || variable->hasAttr<CleanupAttr>()) {
                 breakPrecondition(codes::DestructorTiming,
                                   "`" + variable->getNameAsString() + "` would be destroyed when the " + callable_ +
                                       " returns, before the rest of its block runs.",
@@ -750,12 +883,25 @@ void SelectionAnalysis::analyzeVariables() {
     if (enclosingBody_) {
         aliases.TraverseStmt(const_cast<Stmt *>(enclosingBody_));
     }
+    // A variable that the selected expression refers to as a whole is returned by reference, so it can't be a copy.
+    std::set<const VarDecl *> referredToByTheResult;
+    if (expression_ && expression_->isGLValue()) {
+        std::vector<const Expr *> results;
+        collectPotentialResults(expression_, results);
+        for (const auto *result : results) {
+            if (const auto *reference = dyn_cast<DeclRefExpr>(result)) {
+                if (const auto *variable = dyn_cast<VarDecl>(reference->getDecl())) {
+                    referredToByTheResult.insert(variable);
+                }
+            }
+        }
+    }
     passedVariables_ = analyzer.variables;
     for (const auto *variable : passedVariables_) {
         ExtractedParameter parameter;
         parameter.variable = variable;
         parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.contains(variable) ||
-                                analyzer.notOnlyRead.contains(variable);
+                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable);
         auto declaration = typeForParameter(variable, parameter.byReference);
         if (!declaration) {
             breakPrecondition(codes::TypeNotNameable,
