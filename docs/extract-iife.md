@@ -21,7 +21,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the selection contains `return`, `break` or `continue` leaving it, `goto`, a label, or `co_await`;
 - the expression creates a temporary that the lambda would destroy earlier, or a selected statement declares a variable whose destructor would run before the rest of its block;
 - something declared in the selected statements is used after them;
-- the expression is a null pointer constant `0`, a function name, or a string literal initializing an array;
+- the expression is a null pointer constant `0`, a function name, a string literal initializing an array, or a variable or member whose declared type `decltype(auto)` deduces;
 - the selection uses `__func__` or `std::source_location::current()`, a macro, or a variable inside `decltype`;
 - the selection is in a template, a constant expression, or a lambda that captures the variables it uses.
 

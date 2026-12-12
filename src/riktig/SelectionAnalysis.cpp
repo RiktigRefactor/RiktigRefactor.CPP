@@ -314,6 +314,47 @@ bool isMovedFromByReturnOrThrow(ASTContext &context, const Expr *expression) {
     }
 }
 
+bool isDecltypeAuto(QualType type) {
+    const auto *deduced = type.isNull() ? nullptr : type->getContainedAutoType();
+    return deduced && deduced->isDecltypeAuto();
+}
+
+// `decltype(auto)` deduces the declared type of an unparenthesized variable or member access that initializes it or
+// that a function with that return type returns, and a reference for the call that would replace it.
+bool isDeducedAsDecltypeAuto(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        if (const auto *variable = parents[0].get<VarDecl>()) {
+            return variable->getTypeSourceInfo() && isDecltypeAuto(variable->getTypeSourceInfo()->getType());
+        }
+        const auto *parent = parents[0].get<Stmt>();
+        if (isa_and_nonnull<ImplicitCastExpr, FullExpr, CXXConstructExpr>(parent)) {
+            node = parents[0];
+            continue;
+        }
+        if (!isa_and_nonnull<ReturnStmt>(parent)) {
+            return false;
+        }
+        for (node = parents[0];;) {
+            auto around = context.getParents(node);
+            if (around.size() != 1) {
+                return true;
+            }
+            if (const auto *lambda = around[0].get<LambdaExpr>()) {
+                return isDecltypeAuto(lambda->getCallOperator()->getDeclaredReturnType());
+            }
+            if (const auto *function = around[0].get<FunctionDecl>()) {
+                return isDecltypeAuto(function->getDeclaredReturnType());
+            }
+            node = around[0];
+        }
+    }
+}
+
 class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     using Base = RecursiveASTVisitor<SelectionAnalyzer>;
 
@@ -776,6 +817,12 @@ void SelectionAnalysis::checkExpressionSelection() {
                                   result->getExprLoc());
             }
         }
+    }
+    if (isa<DeclRefExpr, MemberExpr>(expression->IgnoreImplicit()) && expression->isGLValue() &&
+        isDeducedAsDecltypeAuto(*context_, expression)) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection is a variable or member that `decltype(auto)` deduces the declared type of; it "
+                          "would deduce a reference from a call that returns it.");
     }
     if (isMovedFromByReturnOrThrow(*context_, expression)) {
         breakPrecondition(codes::TargetTypedExpression,
