@@ -462,6 +462,13 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            "parameter's type could differ from the variable's.",
                                        reference->getLocation());
         }
+        if (isDeducedAsDecltypeAuto(context_, reference)) {
+            planner_.breakPrecondition(codes::UnevaluatedOperand,
+                                       "`" + variable->getNameAsString() +
+                                           "` initializes a `decltype(auto)` variable, which gets the declared type "
+                                           "of the variable; the parameter's type could differ from the variable's.",
+                                       reference->getLocation());
+        }
         if (std::ranges::find(variables, variable) == variables.end()) {
             variables.push_back(variable);
         }

@@ -1,0 +1,9 @@
+{
+  "refuse": "unevaluated-operand",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.type.decltype]",
+    "C++ [dcl.type.auto.deduct]"
+  ],
+  "notes": "`decltype(auto)` deduces the declared type of the variable that initializes it, and `value` becomes a reference parameter, so `copy` would become an alias of `value`."
+}
