@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "The compiler knows that the local constant `size` is a constant, so `__builtin_constant_p(size)` is 1; in the lambda `size` is a parameter, and it is 0."
+}

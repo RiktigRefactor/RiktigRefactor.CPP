@@ -68,9 +68,9 @@ Cases: `selection/unevaluated-operand`.
 ## [H-9](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-9-constants): Constants
 
 **Preserved**: the new function is `constexpr` or `consteval` when the enclosing function or lambda is, so the call is a constant wherever the selection was.
-**Refused**: a selection that must be a constant expression (a `case` label, an array bound), the initializer of a constant when the new function is not `constexpr`, and a constant that the selection names without needing its definition.
+**Refused**: a selection that must be a constant expression (a `case` label, an array bound), the initializer of a constant when the new function is not `constexpr`, a constant that the selection names without needing its definition, and `__builtin_constant_p` and the object-size builtins, which answer whether the compiler knows a local constant where they are called.
 The compiler rejects whatever else stops being a constant.
-Cases: `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`.
+Cases: `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.
 
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-10-arithmetic-context): Arithmetic context
 

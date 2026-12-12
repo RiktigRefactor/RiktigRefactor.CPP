@@ -14,6 +14,7 @@
 #include "clang/AST/QualTypeNames.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/StmtCXX.h"
+#include "clang/Basic/Builtins.h"
 #include "clang/Basic/SourceManager.h"
 #include "clang/Lex/Lexer.h"
 
@@ -286,6 +287,19 @@ bool dependsOnTheStackFrameItIsCalledIn(const CallExpr *call) {
         "getcontext",
     };
     return callee->getIdentifier() && names.contains(callee->getName().str());
+}
+
+// These builtins answer what the compiler can prove about their argument where they are evaluated: a local constant
+// there is a parameter it knows nothing about in a new function.
+bool dependsOnWhatTheCompilerKnowsWhereItIsCalled(const CallExpr *call) {
+    switch (call->getBuiltinCallee()) {
+    case Builtin::BI__builtin_constant_p:
+    case Builtin::BI__builtin_object_size:
+    case Builtin::BI__builtin_dynamic_object_size:
+        return true;
+    default:
+        return false;
+    }
 }
 
 // The variables and members that a glvalue expression can refer to as a whole: itself, the operands of a conditional
@@ -598,6 +612,15 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            "`, which depends on the stack frame it is called in; that would be the "
                                            "frame of the new " +
                                            planner_.callable() + ".",
+                                       location);
+        }
+        if (const auto *call = dyn_cast<CallExpr>(statement);
+            call && dependsOnWhatTheCompilerKnowsWhereItIsCalled(call)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "The selection calls `" + call->getDirectCallee()->getNameAsString() +
+                                           "`, whose result depends on what the compiler knows about its argument "
+                                           "where it is called; in the new " +
+                                           planner_.callable() + " a local constant would be a parameter.",
                                        location);
         }
         return true;
