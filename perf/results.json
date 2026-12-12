@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "language": "cpp",
+  "refactoring": "rename",
+  "generatedAt": "2026-12-12T08:33:45Z",
+  "tool": {
+    "name": "riktig-cpp",
+    "repository": "RiktigRefactor/RiktigRefactor.CPP",
+    "commit": "cf7e929210be663ecd89b7914ba6a5d862fa55b7",
+    "version": null
+  },
+  "environment": {
+    "os": "Linux 6.18.44-fc-v1607",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cores": 2,
+    "runner": "local",
+    "runUrl": null
+  },
+  "projects": [
+    {
+      "id": "1-line",
+      "name": "One line of C++",
+      "repository": null,
+      "commit": null,
+      "lines": 1,
+      "symbol": "int counter",
+      "filesEdited": 1,
+      "status": "ok",
+      "runs": 5,
+      "seconds": [
+        0.042,
+        0.017,
+        0.016,
+        0.016,
+        0.016
+      ],
+      "medianSeconds": 0.016
+    },
+    {
+      "id": "10k",
+      "name": "yaml-cpp",
+      "repository": "jbeder/yaml-cpp",
+      "commit": "eccc4b1075e26f92df7d43cb585988867e65fbb5",
+      "lines": 14342,
+      "symbol": "class Scanner",
+      "filesEdited": 8,
+      "status": "ok",
+      "runs": 5,
+      "seconds": [
+        25.124,
+        23.779,
+        24.503,
+        25.84,
+        26.113
+      ],
+      "medianSeconds": 25.124
+    }
+  ]
+}
