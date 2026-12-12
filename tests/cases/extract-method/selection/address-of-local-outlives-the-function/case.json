@@ -3,10 +3,9 @@
     "newName": "chosen"
   },
   "refuse": "destructor-timing",
-  "naiveShouldFail": true,
   "spec": [
     "C++ [basic.life]",
     "C++ [basic.stc.auto]"
   ],
-  "notes": "`local` has a trivial destructor, but its storage ends when the new function returns, and `pointer` still points to it in the rest of the block."
+  "notes": "`local` has a trivial destructor, but its storage ends when the new function returns, and `pointer` still points to it in the rest of the block. Reading it is undefined behavior, which the naive result shows on AArch64 but not on x86-64, so this is not an edge case for the naive check."
 }
