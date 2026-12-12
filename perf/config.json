@@ -22,6 +22,16 @@
       "countPaths": ["src", "include"],
       "workspace": "build/compile_commands.json",
       "rename": { "description": "class Scanner", "file": "src/scanner.h", "line": 28, "column": 7, "newName": "YamlScanner" }
+    },
+    {
+      "id": "100k",
+      "name": "abseil-cpp",
+      "repo": "abseil/abseil-cpp",
+      "commit": "eff33cfb3b55efb344cd6f82cbebde6335c0175c",
+      "setup": ["cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_STANDARD=17 -DCMAKE_CXX_COMPILER=clang++"],
+      "countPaths": ["absl"],
+      "workspace": "build/compile_commands.json",
+      "rename": { "description": "class absl::Duration", "file": "absl/time/time.h", "line": 182, "column": 7, "newName": "TimeSpan" }
     }
   ]
 }
