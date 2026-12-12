@@ -1,4 +1,5 @@
 #include "ConvertToInstanceMethod.h"
+#include "Doctor.h"
 #include "ExtractConstant.h"
 #include "ExtractIife.h"
 #include "ExtractObjectFromArguments.h"
@@ -60,12 +61,14 @@ const char *usage = R"(Usage:
   riktig-cpp skill
   riktig-cpp install
   riktig-cpp report-issue
+  riktig-cpp doctor [--workspace <compile_commands.json>] [--json]
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
+doctor checks whether the tool can work in the workspace, and changes nothing; it exits 2 when the workspace does not load.
 
 AI agents: run `riktig-cpp skill` for instructions on using this tool.
 )";
@@ -239,6 +242,19 @@ int run(int argc, char **argv) {
             llvm::errs() << "Unexpected argument " << argument << "\n" << usage;
             return ExitError;
         }
+    }
+    if (command == "doctor") {
+        std::optional<std::string> workspacePath;
+        if (options.contains("workspace")) {
+            workspacePath = options["workspace"];
+        }
+        auto report = checkDoctor(workspacePath, currentDoctorEnvironment());
+        if (json) {
+            llvm::outs() << llvm::formatv("{0:2}", report.toJson()) << "\n";
+        } else {
+            llvm::outs() << report.render();
+        }
+        return report.workspaceFailed() ? ExitError : ExitSuccess;
     }
     auto workspace = Workspace::load(options["workspace"]);
     if (!workspace) {

@@ -496,6 +496,9 @@ Report a problem at <https://github.com/RiktigRefactor/RiktigRefactor.CPP/issues
 It sends nothing: fill it in, cut the case down to a small standalone program, and file it yourself, for example with `gh issue create --repo RiktigRefactor/RiktigRefactor.CPP --title "..." --body-file <file>`.
 AI agents should show the person the complete text and file it only with their approval.
 
+Run `riktig-cpp doctor --workspace build/compile_commands.json` to check that the tool can work in a workspace, and why not.
+It changes nothing, and asks the npm registry whether a newer version exists.
+
 ## Building and testing
 
 ```shell

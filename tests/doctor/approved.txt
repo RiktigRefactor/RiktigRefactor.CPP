@@ -1,0 +1,245 @@
+=== without a workspace (exit code 0) ===
+Tool
+  riktig-cpp 0.1.1
+  Windows 10.0.26300
+  clang 23.1.6
+
+Newer version
+  no newer version on npm
+
+Workspace
+  no --workspace given, so the workspace and git checks were skipped
+
+Refactorings
+  rename
+  extract-iife
+  make-method-static
+  move-static-member
+  convert-to-instance-method
+  extract-object-from-arguments
+  return-from-each-branch
+  extract-variable
+  extract-constant
+  replace-parameter-with-value
+  inline-function
+  replace-duplicate-method
+  remove-dead-assignment
+  inline-variable
+  remove-unused-include
+  introduce-guard-clause
+  unroll-loop
+
+Git
+  not checked: no --workspace given
+
+Skill
+  not checked: not running under Claude Code (CLAUDECODE is not 1)
+
+=== a workspace that loads, in a git repository (exit code 0) ===
+Tool
+  riktig-cpp 0.1.1
+  Windows 10.0.26300
+  clang 23.1.6
+
+Newer version
+  no newer version on npm
+
+Workspace
+  loaded <root>/project/build/compile_commands.json with compile_commands.json (1 translation unit)
+
+Refactorings
+  rename
+  extract-iife
+  make-method-static
+  move-static-member
+  convert-to-instance-method
+  extract-object-from-arguments
+  return-from-each-branch
+  extract-variable
+  extract-constant
+  replace-parameter-with-value
+  inline-function
+  replace-duplicate-method
+  remove-dead-assignment
+  inline-variable
+  remove-unused-include
+  introduce-guard-clause
+  unroll-loop
+
+Git
+  git is on the path and the workspace is in a git repository
+
+Skill
+  not checked: not running under Claude Code (CLAUDECODE is not 1)
+
+=== the same, with the directory as the workspace (exit code 0) ===
+Workspace
+  loaded <root>/project/build with compile_commands.json (1 translation unit)
+
+
+=== the same, as JSON (exit code 0) ===
+{
+  "git": {
+    "detail": "git is on the path and the workspace is in a git repository",
+    "status": "ok"
+  },
+  "newerVersion": {
+    "detail": "no newer version on npm",
+    "status": "current"
+  },
+  "refactorings": [
+    {
+      "experimental": false,
+      "name": "rename"
+    },
+    {
+      "experimental": false,
+      "name": "extract-iife"
+    },
+    {
+      "experimental": false,
+      "name": "make-method-static"
+    },
+    {
+      "experimental": false,
+      "name": "move-static-member"
+    },
+    {
+      "experimental": false,
+      "name": "convert-to-instance-method"
+    },
+    {
+      "experimental": false,
+      "name": "extract-object-from-arguments"
+    },
+    {
+      "experimental": false,
+      "name": "return-from-each-branch"
+    },
+    {
+      "experimental": false,
+      "name": "extract-variable"
+    },
+    {
+      "experimental": false,
+      "name": "extract-constant"
+    },
+    {
+      "experimental": false,
+      "name": "replace-parameter-with-value"
+    },
+    {
+      "experimental": false,
+      "name": "inline-function"
+    },
+    {
+      "experimental": false,
+      "name": "replace-duplicate-method"
+    },
+    {
+      "experimental": false,
+      "name": "remove-dead-assignment"
+    },
+    {
+      "experimental": false,
+      "name": "inline-variable"
+    },
+    {
+      "experimental": false,
+      "name": "remove-unused-include"
+    },
+    {
+      "experimental": false,
+      "name": "introduce-guard-clause"
+    },
+    {
+      "experimental": false,
+      "name": "unroll-loop"
+    }
+  ],
+  "skill": {
+    "detail": "not checked: not running under Claude Code (CLAUDECODE is not 1)",
+    "locations": [],
+    "status": "skipped"
+  },
+  "tool": {
+    "name": "riktig-cpp",
+    "operatingSystem": "Windows 10.0.26300",
+    "runtime": "clang 23.1.6",
+    "version": "0.1.1"
+  },
+  "workspace": {
+    "loadedWith": "compile_commands.json (1 translation unit)",
+    "path": "<root>/project/build",
+    "status": "loaded"
+  }
+}
+
+=== a workspace without compile_commands.json (exit code 2) ===
+Workspace
+  FAILED No compile_commands.json at <root>/project/build/compile_commands.json. The tool needs one to resolve macros and includes; CMake writes it with -DCMAKE_EXPORT_COMPILE_COMMANDS=ON.
+
+
+=== a workspace outside a git repository (exit code 0) ===
+Git
+  `<root>/project` is not in a git repository; --commit needs one
+
+
+=== git is not on the path (exit code 0) ===
+Git
+  git is not on the path; --commit needs it
+
+
+=== a newer version (exit code 0) ===
+Newer version
+  riktig-cpp 0.2.0 is available; this is 0.1.1. Update with: npm install --global riktig-cpp@latest
+
+
+=== a newer prerelease is ignored for a release (exit code 0) ===
+Newer version
+  no newer version on npm
+
+
+=== an unreachable registry (exit code 0) ===
+Newer version
+  could not ask the npm registry: connection refused
+
+
+=== skipped because CI is set (exit code 0) ===
+Newer version
+  not checked: CI is set
+
+
+=== skipped because NO_UPDATE_NOTIFIER is set (exit code 0) ===
+Newer version
+  not checked: NO_UPDATE_NOTIFIER is set
+
+
+=== skipped because RIKTIG_NO_UPDATE_CHECK is set (exit code 0) ===
+Newer version
+  not checked: RIKTIG_NO_UPDATE_CHECK is set
+
+
+=== the skill in the project and in the home directory (exit code 0) ===
+Skill
+  Claude Code can find the skill
+  found: <root>/project/.claude/skills/riktig-cpp/SKILL.md
+  found: <root>/home/.claude/skills/riktig-cpp/SKILL.md
+
+=== CLAUDE_CONFIG_DIR replaces the home directory's .claude (exit code 0) ===
+Skill
+  Claude Code can find the skill
+  found: <root>/elsewhere/skills/riktig-cpp/SKILL.md
+
+=== a skill above the git root is not looked for (exit code 0) ===
+Skill
+  no skill found; Claude Code may still have it from a place doctor cannot see, such as a plugin. To install one, run: riktig-cpp install
+
+=== no skill anywhere (exit code 0) ===
+Skill
+  no skill found; Claude Code may still have it from a place doctor cannot see, such as a plugin. To install one, run: riktig-cpp install
+
+=== not under Claude Code (exit code 0) ===
+Skill
+  not checked: not running under Claude Code (CLAUDECODE is not 1)
+

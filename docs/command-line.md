@@ -23,6 +23,12 @@ There are no release binaries yet; build from a clone and run `build/riktig-cpp`
 `riktig-cpp report-issue` prints a draft issue body to stdout and exits 0; it needs no workspace and sends nothing.
 When the tool crashes, its error output ends with a line pointing to this command.
 
+## Doctor
+
+`riktig-cpp doctor [--workspace build/compile_commands.json] [--json]` reports whether the tool can refactor in a workspace: the tool, OS and runtime, whether npm has a newer version, whether `compile_commands.json` loads, the refactorings, git, and, under Claude Code (`CLAUDECODE=1`), whether the skill can be found.
+It changes nothing, and exits 2 only when the workspace does not load.
+The newer-version check needs `curl`, and is skipped when `CI`, `NO_UPDATE_NOTIFIER` or `RIKTIG_NO_UPDATE_CHECK` is set, or for a build from source.
+
 ## Refactorings
 
 - [Rename](rename.md): `rename`
