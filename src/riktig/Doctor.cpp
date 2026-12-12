@@ -170,8 +170,10 @@ void checkNewerVersion(DoctorReport &report) {
     }
     auto distTags = environment.fetchDistTags();
     if (!distTags) {
-        report.newerVersion = {.status = "error",
-                               .detail = "could not ask the npm registry: " + llvm::toString(distTags.takeError())};
+        report.newerVersion = {
+            .status = "error",
+            .detail = "could not ask the npm registry: " + llvm::toString(distTags.takeError()),
+        };
         return;
     }
     if (auto newer = newerVersionOf(environment.toolVersion, *distTags)) {
@@ -189,8 +191,10 @@ void checkNewerVersion(DoctorReport &report) {
 
 void checkWorkspace(DoctorReport &report, const std::optional<std::string> &workspace) {
     if (!workspace) {
-        report.workspace = {.status = skipped,
-                            .detail = "no --workspace given, so the workspace and git checks were skipped"};
+        report.workspace = {
+            .status = skipped,
+            .detail = "no --workspace given, so the workspace and git checks were skipped",
+        };
         return;
     }
     auto path = normalizedAbsolutePath(*workspace, report.environment.currentDirectory);
@@ -241,8 +245,10 @@ void checkGit(DoctorReport &report, const std::optional<std::string> &workspace)
     std::string path = normalizedAbsolutePath(*workspace, report.environment.currentDirectory);
     std::string directory = llvm::sys::fs::is_directory(path) ? path : std::string(llvm::sys::path::parent_path(path));
     if (!findGitRoot(directory)) {
-        report.git = {.status = "not-a-repository",
-                      .detail = "`" + directory + "` is not in a git repository; --commit needs one"};
+        report.git = {
+            .status = "not-a-repository",
+            .detail = "`" + directory + "` is not in a git repository; --commit needs one",
+        };
         return;
     }
     report.git = {.status = "ok", .detail = "git is on the path and the workspace is in a git repository"};
@@ -251,8 +257,10 @@ void checkGit(DoctorReport &report, const std::optional<std::string> &workspace)
 void checkSkill(DoctorReport &report) {
     const auto &environment = report.environment;
     if (environment.getVariable("CLAUDECODE") != std::optional<std::string>("1")) {
-        report.skill = {.status = skipped,
-                        .detail = "not checked: not running under Claude Code (CLAUDECODE is not 1)"};
+        report.skill = {
+            .status = skipped,
+            .detail = "not checked: not running under Claude Code (CLAUDECODE is not 1)",
+        };
         return;
     }
     auto skillPathUnder = [](llvm::StringRef claudeDirectory) {
@@ -393,8 +401,10 @@ llvm::json::Value DoctorReport::toJson() const {
     }
     llvm::json::Array refactoringArray;
     for (const auto &refactoring : refactorings) {
-        refactoringArray.push_back(llvm::json::Object{{.K = "name", .V = refactoring.name},
-                                                      {.K = "experimental", .V = refactoring.experimental}});
+        refactoringArray.push_back(llvm::json::Object{
+            {.K = "name", .V = refactoring.name},
+            {.K = "experimental", .V = refactoring.experimental},
+        });
     }
     llvm::json::Array locations;
     for (const auto &location : skillLocations) {
@@ -417,9 +427,12 @@ llvm::json::Value DoctorReport::toJson() const {
         {.K = "git", .V = llvm::json::Object{{.K = "status", .V = git.status}, {.K = "detail", .V = git.detail}}},
         {
             .K = "skill",
-            .V = llvm::json::Object{{.K = "status", .V = skill.status},
-                                    {.K = "detail", .V = skill.detail},
-                                    {.K = "locations", .V = std::move(locations)}},
+            .V =
+                llvm::json::Object{
+                    {.K = "status", .V = skill.status},
+                    {.K = "detail", .V = skill.detail},
+                    {.K = "locations", .V = std::move(locations)},
+                },
         },
     };
 }
