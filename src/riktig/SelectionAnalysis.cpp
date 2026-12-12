@@ -891,8 +891,8 @@ void SelectionAnalysis::checkStatementSelection() {
             } else if (aliases.aliased.contains(variable)) {
                 breakPrecondition(codes::DestructorTiming,
                                   "`" + variable->getNameAsString() +
-                                      "` is referred to by a pointer or reference that could outlive the " +
-                                      callable_ + ", whose return ends its lifetime before the rest of its block runs.",
+                                      "` is referred to by a pointer or reference that could outlive the " + callable_ +
+                                      ", whose return ends its lifetime before the rest of its block runs.",
                                   variable->getLocation(), "Extend the selection to the end of the block.");
             }
         }
