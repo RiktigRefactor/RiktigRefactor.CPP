@@ -25,6 +25,7 @@
     },
     {
       "id": "100k",
+      "runs": 3,
       "name": "abseil-cpp",
       "repo": "abseil/abseil-cpp",
       "commit": "eff33cfb3b55efb344cd6f82cbebde6335c0175c",
