@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "spec": [
+    "C++ [class.access.spec]"
+  ],
+  "notes": "The enclosing function is protected, so the new private function is followed by a protected label."
+}

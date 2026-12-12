@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "discounted"
+  },
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [class.access.spec]"
+  ],
+  "notes": "The class is in a header and the member function is defined in a source file: the declaration goes at the end of the class, which ends in a private section, and the definition before the enclosing one."
+}
