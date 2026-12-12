@@ -1,0 +1,8 @@
+{
+  "refuse": "destructor-timing",
+  "spec": [
+    "C++ [basic.life]",
+    "C++ [basic.stc.auto]"
+  ],
+  "notes": "`Registered` has a trivial destructor, but its constructor keeps `this`; the object's lifetime ends when the lambda returns, and the rest of the block reads it through `last`. Reading it is undefined behavior, which the naive result shows on AArch64, so this is not an edge case for the naive check."
+}

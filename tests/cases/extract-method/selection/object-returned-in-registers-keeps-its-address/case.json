@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "chosen"
+  },
+  "refuse": "temporary-lifetime",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "`Registered` is trivially copyable, so a function may return it in registers, through a temporary ([class.temporary]); the address the constructor keeps would then be the temporary's, not `registered`'s."
+}

@@ -50,7 +50,7 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the new function would be a `static` function in a header, where every translation unit would get its own copy;
 - the selection uses something declared in the enclosing function that is not a variable passed as a parameter: a static local, a local type or enumerator, a local `using`, or a function declared after the place of the new function;
 - the selection uses a member that the enclosing function may only use as a friend;
-- a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection, or in the body of the class that gets the declaration;
+- a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection, in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
 - the selection initializes a constant, and the new function is not `constexpr`;
 - the selection is in a lambda that captures `*this` by copy.
 

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "chosen"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.type.decltype]",
+    "C++ [dcl.type.auto.deduct]"
+  ],
+  "notes": "`decltype(auto)` deduces the declared type of an unparenthesized variable, a copy, but a reference from a call that returns the variable."
+}

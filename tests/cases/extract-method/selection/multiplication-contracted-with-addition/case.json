@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "chosen"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.pre]",
+    "C++ [expr.mul]",
+    "C++ [expr.add]"
+  ],
+  "notes": "Where the target has a fused multiply-add, the compiler may contract `x * y + z` into one operation rounded once (and does on AArch64, giving -2^-54); a call between the multiplication and the addition rounds the product first, giving 0. Not an edge case for the naive check, because x86-64 without -mfma contracts neither."
+}

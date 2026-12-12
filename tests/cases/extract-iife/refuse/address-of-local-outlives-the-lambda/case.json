@@ -1,0 +1,9 @@
+{
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.life]",
+    "C++ [basic.stc.auto]"
+  ],
+  "notes": "`local` has a trivial destructor, but its storage ends when the lambda returns, and `pointer` still points to it in the rest of the block."
+}

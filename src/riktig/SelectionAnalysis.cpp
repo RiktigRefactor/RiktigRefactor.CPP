@@ -199,6 +199,45 @@ class AliasFinder : public RecursiveASTVisitor<AliasFinder> {
     ASTContext &context_;
 };
 
+// Constructing an object runs code that can keep its address: a constructor that is not trivial, a default member
+// initializer, or a function whose result initializes it.
+bool constructionCanKeepItsAddress(const Expr *initializer) {
+    if (!initializer || !initializer->getType()->getBaseElementTypeUnsafe()->isRecordType()) {
+        return false;
+    }
+    struct Finder : RecursiveASTVisitor<Finder> {
+        bool found = false;
+        bool TraverseLambdaExpr(LambdaExpr *lambda) {
+            for (auto *initializer : lambda->capture_inits()) {
+                if (initializer) {
+                    TraverseStmt(initializer);
+                }
+            }
+            return true;
+        }
+        bool VisitCXXConstructExpr(CXXConstructExpr *construction) {
+            found = found || !construction->getConstructor()->isTrivial();
+            return true;
+        }
+        bool VisitCXXDefaultInitExpr(CXXDefaultInitExpr * /*unused*/) {
+            found = true;
+            return true;
+        }
+        bool VisitCallExpr(CallExpr *call) {
+            found = found || call->getType()->isRecordType();
+            return true;
+        }
+    } finder;
+    finder.TraverseStmt(const_cast<Expr *>(initializer));
+    return finder.found;
+}
+
+// A class object's constructor and member functions see `this`; a lambda's do not.
+bool isTemporaryThatCanKeepItsAddress(const MaterializeTemporaryExpr *temporary) {
+    const auto *record = temporary->getType()->getAsCXXRecordDecl();
+    return record && !record->isLambda();
+}
+
 bool containsSourceLocationBuiltin(const Stmt *statement) {
     if (!statement) {
         return false;
@@ -314,6 +353,84 @@ bool isMovedFromByReturnOrThrow(ASTContext &context, const Expr *expression) {
     }
 }
 
+bool isDecltypeAuto(QualType type) {
+    const auto *deduced = type.isNull() ? nullptr : type->getContainedAutoType();
+    return deduced && deduced->isDecltypeAuto();
+}
+
+// `decltype(auto)` deduces the declared type of an unparenthesized variable or member access that initializes it or
+// that a function with that return type returns, and a reference for the call that would replace it.
+bool isDeducedAsDecltypeAuto(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        if (const auto *variable = parents[0].get<VarDecl>()) {
+            return variable->getTypeSourceInfo() && isDecltypeAuto(variable->getTypeSourceInfo()->getType());
+        }
+        const auto *parent = parents[0].get<Stmt>();
+        if (isa_and_nonnull<ImplicitCastExpr, FullExpr, CXXConstructExpr>(parent)) {
+            node = parents[0];
+            continue;
+        }
+        if (!isa_and_nonnull<ReturnStmt>(parent)) {
+            return false;
+        }
+        for (node = parents[0];;) {
+            auto around = context.getParents(node);
+            if (around.size() != 1) {
+                return true;
+            }
+            if (const auto *lambda = around[0].get<LambdaExpr>()) {
+                return isDecltypeAuto(lambda->getCallOperator()->getDeclaredReturnType());
+            }
+            if (const auto *function = around[0].get<FunctionDecl>()) {
+                return isDecltypeAuto(function->getDeclaredReturnType());
+            }
+            node = around[0];
+        }
+    }
+}
+
+bool isSignOperator(const Expr *expression) {
+    const auto *unary = dyn_cast<UnaryOperator>(expression);
+    return unary && (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus);
+}
+
+// A floating-point multiplication that an addition or subtraction uses directly can be contracted with it into one
+// fused multiply-add, rounded once; a call between them keeps them apart, rounded twice.
+bool isMultiplicationThatCanBeContracted(ASTContext &context, const Expr *expression) {
+    const Expr *inner = expression->IgnoreParens();
+    while (isSignOperator(inner)) {
+        inner = cast<UnaryOperator>(inner)->getSubExpr()->IgnoreParens();
+    }
+    const auto *multiplication = dyn_cast<BinaryOperator>(inner);
+    if (!multiplication || multiplication->getOpcode() != BO_Mul ||
+        !multiplication->getType()->hasFloatingRepresentation()) {
+        return false;
+    }
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return true;
+        }
+        const auto *parent = parents[0].get<Expr>();
+        if (isa_and_nonnull<ParenExpr, ImplicitCastExpr>(parent) || (parent && isSignOperator(parent))) {
+            node = parents[0];
+            continue;
+        }
+        const auto *binary = dyn_cast_or_null<BinaryOperator>(parent);
+        if (!binary) {
+            return false;
+        }
+        auto opcode = binary->getOpcode();
+        return opcode == BO_Add || opcode == BO_Sub || opcode == BO_AddAssign || opcode == BO_SubAssign;
+    }
+}
+
 class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     using Base = RecursiveASTVisitor<SelectionAnalyzer>;
 
@@ -421,6 +538,13 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            "parameter's type could differ from the variable's.",
                                        reference->getLocation());
         }
+        if (isDeducedAsDecltypeAuto(context_, reference)) {
+            planner_.breakPrecondition(codes::UnevaluatedOperand,
+                                       "`" + variable->getNameAsString() +
+                                           "` initializes a `decltype(auto)` variable, which gets the declared type "
+                                           "of the variable; the parameter's type could differ from the variable's.",
+                                       reference->getLocation());
+        }
         if (std::ranges::find(variables, variable) == variables.end()) {
             variables.push_back(variable);
         }
@@ -459,7 +583,9 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        "`__func__` or `std::source_location::current()`, which would change.",
                                        location);
         } else if (isExpression_ && (isa<CXXBindTemporaryExpr>(statement) ||
-                                     (isa<MaterializeTemporaryExpr>(statement) && !resultCannotReferToTemporary()))) {
+                                     (isa<MaterializeTemporaryExpr>(statement) &&
+                                      (!resultCannotReferToTemporary() ||
+                                       isTemporaryThatCanKeepItsAddress(cast<MaterializeTemporaryExpr>(statement)))))) {
             planner_.breakPrecondition(codes::TemporaryLifetime,
                                        "The selection creates a temporary object, which would be destroyed when the " +
                                            planner_.callable() +
@@ -738,6 +864,19 @@ void SelectionAnalysis::checkExpressionSelection() {
         breakPrecondition(codes::TargetTypedExpression,
                           "The selection names a function or an overload set, whose meaning depends on its use.");
     }
+    if (const auto *record = expression->getType()->getAsCXXRecordDecl(); record && expression->isPRValue() &&
+                                                                          record->canPassInRegisters() &&
+                                                                          constructionCanKeepItsAddress(expression)) {
+        breakPrecondition(codes::TemporaryLifetime,
+                          "The selection constructs an object by code that could keep its address, and a " + callable_ +
+                              " may return an object of its type in registers, as a copy at another address.");
+    }
+    if (isMultiplicationThatCanBeContracted(*context_, expression)) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection is a floating-point multiplication that the addition or subtraction around "
+                          "it can fuse with it into one operation, rounded once; the result of a call is rounded "
+                          "before it is added.");
+    }
     if (expression->refersToBitField()) {
         breakPrecondition(codes::BitField,
                           "The selection is a bit-field, which a " + callable_ + " can't return by reference.");
@@ -777,6 +916,13 @@ void SelectionAnalysis::checkExpressionSelection() {
             }
         }
     }
+    if (isa<DeclRefExpr, MemberExpr>(expression->IgnoreImplicit()) && expression->isGLValue() &&
+        isDeducedAsDecltypeAuto(*context_, expression)) {
+        breakPrecondition(
+            codes::TargetTypedExpression,
+            "The selection is a variable or member that `decltype(auto)` deduces the declared type of; it "
+            "would deduce a reference from a call that returns it.");
+    }
     if (isMovedFromByReturnOrThrow(*context_, expression)) {
         breakPrecondition(codes::TargetTypedExpression,
                           "The selection is a local variable that `return` or `throw` moves from; a call that "
@@ -789,6 +935,10 @@ void SelectionAnalysis::checkExpressionSelection() {
 }
 
 void SelectionAnalysis::checkStatementSelection() {
+    AliasFinder aliases(*context_);
+    for (const auto *statement : statements_) {
+        aliases.TraverseStmt(const_cast<Stmt *>(statement));
+    }
     for (const auto *statement : statements_) {
         const auto *declarations = dyn_cast<DeclStmt>(statement);
         if (!declarations) {
@@ -828,6 +978,20 @@ void SelectionAnalysis::checkStatementSelection() {
                 breakPrecondition(codes::DestructorTiming,
                                   "`" + variable->getNameAsString() + "` would be destroyed when the " + callable_ +
                                       " returns, before the rest of its block runs.",
+                                  variable->getLocation(), "Extend the selection to the end of the block.");
+            } else if (aliases.aliased.contains(variable)) {
+                breakPrecondition(codes::DestructorTiming,
+                                  "`" + variable->getNameAsString() +
+                                      "` is referred to by a pointer or reference that could outlive the " + callable_ +
+                                      ", whose return ends its lifetime before the rest of its block runs.",
+                                  variable->getLocation(), "Extend the selection to the end of the block.");
+            } else if (variable->getType()->getBaseElementTypeUnsafe()->isRecordType() &&
+                       constructionCanKeepItsAddress(variable->getInit())) {
+                breakPrecondition(codes::DestructorTiming,
+                                  "`" + variable->getNameAsString() +
+                                      "` is constructed by code that could keep its address, which could outlive "
+                                      "the " +
+                                      callable_ + ", whose return ends its lifetime before the rest of its block runs.",
                                   variable->getLocation(), "Extend the selection to the end of the block.");
             }
         }
