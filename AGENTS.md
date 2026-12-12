@@ -5,6 +5,7 @@ Soundness comes before completeness: refusing is always acceptable, and wrong ou
 
 When asked to "build" or "test", run `./build-and-test`.
 Also run it automatically before each commit.
+Run `./run ARGS` to build the command line from source and run it with those arguments, in the current directory.
 Run `./tidy-code` to format the code with `clang-format`.
 
 ## Toolchain
