@@ -1,0 +1,27 @@
+{
+  "language": "cpp",
+  "toolName": "riktig-cpp",
+  "repository": "RiktigRefactor/RiktigRefactor.CPP",
+  "extensions": [".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh"],
+  "runs": 5,
+  "projects": [
+    {
+      "id": "1-line",
+      "name": "One line of C++",
+      "files": { "a.cpp": "int counter;\n" },
+      "setup": ["printf '[{\"directory\":\"%s\",\"command\":\"clang++ -std=c++20 -c a.cpp\",\"file\":\"a.cpp\"}]' \"$PWD\" > compile_commands.json"],
+      "workspace": "compile_commands.json",
+      "rename": { "description": "int counter", "file": "a.cpp", "line": 1, "column": 5, "newName": "total" }
+    },
+    {
+      "id": "10k",
+      "name": "yaml-cpp",
+      "repo": "jbeder/yaml-cpp",
+      "commit": "eccc4b1075e26f92df7d43cb585988867e65fbb5",
+      "setup": ["cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DYAML_CPP_BUILD_TESTS=OFF -DCMAKE_CXX_COMPILER=clang++"],
+      "countPaths": ["src", "include"],
+      "workspace": "build/compile_commands.json",
+      "rename": { "description": "class Scanner", "file": "src/scanner.h", "line": 28, "column": 7, "newName": "YamlScanner" }
+    }
+  ]
+}
