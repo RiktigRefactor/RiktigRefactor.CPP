@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "language": "cpp",
   "refactoring": "rename",
-  "generatedAt": "2026-12-12T16:07:05Z",
+  "generatedAt": "2026-12-12T16:50:12Z",
   "tool": {
     "name": "riktig-cpp",
     "repository": "RiktigRefactor/RiktigRefactor.CPP",
-    "commit": "4632a22a78c9e42574642639cdf27c1326d09312",
+    "commit": "b270e1438551670f10b1b4e4449d211881342cd7",
     "version": null
   },
   "environment": {
@@ -14,46 +14,23 @@
     "cpu": "AMD EPYC 7763 64-Core Processor",
     "cores": 4,
     "runner": "GitHub Actions",
-    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.CPP/actions/runs/48995085909"
+    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.CPP/actions/runs/48999542566"
   },
   "projects": [
     {
-      "id": "1-line",
-      "name": "One line of C++",
-      "repository": null,
-      "commit": null,
-      "lines": 1,
-      "symbol": "int counter",
-      "filesEdited": 1,
-      "status": "ok",
-      "runs": 5,
-      "seconds": [
-        0.047,
-        0.022,
-        0.022,
-        0.021,
-        0.023
-      ],
-      "medianSeconds": 0.022
-    },
-    {
-      "id": "10k",
-      "name": "yaml-cpp",
-      "repository": "jbeder/yaml-cpp",
-      "commit": "eccc4b1075e26f92df7d43cb585988867e65fbb5",
-      "lines": 14342,
-      "symbol": "class Scanner",
+      "id": "100k",
+      "name": "abseil-cpp",
+      "repository": "abseil/abseil-cpp",
+      "commit": "eff33cfb3b55efb344cd6f82cbebde6335c0175c",
+      "lines": 266649,
+      "symbol": "class absl::TimeZone",
       "filesEdited": 8,
       "status": "ok",
-      "runs": 5,
+      "runs": 1,
       "seconds": [
-        40.026,
-        39.654,
-        40.05,
-        40.116,
-        40.134
+        449.304
       ],
-      "medianSeconds": 40.05
+      "medianSeconds": 449.304
     }
   ]
 }
