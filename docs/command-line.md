@@ -27,6 +27,7 @@ When the tool crashes, its error output ends with a line pointing to this comman
 
 - [Rename](rename.md): `rename`
 - [Extract Non-capturing Lambda / IIFE](extract-iife.md): `extract-iife`
+- [Extract Method](extract-method.md): `extract-method` (`--from`, `--to`, `--new-name`)
 - [Make method static](make-method-static.md): `make-method-static`
 - [Move static member](move-static-member.md): `move-static-member`
 - [Convert static method to instance method](convert-static-method-to-instance-method.md): `convert-to-instance-method`

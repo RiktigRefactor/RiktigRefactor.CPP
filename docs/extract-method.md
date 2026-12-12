@@ -1,0 +1,69 @@
+# Extract Method
+
+Extract Method moves a selected expression, or whole statements of one block, into a new function and calls it in their place:
+
+```cpp
+// Before
+double invoice(double subtotal, double rate) {
+    double tax = subtotal * rate;
+    return subtotal + tax;
+}
+
+// After
+static double computeTax(double subtotal, double rate) {
+    return subtotal * rate;
+}
+
+double invoice(double subtotal, double rate) {
+    double tax = computeTax(subtotal, rate);
+    return subtotal + tax;
+}
+```
+
+It is [Extract Non-capturing Lambda / IIFE](extract-iife.md) with a name and a new home, and it shares that refactoring's analysis of the selection.
+Local variables used in the selection become parameters with the same names, by value only for scalars that the selection only reads and that nothing aliases, and by reference otherwise.
+An lvalue or xvalue expression returns `decltype(auto)`; another expression returns its type, written out.
+
+## Where the new function goes
+
+- A selection that uses no `this` and no non-public member becomes a `static` function, directly before the enclosing function, in a source file.
+- A selection in a member function that is defined in its class becomes a private member function defined directly before it.
+  The tool writes `private:` before the new function and the access that was in effect after it, unless the enclosing function is the first member of a private section.
+- A selection in a member function that is defined outside its class becomes a private member function that is declared at the end of the class and defined directly before the enclosing definition.
+  The declaration gets a `private:` label unless the class already ends in a private section.
+  The new function is `inline` when the enclosing one is.
+
+A member function is `static` when the selection does not use `this`, and otherwise has the `const` and `volatile` qualifiers of the enclosing function.
+The new function is `constexpr` or `consteval` when the enclosing function, or the lambda the selection is in, is; `constexpr` is left out when the selection calls a function that is not `constexpr`.
+It is never `noexcept`, so an exception leaves it as it left the selection.
+Comments directly before the enclosing function stay with it.
+
+## Refusals
+
+It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
+
+- the name is not an identifier, is a keyword or a macro, or has a role by convention, such as `main`, `begin` or `swap`;
+- the name is already written in a file of the workspace that the edited files' translation units read, so that it could come to mean the new function, or the new function could hide or overload what it means; for a `static` function, when the name appears anywhere in the translation unit, including the headers of libraries;
+- a base class has a member with the name;
+- the selection is not in a function body: a member initializer, a default argument, a default member initializer;
+- the enclosing function is a template or a member of a class template, is defined by a macro, is a friend defined in a class, is a member of a local class, or has an attribute the tool does not know to leave the body alone;
+- the new function would be a `static` function in a header, where every translation unit would get its own copy;
+- the selection uses something declared in the enclosing function that is not a variable passed as a parameter: a static local, a local type or enumerator, a local `using`, or a function declared after the place of the new function;
+- the selection uses a member that the enclosing function may only use as a friend;
+- a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection, or in the body of the class that gets the declaration;
+- the selection initializes a constant, and the new function is not `constexpr`;
+- the selection is in a lambda that captures `*this` by copy.
+
+After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), that the call reaches the new function and has the selection's type and value category, that the new function has internal linkage or is a private, non-virtual member that overrides nothing, and that no other name binds to it.
+
+[Hazards](hazards.md) lists how it answers each hazard of the specification.
+
+## Command
+
+Preview an Extract Method of the text from line 12, column 19 up to (not including) column 30:
+
+```shell
+riktig-cpp extract-method --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:30 --new-name computeTax
+```
+
+See [the command line](command-line.md) for the options every command accepts.
