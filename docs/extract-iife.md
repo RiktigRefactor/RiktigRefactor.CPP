@@ -19,7 +19,7 @@ Selected statements are re-indented one level inside the lambda's braces.
 It refuses when it can't prove that wrapping keeps behavior, for example when:
 
 - the selection contains `return`, `break` or `continue` leaving it, `goto`, a label, or `co_await`;
-- the expression creates a temporary that the lambda would destroy earlier, or a selected statement declares a variable whose destructor would run, or that a pointer or reference (also one its constructor keeps) could still refer to when its lifetime ends, before the rest of its block;
+- the expression creates a temporary that the lambda would destroy earlier while something could still refer to it (also a class object whose constructor or member function sees `this`), or a selected statement declares a variable whose destructor would run, or that a pointer or reference (also one its constructor keeps) could still refer to when its lifetime ends, before the rest of its block;
 - something declared in the selected statements is used after them;
 - the expression is a null pointer constant `0`, a function name, a string literal initializing an array, or a variable or member whose declared type `decltype(auto)` deduces;
 - the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add;

@@ -1,0 +1,8 @@
+{
+  "refuse": "temporary-lifetime",
+  "spec": [
+    "C++ [class.temporary]",
+    "C++ [basic.life]"
+  ],
+  "notes": "A temporary object lives until the end of the full-expression, and its constructor keeps `this`; in the lambda it would die before `last->value` reads it. Reading it is undefined behavior, which the naive result shows on AArch64, so this is not an edge case for the naive check."
+}

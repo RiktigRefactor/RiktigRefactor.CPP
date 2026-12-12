@@ -232,6 +232,12 @@ bool constructionCanKeepItsAddress(const VarDecl *variable) {
     return finder.found;
 }
 
+// A class object's constructor and member functions see `this`; a lambda's do not.
+bool isTemporaryThatCanKeepItsAddress(const MaterializeTemporaryExpr *temporary) {
+    const auto *record = temporary->getType()->getAsCXXRecordDecl();
+    return record && !record->isLambda();
+}
+
 bool containsSourceLocationBuiltin(const Stmt *statement) {
     if (!statement) {
         return false;
@@ -577,7 +583,9 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        "`__func__` or `std::source_location::current()`, which would change.",
                                        location);
         } else if (isExpression_ && (isa<CXXBindTemporaryExpr>(statement) ||
-                                     (isa<MaterializeTemporaryExpr>(statement) && !resultCannotReferToTemporary()))) {
+                                     (isa<MaterializeTemporaryExpr>(statement) &&
+                                      (!resultCannotReferToTemporary() ||
+                                       isTemporaryThatCanKeepItsAddress(cast<MaterializeTemporaryExpr>(statement)))))) {
             planner_.breakPrecondition(codes::TemporaryLifetime,
                                        "The selection creates a temporary object, which would be destroyed when the " +
                                            planner_.callable() +
