@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "chosen"
+  },
+  "refuse": "directive-in-the-way",
+  "spec": [
+    "C++ [cpp.cond]",
+    "C++ [class.access.spec]"
+  ],
+  "notes": "The access in effect before `area` depends on `WIDE`, which the workspace does not define: the new member written there would be public where `WIDE` is defined, and where a label had to restore `area`'s access, it would restore the access of this configuration only."
+}

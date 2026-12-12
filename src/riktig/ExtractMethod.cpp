@@ -680,6 +680,14 @@ std::optional<RefusalReason> MethodPlanner::placeDefinition() {
     if (form_ != Form::MemberDefinedInClass) {
         return std::nullopt;
     }
+    auto opening = fileOffsetOfLocation(*context_, class_->getBraceRange().getBegin());
+    if (!opening || opening->file != file_ ||
+        hasPreprocessorDirective(llvm::StringRef(text_).slice(opening->offset, functionBegin_))) {
+        breakPrecondition(codes::DirectiveInTheWay,
+                          "A preprocessor directive is written in the class body before the enclosing function, so "
+                          "the access in effect there could differ in another configuration, and the access the tool "
+                          "writes around the new function would change it.");
+    }
     auto labelIndentation = accessSpecifierIndentation(*context_, class_, file_, text_);
     auto access = function_->getAccess();
     if (!before.onDirectiveLine && before.kind == tok::colon) {
