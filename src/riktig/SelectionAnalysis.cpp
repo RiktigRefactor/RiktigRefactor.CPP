@@ -844,6 +844,10 @@ void SelectionAnalysis::checkExpressionSelection() {
 }
 
 void SelectionAnalysis::checkStatementSelection() {
+    AliasFinder aliases(*context_);
+    for (const auto *statement : statements_) {
+        aliases.TraverseStmt(const_cast<Stmt *>(statement));
+    }
     for (const auto *statement : statements_) {
         const auto *declarations = dyn_cast<DeclStmt>(statement);
         if (!declarations) {
@@ -883,6 +887,12 @@ void SelectionAnalysis::checkStatementSelection() {
                 breakPrecondition(codes::DestructorTiming,
                                   "`" + variable->getNameAsString() + "` would be destroyed when the " + callable_ +
                                       " returns, before the rest of its block runs.",
+                                  variable->getLocation(), "Extend the selection to the end of the block.");
+            } else if (aliases.aliased.contains(variable)) {
+                breakPrecondition(codes::DestructorTiming,
+                                  "`" + variable->getNameAsString() +
+                                      "` is referred to by a pointer or reference that could outlive the " +
+                                      callable_ + ", whose return ends its lifetime before the rest of its block runs.",
                                   variable->getLocation(), "Extend the selection to the end of the block.");
             }
         }
