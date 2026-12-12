@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "language": "cpp",
   "refactoring": "rename",
-  "generatedAt": "2026-12-12T08:33:45Z",
+  "generatedAt": "2026-12-12T16:07:05Z",
   "tool": {
     "name": "riktig-cpp",
     "repository": "RiktigRefactor/RiktigRefactor.CPP",
-    "commit": "cf7e929210be663ecd89b7914ba6a5d862fa55b7",
+    "commit": "4632a22a78c9e42574642639cdf27c1326d09312",
     "version": null
   },
   "environment": {
-    "os": "Linux 6.18.44-fc-v1607",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-    "cores": 2,
-    "runner": "local",
-    "runUrl": null
+    "os": "Linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cores": 4,
+    "runner": "GitHub Actions",
+    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.CPP/actions/runs/48995085909"
   },
   "projects": [
     {
@@ -28,13 +28,13 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        0.042,
-        0.017,
-        0.016,
-        0.016,
-        0.016
+        0.047,
+        0.022,
+        0.022,
+        0.021,
+        0.023
       ],
-      "medianSeconds": 0.016
+      "medianSeconds": 0.022
     },
     {
       "id": "10k",
@@ -47,13 +47,13 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        25.124,
-        23.779,
-        24.503,
-        25.84,
-        26.113
+        40.026,
+        39.654,
+        40.05,
+        40.116,
+        40.134
       ],
-      "medianSeconds": 25.124
+      "medianSeconds": 40.05
     }
   ]
 }
