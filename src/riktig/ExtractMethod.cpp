@@ -405,7 +405,7 @@ bool isWrittenAroundTheName(QualType type) {
 bool callsFunctionThatIsNotConstexpr(const Stmt *body) {
     struct Finder : RecursiveASTVisitor<Finder> {
         bool found = false;
-        bool TraverseLambdaExpr(LambdaExpr *) { return true; }
+        bool TraverseLambdaExpr(LambdaExpr * /*unused*/) { return true; }
         bool VisitCallExpr(CallExpr *call) {
             const auto *callee = call->getDirectCallee();
             found |= callee && !callee->isConstexpr() && !callee->getBuiltinID();

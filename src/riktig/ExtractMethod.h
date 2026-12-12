@@ -46,8 +46,8 @@ class MethodPlanner : public SelectionAnalysis {
     std::optional<RefusalReason> placeDefinition();
     std::optional<RefusalReason> placeMemberDeclaration();
     void decideReturnType();
-    std::string returnTypeBeforeName() const {
-        return returnType_ + (returnType_.ends_with("*") || returnType_.ends_with("&") ? "" : " ");
+    [[nodiscard]] std::string returnTypeBeforeName() const {
+        return returnType_ + (returnType_.ends_with('*') || returnType_.ends_with('&') ? "" : " ");
     }
     void checkNewPlaceKeepsMeaning();
     [[nodiscard]] bool isInsertedOutsideTheCopy(const FileOffset &after) const;
