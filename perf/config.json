@@ -31,6 +31,7 @@
       "commit": "eff33cfb3b55efb344cd6f82cbebde6335c0175c",
       "setup": ["cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_STANDARD=17 -DCMAKE_CXX_COMPILER=clang++"],
       "countPaths": ["absl"],
+      "countExclude": "_test\\.(cc|h)$|_benchmarks?\\.(cc|h)$|_test_[a-z_]*\\.(cc|h)$|_testing\\.(cc|h)$|test_util",
       "workspace": "build/compile_commands.json",
       "rename": { "description": "class absl::TimeZone", "file": "absl/time/time.h", "line": 1095, "column": 7, "newName": "ZoneInfo" }
     }
