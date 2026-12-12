@@ -31,7 +31,7 @@
       "setup": ["cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_STANDARD=17 -DCMAKE_CXX_COMPILER=clang++"],
       "countPaths": ["absl"],
       "workspace": "build/compile_commands.json",
-      "rename": { "description": "class absl::Duration", "file": "absl/time/time.h", "line": 182, "column": 7, "newName": "TimeSpan" }
+      "rename": { "description": "class absl::TimeZone", "file": "absl/time/time.h", "line": 1095, "column": 7, "newName": "ZoneInfo" }
     }
   ]
 }
