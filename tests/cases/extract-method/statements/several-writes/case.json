@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "advance"
+  },
+  "spec": [
+    "C++ [dcl.fct]",
+    "C++ [dcl.ref]"
+  ],
+  "notes": "Variables the statements write are passed by reference, so the caller sees both writes."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "six"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [dcl.fct.default]"
+  ],
+  "notes": "A default argument is evaluated at each call, outside the function body."
+}

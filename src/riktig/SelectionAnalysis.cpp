@@ -1,0 +1,935 @@
+#include "SelectionAnalysis.h"
+
+#include <algorithm>
+
+#include "RawTokens.h"
+#include "RefusalCodes.h"
+#include "SourceText.h"
+#include "Verification.h"
+
+#include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
+#include "clang/AST/ExprCXX.h"
+#include "clang/AST/ParentMapContext.h"
+#include "clang/AST/QualTypeNames.h"
+#include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/AST/StmtCXX.h"
+#include "clang/Basic/SourceManager.h"
+#include "clang/Lex/Lexer.h"
+
+namespace riktig {
+
+using namespace clang;
+namespace codes = refusal_codes;
+
+namespace {
+
+struct OffsetRange {
+    unsigned begin = 0;
+    unsigned end = 0;
+};
+
+std::optional<OffsetRange> offsetRangeOf(const SourceManager &sourceManager, const LangOptions &options,
+                                         SourceRange range, const std::string &file) {
+    if (range.getBegin().isMacroID() || range.getEnd().isMacroID()) {
+        return std::nullopt;
+    }
+    auto begin = fileOffsetOf(sourceManager, range.getBegin());
+    auto end = fileOffsetOf(sourceManager, Lexer::getLocForEndOfToken(range.getEnd(), 0, sourceManager, options));
+    if (!begin || !end || begin->file != file || end->file != file) {
+        return std::nullopt;
+    }
+    return OffsetRange{.begin = begin->offset, .end = end->offset};
+}
+
+// A statement's range, including the `;` that ends an expression statement.
+std::optional<OffsetRange> statementRangeOf(const SourceManager &sourceManager, const LangOptions &options,
+                                            const Stmt *statement, const std::string &file) {
+    auto range = offsetRangeOf(sourceManager, options, statement->getSourceRange(), file);
+    if (!range) {
+        return std::nullopt;
+    }
+    auto afterSemicolon = Lexer::findLocationAfterToken(statement->getEndLoc(), tok::semi, sourceManager, options,
+                                                        /*SkipTrailingWhitespaceAndNewLine=*/false);
+    if (afterSemicolon.isValid() && !isa<DeclStmt>(statement)) {
+        if (auto end = fileOffsetOf(sourceManager, afterSemicolon); end && end->file == file) {
+            range->end = end->offset;
+        }
+    }
+    return range;
+}
+
+bool isImplicitWrapper(const Expr *expression) {
+    if (isa<ImplicitCastExpr, FullExpr, MaterializeTemporaryExpr, CXXBindTemporaryExpr, CXXDefaultArgExpr,
+            OpaqueValueExpr>(expression)) {
+        return true;
+    }
+    if (const auto *construction = dyn_cast<CXXConstructExpr>(expression)) {
+        return !isa<CXXTemporaryObjectExpr>(construction) && construction->getParenOrBraceRange().isInvalid() &&
+               !construction->isListInitialization();
+    }
+    return false;
+}
+
+class SelectionFinder : public RecursiveASTVisitor<SelectionFinder> {
+  public:
+    SelectionFinder(ASTContext &context, const std::string &file, unsigned start, unsigned end)
+        : sourceManager_(context.getSourceManager()), options_(context.getLangOpts()), file_(file), start_(start),
+          end_(end) {}
+
+    bool VisitStmt(Stmt *statement) {
+        if (const auto *expression = dyn_cast<Expr>(statement); expression && !expression_ && !block_) {
+            if (!isImplicitWrapper(expression)) {
+                auto range = offsetRangeOf(sourceManager_, options_, expression->getSourceRange(), file_);
+                if (range && range->begin == start_ && range->end == end_) {
+                    expression_ = expression;
+                }
+            }
+        }
+        if (const auto *block = dyn_cast<CompoundStmt>(statement); block && !block_) {
+            findStatements(block);
+        }
+        return true;
+    }
+
+    const Expr *expression_ = nullptr;
+    const CompoundStmt *block_ = nullptr;
+    std::vector<const Stmt *> statements_;
+    bool endsBlock_ = false;
+
+  private:
+    void findStatements(const CompoundStmt *block) {
+        std::vector<const Stmt *> selected;
+        bool started = false;
+        const Stmt *last = block->body_empty() ? nullptr : block->body_back();
+        for (const auto *child : block->body()) {
+            auto range = statementRangeOf(sourceManager_, options_, child, file_);
+            if (!range) {
+                if (started) {
+                    return;
+                }
+                continue;
+            }
+            if (range->begin == start_) {
+                started = true;
+            }
+            if (started) {
+                selected.push_back(child);
+                if (range->end == end_) {
+                    block_ = block;
+                    statements_ = selected;
+                    endsBlock_ = child == last;
+                    return;
+                }
+                if (range->end > end_) {
+                    return;
+                }
+            }
+        }
+    }
+
+    const SourceManager &sourceManager_;
+    const LangOptions &options_;
+    const std::string &file_;
+    unsigned start_;
+    unsigned end_;
+};
+
+const Expr *ignoringParens(const Expr *expression) { return expression->IgnoreParens(); }
+
+const Stmt *parentIgnoringParens(ASTContext &context, const Stmt *statement) {
+    auto parents = context.getParents(*statement);
+    while (parents.size() == 1) {
+        const auto *parent = parents[0].get<Stmt>();
+        if (!parent || !isa<ParenExpr>(parent)) {
+            return parent;
+        }
+        parents = context.getParents(*parent);
+    }
+    return nullptr;
+}
+
+enum class VariableUse { Read, Write, Other };
+
+VariableUse classifyUse(ASTContext &context, const DeclRefExpr *reference) {
+    const auto *parent = parentIgnoringParens(context, reference);
+    if (const auto *cast = dyn_cast_or_null<ImplicitCastExpr>(parent);
+        cast && cast->getCastKind() == CK_LValueToRValue) {
+        return VariableUse::Read;
+    }
+    if (const auto *binary = dyn_cast_or_null<BinaryOperator>(parent);
+        binary && binary->isAssignmentOp() && ignoringParens(binary->getLHS()) == reference) {
+        return VariableUse::Write;
+    }
+    if (const auto *unary = dyn_cast_or_null<UnaryOperator>(parent); unary && unary->isIncrementDecrementOp()) {
+        return VariableUse::Write;
+    }
+    return VariableUse::Other;
+}
+
+// Variables whose address is taken, that a reference binds to, or that a lambda captures by reference anywhere in
+// the function: code in the selection could change them through the alias, so they are passed by reference.
+class AliasFinder : public RecursiveASTVisitor<AliasFinder> {
+  public:
+    explicit AliasFinder(ASTContext &context) : context_(context) {}
+
+    bool VisitDeclRefExpr(DeclRefExpr *reference) {
+        if (const auto *variable = dyn_cast<VarDecl>(reference->getDecl())) {
+            if (classifyUse(context_, reference) == VariableUse::Other) {
+                aliased.insert(variable);
+            }
+        }
+        return true;
+    }
+
+    bool VisitLambdaExpr(LambdaExpr *lambda) {
+        for (const auto &capture : lambda->captures()) {
+            if (capture.capturesVariable() && capture.getCaptureKind() == LCK_ByRef) {
+                if (const auto *variable = dyn_cast<VarDecl>(capture.getCapturedVar())) {
+                    aliased.insert(variable);
+                }
+            }
+        }
+        return true;
+    }
+
+    std::set<const VarDecl *> aliased;
+
+  private:
+    ASTContext &context_;
+};
+
+bool containsSourceLocationBuiltin(const Stmt *statement) {
+    if (!statement) {
+        return false;
+    }
+    if (isa<SourceLocExpr, PredefinedExpr>(statement)) {
+        return true;
+    }
+    if (const auto *defaultArgument = dyn_cast<CXXDefaultArgExpr>(statement)) {
+        return containsSourceLocationBuiltin(defaultArgument->getExpr());
+    }
+    for (const auto *child : statement->children()) {
+        if (containsSourceLocationBuiltin(child)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Memory from alloca is freed, and a context saved by setjmp ends, when the function that called them returns.
+bool dependsOnTheStackFrameItIsCalledIn(const CallExpr *call) {
+    const auto *callee = call->getDirectCallee();
+    if (!callee) {
+        return false;
+    }
+    if (callee->hasAttr<ReturnsTwiceAttr>()) {
+        return true;
+    }
+    static const std::set<std::string> names{
+        "alloca",
+        "_alloca",
+        "__builtin_alloca",
+        "__builtin_alloca_with_align",
+        "__builtin_alloca_uninitialized",
+        "__builtin_alloca_with_align_uninitialized",
+        "__builtin_frame_address",
+        "__builtin_return_address",
+        "__builtin_va_start",
+        "__builtin_va_end",
+        "__builtin_va_copy",
+        "setjmp",
+        "_setjmp",
+        "__sigsetjmp",
+        "sigsetjmp",
+        "__builtin_setjmp",
+        "vfork",
+        "getcontext",
+    };
+    return callee->getIdentifier() && names.contains(callee->getName().str());
+}
+
+// The variables and members that a glvalue expression can refer to as a whole: itself, the operands of a conditional
+// expression, the right operand of a comma, the object of a member access and the array of a subscript.
+void collectPotentialResults(const Expr *expression, std::vector<const Expr *> &results) {
+    expression = expression->IgnoreParens();
+    if (isa<DeclRefExpr>(expression)) {
+        results.push_back(expression);
+    } else if (const auto *member = dyn_cast<MemberExpr>(expression)) {
+        results.push_back(expression);
+        if (!member->isArrow()) {
+            collectPotentialResults(member->getBase(), results);
+        }
+    } else if (const auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
+        collectPotentialResults(conditional->getTrueExpr(), results);
+        collectPotentialResults(conditional->getFalseExpr(), results);
+    } else if (const auto *binary = dyn_cast<BinaryOperator>(expression)) {
+        if (binary->getOpcode() == BO_Comma) {
+            collectPotentialResults(binary->getRHS(), results);
+        } else if (binary->getOpcode() == BO_PtrMemD) {
+            collectPotentialResults(binary->getLHS(), results);
+        }
+    } else if (const auto *subscript = dyn_cast<ArraySubscriptExpr>(expression)) {
+        collectPotentialResults(subscript->getBase(), results);
+    } else if (const auto *cast = dyn_cast<ImplicitCastExpr>(expression)) {
+        auto kind = cast->getCastKind();
+        if (kind == CK_NoOp || kind == CK_ArrayToPointerDecay || kind == CK_DerivedToBase ||
+            kind == CK_UncheckedDerivedToBase) {
+            collectPotentialResults(cast->getSubExpr(), results);
+        }
+    }
+}
+
+// `return x;` and `throw x;` move from a local variable of class type; they would copy from a call that returns a
+// reference to it.
+bool isMovedFromByReturnOrThrow(ASTContext &context, const Expr *expression) {
+    const auto *reference = dyn_cast<DeclRefExpr>(expression->IgnoreParens());
+    const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
+    if (!variable || !variable->hasLocalStorage() || !variable->getType().getNonReferenceType()->isRecordType()) {
+        return false;
+    }
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const auto *parent = parents[0].get<Stmt>();
+        if (!parent) {
+            return false;
+        }
+        if (isa<ReturnStmt, CoreturnStmt, CXXThrowExpr>(parent)) {
+            return true;
+        }
+        const auto *construction = dyn_cast<CXXConstructExpr>(parent);
+        bool isImplicitConstruction = construction && !isa<CXXTemporaryObjectExpr>(construction) &&
+                                      construction->getNumArgs() == 1 &&
+                                      construction->getParenOrBraceRange().isInvalid();
+        if (!isImplicitConstruction &&
+            !isa<ParenExpr, ImplicitCastExpr, ExprWithCleanups, MaterializeTemporaryExpr, CXXBindTemporaryExpr>(
+                parent)) {
+            return false;
+        }
+        node = parents[0];
+    }
+}
+
+class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
+    using Base = RecursiveASTVisitor<SelectionAnalyzer>;
+
+  public:
+    SelectionAnalyzer(SelectionAnalysis &planner, ASTContext &context, bool isExpression)
+        : planner_(planner), context_(context), isExpression_(isExpression) {}
+
+    [[nodiscard]] bool shouldVisitImplicitCode() const { return true; }
+
+    bool TraverseLambdaExpr(LambdaExpr *lambda) {
+        for (const auto &capture : lambda->captures()) {
+            if (capture.capturesVariable()) {
+                const auto *variable = dyn_cast<VarDecl>(capture.getCapturedVar());
+                if (variable && variable->hasLocalStorage() && !planner_.isInSelection(variable->getLocation())) {
+                    planner_.breakPrecondition(codes::CapturedVariable,
+                                               "A lambda in the selection captures `" + variable->getNameAsString() +
+                                                   "`, which would then capture the parameter of the new " +
+                                                   planner_.callable() + ".",
+                                               capture.getLocation());
+                }
+            }
+            if (capture.capturesThis()) {
+                needsThis = true;
+            }
+        }
+        auto *initializer = lambda->capture_init_begin();
+        for (const auto &capture : lambda->captures()) {
+            if (capture.capturesVariable() && cast<VarDecl>(capture.getCapturedVar())->isInitCapture()) {
+                TraverseStmt(*initializer);
+            }
+            ++initializer;
+        }
+        ++nestedFunctionDepth_;
+        bool result = TraverseStmt(lambda->getBody());
+        --nestedFunctionDepth_;
+        return result;
+    }
+
+    bool TraverseUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *expression) {
+        return unevaluated([&] { return Base::TraverseUnaryExprOrTypeTraitExpr(expression); });
+    }
+    bool TraverseCXXNoexceptExpr(CXXNoexceptExpr *expression) {
+        return unevaluated([&] { return Base::TraverseCXXNoexceptExpr(expression); });
+    }
+    bool TraverseCXXTypeidExpr(CXXTypeidExpr *expression) {
+        return unevaluated([&] { return Base::TraverseCXXTypeidExpr(expression); });
+    }
+    bool TraverseDecltypeTypeLoc(DecltypeTypeLoc type, bool traverseQualifier) {
+        return unevaluated([&] { return Base::TraverseDecltypeTypeLoc(type, traverseQualifier); });
+    }
+    bool TraverseRequiresExpr(RequiresExpr *expression) {
+        return unevaluated([&] { return Base::TraverseRequiresExpr(expression); });
+    }
+
+    bool TraverseForStmt(ForStmt *statement) {
+        return loop([&] { return Base::TraverseForStmt(statement); });
+    }
+    bool TraverseWhileStmt(WhileStmt *statement) {
+        return loop([&] { return Base::TraverseWhileStmt(statement); });
+    }
+    bool TraverseDoStmt(DoStmt *statement) {
+        return loop([&] { return Base::TraverseDoStmt(statement); });
+    }
+    bool TraverseCXXForRangeStmt(CXXForRangeStmt *statement) {
+        return loop([&] { return Base::TraverseCXXForRangeStmt(statement); });
+    }
+    bool TraverseSwitchStmt(SwitchStmt *statement) {
+        ++switchDepth_;
+        bool result = Base::TraverseSwitchStmt(statement);
+        --switchDepth_;
+        return result;
+    }
+
+    bool VisitCXXThisExpr(CXXThisExpr * /*unused*/) {
+        needsThis = true;
+        return true;
+    }
+
+    bool VisitDeclRefExpr(DeclRefExpr *reference) {
+        if (const auto *binding = dyn_cast<BindingDecl>(reference->getDecl())) {
+            if (!planner_.isInSelection(binding->getLocation())) {
+                planner_.breakPrecondition(codes::TypeNotNameable,
+                                           "The selection uses the structured binding `" + binding->getNameAsString() +
+                                               "`, which can't be passed as a parameter.",
+                                           reference->getLocation());
+            }
+            return true;
+        }
+        const auto *variable = dyn_cast<VarDecl>(reference->getDecl());
+        if (!variable || !variable->hasLocalStorage() || planner_.isInSelection(variable->getLocation())) {
+            return true;
+        }
+        if (reference->refersToEnclosingVariableOrCapture() || nestedFunctionDepth_ > 0) {
+            planner_.breakPrecondition(codes::CapturedVariable,
+                                       "`" + variable->getNameAsString() +
+                                           "` is captured by an enclosing lambda, which the new " +
+                                           planner_.callable() + " can't refer to.",
+                                       reference->getLocation());
+            return true;
+        }
+        if (unevaluatedDepth_ > 0) {
+            planner_.breakPrecondition(codes::UnevaluatedOperand,
+                                       "`" + variable->getNameAsString() +
+                                           "` is used in an unevaluated operand, such as `decltype`, where the "
+                                           "parameter's type could differ from the variable's.",
+                                       reference->getLocation());
+        }
+        if (std::ranges::find(variables, variable) == variables.end()) {
+            variables.push_back(variable);
+        }
+        if (classifyUse(context_, reference) != VariableUse::Read) {
+            notOnlyRead.insert(variable);
+        }
+        return true;
+    }
+
+    bool VisitStmt(Stmt *statement) {
+        if (nestedFunctionDepth_ > 0) {
+            return true;
+        }
+        auto location = statement->getBeginLoc();
+        if (isa<ReturnStmt, CoreturnStmt>(statement)) {
+            breakControlFlow("`return`", location);
+        } else if (isa<GotoStmt, IndirectGotoStmt>(statement)) {
+            breakControlFlow("`goto`", location);
+        } else if (isa<LabelStmt, AddrLabelExpr>(statement)) {
+            breakControlFlow("a label", location);
+        } else if (isa<BreakStmt>(statement) && loopDepth_ == 0 && switchDepth_ == 0) {
+            breakControlFlow("`break`", location);
+        } else if (isa<ContinueStmt>(statement) && loopDepth_ == 0) {
+            breakControlFlow("`continue`", location);
+        } else if (isa<SwitchCase>(statement) && switchDepth_ == 0) {
+            breakControlFlow("a `case` label", location);
+        } else if (isa<CoroutineSuspendExpr>(statement)) {
+            planner_.breakPrecondition(codes::ContainsCoroutineKeyword,
+                                       "The selection contains `co_await` or `co_yield`, which would suspend the new " +
+                                           planner_.callable() + " instead of the coroutine.",
+                                       location);
+        } else if (containsSourceLocationBuiltin(statement) &&
+                   isa<SourceLocExpr, PredefinedExpr, CXXDefaultArgExpr>(statement)) {
+            planner_.breakPrecondition(codes::FunctionNameObserved,
+                                       "The selection observes the name or location of its function, such as with "
+                                       "`__func__` or `std::source_location::current()`, which would change.",
+                                       location);
+        } else if (isExpression_ && (isa<CXXBindTemporaryExpr>(statement) ||
+                                     (isa<MaterializeTemporaryExpr>(statement) && !resultCannotReferToTemporary()))) {
+            planner_.breakPrecondition(codes::TemporaryLifetime,
+                                       "The selection creates a temporary object, which would be destroyed when the " +
+                                           planner_.callable() +
+                                           " returns instead of at the end of the full-expression.",
+                                       location);
+        }
+        if (const auto *call = dyn_cast<CallExpr>(statement); call && dependsOnTheStackFrameItIsCalledIn(call)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "The selection calls `" + call->getDirectCallee()->getNameAsString() +
+                                           "`, which depends on the stack frame it is called in; that would be the "
+                                           "frame of the new " +
+                                           planner_.callable() + ".",
+                                       location);
+        }
+        return true;
+    }
+
+    std::vector<const VarDecl *> variables;
+    std::set<const VarDecl *> notOnlyRead;
+    bool needsThis = false;
+    const Expr *selectedExpression = nullptr;
+
+  private:
+    // A temporary with a trivial destructor is destroyed unobservably, unless the result can point or refer to it.
+    [[nodiscard]] bool resultCannotReferToTemporary() const {
+        if (!selectedExpression || !selectedExpression->isPRValue()) {
+            return false;
+        }
+        auto type = selectedExpression->getType();
+        return type->isVoidType() || type->isArithmeticType() || type->isEnumeralType();
+    }
+
+    template <class Traverse> bool unevaluated(Traverse traverse) {
+        ++unevaluatedDepth_;
+        bool result = traverse();
+        --unevaluatedDepth_;
+        return result;
+    }
+
+    template <class Traverse> bool loop(Traverse traverse) {
+        ++loopDepth_;
+        bool result = traverse();
+        --loopDepth_;
+        return result;
+    }
+
+    void breakControlFlow(const std::string &what, SourceLocation location) {
+        planner_.breakPrecondition(codes::NonLocalControlFlow,
+                                   "The selection contains " + what + ", which would leave the new " +
+                                       planner_.callable() + " instead of the enclosing code.",
+                                   location);
+    }
+
+    SelectionAnalysis &planner_;
+    ASTContext &context_;
+    bool isExpression_;
+    int nestedFunctionDepth_ = 0;
+    int unevaluatedDepth_ = 0;
+    int loopDepth_ = 0;
+    int switchDepth_ = 0;
+};
+
+bool isScalarPassedByValueSafely(const VarDecl *variable) {
+    auto type = variable->getType();
+    return !type->isReferenceType() && type->isScalarType() && !type.isVolatileQualified();
+}
+
+bool containsUnnameableType(QualType type) {
+    type = type.getNonReferenceType();
+    while (true) {
+        if (const auto *array = type->getAsArrayTypeUnsafe()) {
+            type = array->getElementType();
+        } else if (type->isPointerType()) {
+            type = type->getPointeeType();
+        } else {
+            break;
+        }
+    }
+    if (const auto *tag = type->getAsTagDecl()) {
+        if (const auto *record = dyn_cast<CXXRecordDecl>(tag); record && record->isLambda()) {
+            return true;
+        }
+        if (!tag->getIdentifier() && !tag->getTypedefNameForAnonDecl()) {
+            return true;
+        }
+        if (tag->getDeclContext()->isFunctionOrMethod()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+SelectionAnalysis::SelectionAnalysis(const Workspace &workspace, std::string file, Position from, Position to,
+                                     std::string callable)
+    : workspace_(workspace), requestedFile_(std::move(file)), from_(from), to_(to), callable_(std::move(callable)) {}
+
+void SelectionAnalysis::breakPrecondition(const char *code, std::string message, SourceLocation location,
+                                          std::string suggestion) {
+    if (brokenPrecondition_) {
+        return;
+    }
+    std::optional<FileRange> range;
+    if (location.isValid() && context_) {
+        if (auto offset =
+                fileOffsetOf(context_->getSourceManager(), context_->getSourceManager().getExpansionLoc(location))) {
+            range = rangeOf(workspace_, *offset);
+        }
+    }
+    if (!range) {
+        range = rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_);
+    }
+    brokenPrecondition_ = makeRefusal(code, std::move(message), range, std::move(suggestion));
+}
+
+bool SelectionAnalysis::isInSelection(SourceLocation location) const {
+    auto offset = fileOffsetOf(context_->getSourceManager(), context_->getSourceManager().getExpansionLoc(location));
+    return offset && offset->file == file_ && start_ <= offset->offset && offset->offset < end_;
+}
+
+std::optional<RefusalReason> SelectionAnalysis::parseAndCollect() {
+    parsed_ = parse(workspace_, {});
+    if (!parsed_.parsedEveryTranslationUnit || !parsed_.errors.empty()) {
+        std::string firstError = parsed_.errors.empty() ? "a translation unit could not be parsed" : parsed_.errors[0];
+        return makeRefusal(codes::WorkspaceDoesNotCompile,
+                           "The workspace must compile before it can be refactored; " + firstError + ".");
+    }
+    translationUnits_ = collectBindings(workspace_, parsed_);
+    return std::nullopt;
+}
+
+std::optional<RefusalReason> SelectionAnalysis::findSelection() {
+    file_ = workspace_.absolutePath(requestedFile_);
+    auto text = workspace_.read(file_);
+    if (!text) {
+        llvm::consumeError(text.takeError());
+        return makeRefusal(codes::InvalidLocation, "Cannot read " + requestedFile_ + ".");
+    }
+    text_ = *text;
+    auto from = offsetOfPosition(text_, from_);
+    auto to = offsetOfPosition(text_, to_);
+    if (!from || !to || *from >= *to) {
+        return makeRefusal(codes::InvalidLocation, "The selection is not a range in the file.");
+    }
+    start_ = *from;
+    end_ = *to;
+    while (start_ < end_ && isspace(static_cast<unsigned char>(text_[start_]))) {
+        ++start_;
+    }
+    while (end_ > start_ && isspace(static_cast<unsigned char>(text_[end_ - 1]))) {
+        --end_;
+    }
+    for (auto &unit : translationUnits_) {
+        if (!unit.workspaceFiles.contains(file_) && unit.mainFile != file_) {
+            continue;
+        }
+        SelectionFinder finder(unit.unit->getASTContext(), file_, start_, end_);
+        finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
+        if (finder.expression_ || finder.block_) {
+            unit_ = &unit;
+            context_ = &unit.unit->getASTContext();
+            expression_ = finder.block_ ? nullptr : finder.expression_;
+            block_ = finder.block_;
+            statements_ = finder.statements_;
+            selectionEndsBlock_ = finder.endsBlock_;
+            return std::nullopt;
+        }
+    }
+    return makeRefusal(codes::InvalidSelection,
+                       "The selection is not exactly one expression, or whole statements of one block.",
+                       rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_),
+                       "Select a complete expression, or complete statements.");
+}
+
+void SelectionAnalysis::checkContext() {
+    DynTypedNode node = expression_ ? DynTypedNode::create(*expression_) : DynTypedNode::create(*block_);
+    auto refuseContext = [&](std::string message) { breakPrecondition(codes::UnsupportedContext, std::move(message)); };
+    while (true) {
+        auto parents = context_->getParents(node);
+        if (parents.size() != 1) {
+            refuseContext("The selection is not inside the body of a function.");
+            return;
+        }
+        auto parent = parents[0];
+        if (const auto *function = parent.get<FunctionDecl>()) {
+            if (node.get<Stmt>() != function->getBody()) {
+                refuseContext("The selection is not inside the body of the function.");
+                return;
+            }
+            if (function->isDependentContext() || function->isTemplateInstantiation()) {
+                refuseContext("The selection is inside a template, which the tool does not support yet.");
+                return;
+            }
+            enclosingBody_ = function->getBody();
+            return;
+        }
+        if (const auto *lambda = parent.get<LambdaExpr>()) {
+            if (node.get<Stmt>() != lambda->getBody()) {
+                refuseContext("The selection is in a lambda's captures.");
+                return;
+            }
+            if (lambda->getCallOperator()->isDependentContext()) {
+                refuseContext("The selection is inside a generic lambda or a template.");
+                return;
+            }
+            enclosingBody_ = lambda->getBody();
+            return;
+        }
+        if (const auto *statement = parent.get<Stmt>()) {
+            if (isa<UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, RequiresExpr>(statement) ||
+                (isa<CXXTypeidExpr>(statement) && !cast<CXXTypeidExpr>(statement)->isPotentiallyEvaluated())) {
+                breakPrecondition(codes::UnevaluatedOperand, "The selection is in an unevaluated operand.");
+                return;
+            }
+            if (isa<ConstantExpr>(statement)) {
+                refuseContext("The selection is in a constant expression, such as a `case` label.");
+                return;
+            }
+            if (const auto *ifStatement = dyn_cast<IfStmt>(statement);
+                ifStatement && ifStatement->isConstexpr() && node.get<Stmt>() == ifStatement->getCond()) {
+                refuseContext("The selection is the condition of `if constexpr`.");
+                return;
+            }
+            if (isa<CoroutineBodyStmt>(statement)) {
+                breakPrecondition(codes::ContainsCoroutineKeyword, "The selection is in a coroutine.");
+                return;
+            }
+            node = parent;
+            continue;
+        }
+        if (const auto *variable = parent.get<VarDecl>()) {
+            if (!variable->hasLocalStorage() || variable->isConstexpr()) {
+                refuseContext("The selection initializes a static or constexpr variable, whose initialization "
+                              "could stop being constant.");
+                return;
+            }
+            node = parent;
+            continue;
+        }
+        refuseContext("The selection is not inside the body of a function.");
+        return;
+    }
+}
+
+void SelectionAnalysis::checkPreprocessor() {
+    auto selected = llvm::StringRef(text_).substr(start_, end_ - start_);
+    if (hasPreprocessorDirective(selected)) {
+        breakPrecondition(codes::MacroInvolved, "The selection contains a preprocessor directive.");
+    }
+    auto overlaps = [&](const std::map<std::string, std::vector<std::pair<unsigned, unsigned>>> &ranges) {
+        auto found = ranges.find(file_);
+        if (found == ranges.end()) {
+            return false;
+        }
+        return llvm::any_of(found->second,
+                            [&](const auto &range) { return range.first < end_ && start_ < range.second; });
+    };
+    for (const auto &unit : translationUnits_) {
+        if (overlaps(unit.macroExpansionRanges)) {
+            breakPrecondition(codes::MacroInvolved,
+                              "The selection uses a macro, whose expansion could depend on where it is.");
+        }
+        if (overlaps(unit.skippedRanges)) {
+            breakPrecondition(codes::PreprocessorRegion, "The selection contains a region that `#if` skips.");
+        }
+    }
+}
+
+void SelectionAnalysis::checkExpressionSelection() {
+    const auto *expression = expression_;
+    if (isa<InitListExpr>(ignoringParens(expression))) {
+        breakPrecondition(codes::InvalidSelection, "A braced initializer list is not an expression.");
+    }
+    if (expression->hasPlaceholderType() || expression->getType()->isFunctionType()) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection names a function or an overload set, whose meaning depends on its use.");
+    }
+    if (expression->refersToBitField()) {
+        breakPrecondition(codes::BitField,
+                          "The selection is a bit-field, which a " + callable_ + " can't return by reference.");
+    }
+    const auto *parent = parentIgnoringParens(*context_, expression);
+    if (const auto *cast = dyn_cast_or_null<ImplicitCastExpr>(parent)) {
+        auto kind = cast->getCastKind();
+        if (kind == CK_NullToPointer || kind == CK_NullToMemberPointer) {
+            breakPrecondition(codes::TargetTypedExpression, "The selection is a null pointer constant, which a " +
+                                                                callable_ + " would return as a number.");
+        }
+    }
+    if (isa<StringLiteral>(ignoringParens(expression)) &&
+        !(isa_and_nonnull<ImplicitCastExpr>(parent) &&
+          cast<ImplicitCastExpr>(parent)->getCastKind() == CK_ArrayToPointerDecay)) {
+        breakPrecondition(codes::TargetTypedExpression, "The selected string literal initializes an array.");
+    }
+    if (expression->isGLValue() && expression->getType().isVolatileQualified()) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection is a volatile object; whether naming it reads it depends on how it is used, "
+                          "and a call that returns a reference to it is not read in the same places.");
+    }
+    if (expression->isGLValue()) {
+        std::vector<const Expr *> results;
+        collectPotentialResults(expression, results);
+        for (const auto *result : results) {
+            const auto *reference = dyn_cast<DeclRefExpr>(result);
+            const auto *member = dyn_cast<MemberExpr>(result);
+            if ((reference && reference->isNonOdrUse() == NOUR_Constant) ||
+                (member && member->isNonOdrUse() == NOUR_Constant)) {
+                const ValueDecl *constant = reference ? reference->getDecl() : member->getMemberDecl();
+                breakPrecondition(codes::TargetTypedExpression,
+                                  "The selection names the constant `" + constant->getNameAsString() +
+                                      "`, which is only read here and so needs no definition; a call that returns "
+                                      "a reference to it would need one.",
+                                  result->getExprLoc());
+            }
+        }
+    }
+    if (isMovedFromByReturnOrThrow(*context_, expression)) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection is a local variable that `return` or `throw` moves from; a call that "
+                          "returns a reference to it would be copied instead.");
+    }
+    if (expression->isPRValue() && expression->getType()->isRecordType() && expression->getType().hasQualifiers()) {
+        breakPrecondition(codes::TypeNotNameable, "The selection is a cv-qualified class prvalue, whose qualifiers a " +
+                                                      callable_ + " would drop.");
+    }
+}
+
+void SelectionAnalysis::checkStatementSelection() {
+    for (const auto *statement : statements_) {
+        const auto *declarations = dyn_cast<DeclStmt>(statement);
+        if (!declarations) {
+            continue;
+        }
+        for (const auto *declaration : declarations->decls()) {
+            const auto *named = dyn_cast<NamedDecl>(declaration);
+            if (!named) {
+                continue;
+            }
+            auto identity = identityOf(named);
+            for (const auto &[key, identities] : unit_->bindings) {
+                if (identities.contains(identity) && key.location.file == file_ &&
+                    (key.location.offset < start_ || key.location.offset >= end_)) {
+                    breakPrecondition(codes::DeclarationEscapes,
+                                      "`" + named->getNameAsString() +
+                                          "` is declared in the selection and used after it, so it can't move into "
+                                          "the " +
+                                          callable_ + ".",
+                                      named->getLocation());
+                }
+            }
+            const auto *variable = dyn_cast<VarDecl>(named);
+            if (!variable || selectionEndsBlock_) {
+                continue;
+            }
+            bool extendsTemporary = false;
+            if (variable->getType()->isReferenceType() && variable->getInit()) {
+                const auto *initializer = variable->getInit()->IgnoreImplicit();
+                extendsTemporary = isa<MaterializeTemporaryExpr>(variable->getInit()) ||
+                                   isa<MaterializeTemporaryExpr>(initializer) || variable->getInit()->isPRValue();
+                if (const auto *cleanups = dyn_cast<ExprWithCleanups>(variable->getInit())) {
+                    extendsTemporary = extendsTemporary || isa<MaterializeTemporaryExpr>(cleanups->getSubExpr());
+                }
+            }
+            if (variable->needsDestruction(*context_) || extendsTemporary || variable->hasAttr<CleanupAttr>()) {
+                breakPrecondition(codes::DestructorTiming,
+                                  "`" + variable->getNameAsString() + "` would be destroyed when the " + callable_ +
+                                      " returns, before the rest of its block runs.",
+                                  variable->getLocation(), "Extend the selection to the end of the block.");
+            }
+        }
+    }
+    if (hasLiteralSpanningLines(llvm::StringRef(text_).substr(start_, end_ - start_))) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection has a literal that spans lines, which re-indenting would change.");
+    }
+}
+
+std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, llvm::StringRef name) {
+    if (containsUnnameableType(type)) {
+        return std::nullopt;
+    }
+    bool isReference = type->isLValueReferenceType();
+    type = type.getNonReferenceType();
+    auto policy = context_->getPrintingPolicy();
+    policy.SuppressScope = false;
+    policy.FullyQualifiedName = true;
+    policy.SuppressUnwrittenScope = true;
+    auto qualified = TypeName::getFullyQualifiedType(type, *context_, /*WithGlobalNsPrefix=*/false);
+    auto printed = qualified.getAsString(policy);
+    if (llvm::StringRef(printed).contains("auto") || llvm::StringRef(printed).contains("decltype") ||
+        llvm::StringRef(printed).contains("(lambda")) {
+        qualified = TypeName::getFullyQualifiedType(type.getCanonicalType(), *context_, false);
+    }
+    if (isReference) {
+        qualified = context_->getLValueReferenceType(qualified);
+    }
+    std::string declaration;
+    llvm::raw_string_ostream out(declaration);
+    qualified.print(out, policy, name);
+    return out.str();
+}
+
+std::optional<std::string> SelectionAnalysis::typeForParameter(const VarDecl *variable, bool byReference) {
+    auto type = variable->getType().getNonReferenceType();
+    return declarationOfType(byReference ? context_->getLValueReferenceType(type) : type, variable->getName());
+}
+
+void SelectionAnalysis::analyzeVariables() {
+    SelectionAnalyzer analyzer(*this, *context_, expression_ != nullptr);
+    analyzer.selectedExpression = expression_;
+    if (expression_) {
+        analyzer.TraverseStmt(const_cast<Expr *>(expression_));
+    } else {
+        for (const auto *statement : statements_) {
+            analyzer.TraverseStmt(const_cast<Stmt *>(statement));
+        }
+    }
+    needsThis_ = analyzer.needsThis;
+    AliasFinder aliases(*context_);
+    if (enclosingBody_) {
+        aliases.TraverseStmt(const_cast<Stmt *>(enclosingBody_));
+    }
+    // A variable that the selected expression refers to as a whole is returned by reference, so it can't be a copy.
+    std::set<const VarDecl *> referredToByTheResult;
+    if (expression_ && expression_->isGLValue()) {
+        std::vector<const Expr *> results;
+        collectPotentialResults(expression_, results);
+        for (const auto *result : results) {
+            if (const auto *reference = dyn_cast<DeclRefExpr>(result)) {
+                if (const auto *variable = dyn_cast<VarDecl>(reference->getDecl())) {
+                    referredToByTheResult.insert(variable);
+                }
+            }
+        }
+    }
+    passedVariables_ = analyzer.variables;
+    for (const auto *variable : passedVariables_) {
+        ExtractedParameter parameter;
+        parameter.variable = variable;
+        parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.contains(variable) ||
+                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable);
+        auto declaration = typeForParameter(variable, parameter.byReference);
+        if (!declaration) {
+            breakPrecondition(codes::TypeNotNameable,
+                              "The type of `" + variable->getNameAsString() + "` can't be written out.",
+                              variable->getLocation());
+            declaration = "auto &" + variable->getNameAsString();
+        }
+        parameter.declaration = *declaration;
+        parameters_.push_back(parameter);
+    }
+}
+
+std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
+    if (auto refusal = findSelection()) {
+        if (!file_.empty() && end_ > start_) {
+            checkPreprocessor();
+        }
+        return brokenPrecondition_ ? brokenPrecondition_ : refusal;
+    }
+    checkPreprocessor();
+    checkContext();
+    if (expression_) {
+        checkExpressionSelection();
+    } else {
+        checkStatementSelection();
+    }
+    analyzeVariables();
+    return std::nullopt;
+}
+
+} // namespace riktig

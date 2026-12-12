@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "rejectNegative"
+  },
+  "spec": [
+    "C++ [except.spec]",
+    "C++ [except.handle]",
+    "C++ [except.terminate]"
+  ],
+  "notes": "The enclosing function is noexcept and catches what the selection throws. The new function is not noexcept, so the exception still reaches the handler instead of ending the program."
+}

@@ -20,6 +20,7 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
   * [What it can do](#what-it-can-do)
     * [Rename](#rename)
     * [Extract Non-capturing Lambda / IIFE](#extract-non-capturing-lambda--iife)
+    * [Extract Method](#extract-method)
     * [Make method static](#make-method-static)
     * [Move static member](#move-static-member)
     * [Convert static method to instance method](#convert-static-method-to-instance-method)
@@ -43,6 +44,7 @@ The tool has these refactorings:
 |---|:-:|
 | [Rename](docs/rename.md) | 🟡 |
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
+| [Extract Method](docs/extract-method.md) | 🟡 |
 | [Make method static](docs/make-method-static.md) | 🟡 |
 | [Move static member](docs/move-static-member.md) | 🟡 |
 | [Convert static method to instance method](docs/convert-static-method-to-instance-method.md) | 🟡 |
@@ -121,6 +123,42 @@ auto total = [](double price, int qty) { return price * qty; }(price, qty);
 <!-- endSnippet -->
 
 See more details in [docs/extract-iife.md](docs/extract-iife.md).
+
+### Extract Method
+
+Extract Method moves a selected expression, or whole statements of one block, into a new function and calls it in their place.
+
+#### Before
+
+<!-- snippet: extract-method-before -->
+<a id='snippet-extract-method-before'></a>
+```cpp
+double invoice(double subtotal, double rate) {
+    double tax = /*[*/subtotal * rate/*]*/;
+    return subtotal + tax;
+}
+```
+<sup><a href='/tests/cases/extract-method/expression/arithmetic/input/main.cpp#L1-L6' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-method-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: extract-method-after -->
+<a id='snippet-extract-method-after'></a>
+```cpp
+static double computeTax(double subtotal, double rate) {
+    return subtotal * rate;
+}
+
+double invoice(double subtotal, double rate) {
+    double tax = computeTax(subtotal, rate);
+    return subtotal + tax;
+}
+```
+<sup><a href='/tests/cases/extract-method/expression/arithmetic/expected/main.cpp#L1-L10' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-method-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/extract-method.md](docs/extract-method.md).
 
 ### Make method static
 

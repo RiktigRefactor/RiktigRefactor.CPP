@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "invalid-selection",
+  "spec": [
+    "C++ [expr.pre]"
+  ]
+}

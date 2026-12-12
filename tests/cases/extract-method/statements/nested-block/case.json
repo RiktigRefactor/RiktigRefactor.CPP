@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "clampBoth"
+  },
+  "spec": [
+    "C++ [stmt.block]",
+    "C++ [stmt.if]"
+  ],
+  "notes": "Statements nested in a block are re-indented to the body of the new function."
+}

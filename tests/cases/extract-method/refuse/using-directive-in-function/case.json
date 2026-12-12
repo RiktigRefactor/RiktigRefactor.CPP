@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "converted"
+  },
+  "refuse": "uses-local-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [namespace.udir]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "A using-directive in the enclosing function makes a name in the selection visible; the new function would not have it."
+}

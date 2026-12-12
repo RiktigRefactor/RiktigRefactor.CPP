@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "name-collision",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [basic.scope.hiding]"
+  ],
+  "notes": "A local variable has the new name, so the call would name the variable."
+}

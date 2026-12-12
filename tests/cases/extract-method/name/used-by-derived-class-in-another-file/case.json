@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "probe"
+  },
+  "refuse": "name-collision",
+  "spec": [
+    "C++ [class.member.lookup]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "A derived class in another file calls a function named probe; a member of its base class with that name would hide the function there."
+}

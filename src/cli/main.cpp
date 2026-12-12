@@ -2,6 +2,7 @@
 #include "Doctor.h"
 #include "ExtractConstant.h"
 #include "ExtractIife.h"
+#include "ExtractMethod.h"
 #include "ExtractObjectFromArguments.h"
 #include "ExtractVariable.h"
 #include "InlineFunction.h"
@@ -43,6 +44,7 @@ constexpr int ExitError = 2;
 const char *usage = R"(Usage:
   riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> [--apply] [--json]
   riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> [--apply] [--json]
+  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> [--apply] [--json]
   riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] [--apply] [--json]
   riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> [--apply] [--json]
   riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> [--apply] [--json]
@@ -284,6 +286,23 @@ int run(int argc, char **argv) {
             return ExitError;
         }
         return report(*workspace, extractIife(*workspace, ExtractIifeRequest{.file = file, .from = *from, .to = *to}),
+                      json, apply);
+    }
+    if (command == "extract-method") {
+        auto from = parsePosition(options["from"]);
+        auto to = parsePosition(options["to"]);
+        if (!from || !to || options["new-name"].empty()) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
+        return report(*workspace,
+                      extractMethod(*workspace,
+                                    ExtractMethodRequest{
+                                        .file = file,
+                                        .from = *from,
+                                        .to = *to,
+                                        .newName = options["new-name"],
+                                    }),
                       json, apply);
     }
     if (command == "make-method-static") {

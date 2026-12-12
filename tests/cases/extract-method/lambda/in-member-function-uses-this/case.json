@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "addToTotal"
+  },
+  "spec": [
+    "C++ [expr.prim.lambda.capture]",
+    "C++ [class.mfct.non.static]"
+  ],
+  "notes": "A selection in a lambda that captures this uses a member and the lambda's parameter: the new function is a non-static member called on the same object."
+}

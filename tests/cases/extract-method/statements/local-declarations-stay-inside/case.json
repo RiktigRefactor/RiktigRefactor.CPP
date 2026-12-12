@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "scale"
+  },
+  "spec": [
+    "C++ [stmt.dcl]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "A variable declared and only used in the selection moves with it."
+}

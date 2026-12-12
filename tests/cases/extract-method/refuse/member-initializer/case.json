@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "product"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [class.base.init]"
+  ],
+  "notes": "A member initializer is not in the function body."
+}

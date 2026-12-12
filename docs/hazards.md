@@ -1,0 +1,139 @@
+# Hazards
+
+How Extract Method answers every entry of the [hazard catalogue](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md).
+The other refactorings have no answers here yet.
+
+- **Cannot arise**, **Refused**, **Preserved** and **Limitation** are the kinds of answer the catalogue defines.
+- Test cases are directories under `tests/cases/extract-method`.
+- `MethodPlanner` is in `src/riktig/ExtractMethod.cpp`, and `SelectionAnalysis`, which Extract Non-capturing Lambda / IIFE shares, in `src/riktig/SelectionAnalysis.cpp`.
+
+## What the answers rely on
+
+1. Every translation unit in `compile_commands.json` compiles, and clang binds its code as the compiler that builds it does.
+1. Everything that is compiled with the code is in `compile_commands.json`, in the configuration it describes.
+1. The program has no undefined behavior and no data races on the state the selection touches.
+
+The [checks after the change](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/principles.md#verification-after-transformation) are a backstop for the answers, not a replacement.
+
+## [H-1](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-1-capture-hiding-and-overloads): Capture, hiding and overloads
+
+**Refused** by `MethodPlanner::checkName`: the new name may not be written as a token in any workspace file that a translation unit of the edited files reads.
+A `static` function's name may not have been seen anywhere in its translation unit, library headers included, so no call in a template can find it by argument-dependent lookup; a member's name may not be a member of a base class, or mean anything in the scopes around the class.
+So the new function hides nothing, overloads nothing, and no existing name can come to mean it.
+`MethodPlanner::verify` re-binds every name in the workspace, and checks that the new call is the only name that binds to the new function.
+The parameters have the names of the variables they replace.
+Cases: `name/collides-with-local`, `name/collides-with-member`, `name/collides-with-inherited-member`, `name/collides-with-global`, `name/collides-with-overload`, `name/used-in-nested-type`, `name/used-by-derived-class-in-another-file`, `name/declared-in-included-header`, `name/declared-in-library-base-class`.
+
+## [H-2](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-2-choices-made-without-a-name): Choices made without a name
+
+**Preserved**, and **Refused** where it can't be: each parameter has the type of its variable, and the call has the type and value category of the selection, which `verify` checks, so overload resolution and conversions around and inside the selection choose as before.
+A member function keeps the `const` and `volatile` of the enclosing one, so `this` has the same type.
+`SelectionAnalysis` refuses an expression whose meaning depends on how it is used: a null pointer constant, a function name, a string literal that initializes an array, a variable that `return` moves from, a volatile object, a bit-field.
+Cases: `expression/lvalue-assigned`, `expression/class-prvalue`, `member/const-member-keeps-overload`, `selection/null-pointer-constant`, `selection/moved-from-by-return`, `selection/volatile-object`.
+
+## [H-3](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-3-relationships-that-no-reference-names): Relationships that no reference names
+
+**Refused**: the new function is a `static` function with a name new to its translation unit, or a private member whose name no base class has and no file that sees the class writes, so it overrides nothing and no derived class overrides or hides it.
+`verify` checks that it is not virtual and overrides nothing.
+Cases: `name/collides-with-inherited-member`, `name/declared-in-library-base-class`, `name/used-by-derived-class-in-another-file`.
+
+## [H-4](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-4-names-the-language-or-runtime-looks-up-by-convention): Names the language or runtime looks up by convention
+
+**Refused** by `checkName`: names the language or its library looks up, such as `main`, `begin`, `end`, `swap`, `get` and the coroutine and structured-binding names, and keywords.
+Cases: `name/has-a-role-by-convention`, `name/keyword`.
+
+## [H-5](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-5-binding-at-run-time): Binding at run time
+
+**Cannot arise** for the new function: C++ finds no function by name at run time, except through the dynamic linker, which does not see a function with internal linkage, and sees a new member only under its new name.
+**Preserved** inside the selection: a virtual call dispatches on the same object.
+
+## [H-6](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-6-names-in-strings): Names in strings
+
+**Cannot arise**: no string names a C++ function at run time.
+A name that a macro could turn into a string is **Refused**: the new name may not be a macro argument or be in a directive.
+Cases: `name/is-a-macro`.
+
+## [H-7](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-7-order-and-count): Order and count
+
+**Preserved**: the selection runs once, where it was.
+The arguments are names of variables, so evaluating them does nothing; a by-value parameter copies a scalar that the selection only reads and nothing aliases.
+Cases: `expression/evaluation-order`, `statements/loop-with-break`.
+
+## [H-8](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-8-arguments-that-are-not-always-evaluated): Arguments that are not always evaluated
+
+**Cannot arise**: the arguments are variables, which have no effects to skip or add.
+A selection in an unevaluated operand is **Refused**.
+Cases: `selection/unevaluated-operand`.
+
+## [H-9](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-9-constants): Constants
+
+**Preserved**: the new function is `constexpr` or `consteval` when the enclosing function or lambda is, so the call is a constant wherever the selection was.
+**Refused**: a selection that must be a constant expression (a `case` label, an array bound), the initializer of a constant when the new function is not `constexpr`, and a constant that the selection names without needing its definition.
+The compiler rejects whatever else stops being a constant.
+Cases: `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`.
+
+## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-10-arithmetic-context): Arithmetic context
+
+**Preserved**: parameter and return types are the types of the variables and of the selection, so nothing is converted, and `verify` compares the types.
+A `#pragma` that could set the floating-point mode differently for the new function is **Refused**.
+**Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression may do so differently across the call; the standard allows either result.
+Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`.
+
+## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-11-copies-of-values): Copies of values
+
+**Preserved**: only scalars that the selection only reads and nothing aliases are copied; every other variable is passed by reference, and a variable that the result refers to always is.
+A class prvalue is returned without a copy.
+Cases: `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`.
+
+## [H-12](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-12-identity-of-objects-and-functions): Identity of objects and functions
+
+**Preserved**: references and `this` keep the identity of objects.
+The address of the new function is never taken.
+A selection that observes its function is **Refused** (see H-20).
+Cases: `expression/lvalue-assigned`, `member/uses-this`.
+
+## [H-13](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-13-lifetime): Lifetime
+
+**Refused** by `SelectionAnalysis`: a temporary that would be destroyed when the function returns, a variable declared in the selection that needs destruction or has a cleanup attribute, a declaration used after the selection, and `alloca`.
+Cases: `selection/temporary-destroyed-early`, `selection/destructor-runs-early`, `selection/cleanup-attribute`, `selection/declaration-used-after`, `selection/alloca`, `statements/local-declarations-stay-inside`.
+
+## [H-14](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-14-initialization-of-the-types-or-modules-involved): Initialization of the types or modules involved
+
+**Cannot arise**: a function adds no initialization, and a new member function does not change the layout of its class.
+A selection that uses a static local, or initializes one, is **Refused**.
+Cases: `refuse/uses-static-local`.
+
+## [H-15](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-15-failure): Failure
+
+**Preserved**: the new function is never `noexcept`, which `verify` checks, so an exception leaves it as it left the selection and reaches the same handlers, and a `noexcept` enclosing function still terminates.
+**Limitation**: the call uses one more stack frame, so a program at the edge of its stack can overflow.
+Cases: `context/noexcept-function-with-handler`.
+
+## [H-16](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-16-suspension-and-concurrency): Suspension and concurrency
+
+**Refused**: a selection with `co_await`, `co_yield` or `co_return`, or in a coroutine.
+Otherwise **Cannot arise**: the same code runs on the same thread, on the same objects.
+
+## [H-17](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-17-access-linkage-and-scope-of-the-new-place): Access, linkage and scope of the new place
+
+**Preserved**: a selection that uses `this` or a non-public member becomes a private member of the same class, which has the same access.
+**Refused** by `MethodPlanner::findNewHome`: access that the enclosing function has only as a friend, anything declared in the enclosing function that is not passed (a static local, a local type, enumerator or `using`), a function declared after the new function's place, and a `static` function in a header.
+`verify` checks the linkage and access of the new function, and the compiler the rest.
+Cases: `member/uses-private-static-member`, `member/no-members-used-becomes-free-function`, `refuse/friend-uses-private-member`, `refuse/friend-defined-in-class`, `refuse/uses-static-local`, `refuse/uses-local-enumerator`, `refuse/local-type`, `refuse/using-directive-in-function`, `refuse/calls-enclosing-function-declared-later`, `refuse/free-function-in-header`, `refuse/member-of-local-class`.
+
+## [H-18](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-18-attributes-and-markers-tied-to-a-declaration): Attributes and markers tied to a declaration
+
+**Refused**: an enclosing function with an attribute outside the list known to leave the body alone, a `#pragma` directly before the function, and a linkage specification the new function would end up in.
+Cases: `refuse/attribute-the-tool-does-not-know`, `refuse/pragma-before-function`, `refuse/linkage-specification-before-function`.
+
+## [H-19](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-19-code-the-tool-does-not-see-in-this-configuration): Code the tool does not see in this configuration
+
+**Refused**: a new name that is written in code that conditional compilation skips, a macro in the selection, a directive between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
+**Limitation**: code that only another `compile_commands.json` compiles.
+Cases: `name/in-conditionally-excluded-code`, `selection/macro-in-selection`, `refuse/pragma-before-selection`, `refuse/class-with-directive-in-body`.
+
+## [H-20](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-20-where-code-runs-seen-from-inside): Where code runs, seen from inside
+
+**Refused** by `SelectionAnalysis`: `__func__`, `std::source_location::current()`, and calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`.
+**Limitation**: stack traces, debuggers and profilers show one more function.
+Cases: `selection/function-name`, `selection/alloca`.

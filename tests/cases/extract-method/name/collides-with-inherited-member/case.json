@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "sides"
+  },
+  "refuse": "name-collision",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.member.lookup]",
+    "C++ [basic.scope.hiding]"
+  ],
+  "notes": "A base class declares the new name; a member of the derived class with that name would hide it from every caller."
+}

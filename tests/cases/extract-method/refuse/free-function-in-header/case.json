@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "product"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [dcl.inline]"
+  ],
+  "notes": "An inline function in a header that called a function with internal linkage would break the one-definition rule."
+}

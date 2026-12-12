@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [class.local]"
+  ],
+  "notes": "A local class can't get a member that is defined before the function it is in."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "findFirstNegative"
+  },
+  "spec": [
+    "C++ [stmt.break]",
+    "C++ [stmt.iter]"
+  ],
+  "notes": "A break that leaves a loop inside the selection stays inside the new function."
+}

@@ -1,0 +1,8 @@
+{
+  "refuse": "target-typed-expression",
+  "spec": [
+    "C++ [expr.context]",
+    "C++ [dcl.type.cv]"
+  ],
+  "notes": "Naming a volatile object as a discarded statement reads it; a call that returns a reference to it does not."
+}

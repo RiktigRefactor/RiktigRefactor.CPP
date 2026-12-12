@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "mixed"
+  },
+  "refuse": "directive-in-the-way",
+  "spec": [
+    "C++ [cpp.pragma]"
+  ],
+  "notes": "A pragma is written directly before the enclosing function, and the new function would come between them."
+}

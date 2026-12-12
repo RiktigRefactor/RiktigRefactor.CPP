@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "area"
+  },
+  "spec": [
+    "C++ [class.access.spec]",
+    "C++ [class.mfct]"
+  ],
+  "notes": "The class already ends in a private section, so the declaration goes there without a new access specifier."
+}

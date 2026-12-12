@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "length"
+  },
+  "refuse": "name-collision",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.member.lookup]",
+    "C++ [basic.scope.hiding]"
+  ],
+  "notes": "A base class outside the workspace declares the new name, which no file of the workspace spells."
+}

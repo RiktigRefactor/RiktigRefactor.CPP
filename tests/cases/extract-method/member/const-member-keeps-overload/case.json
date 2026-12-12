@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "firstValue"
+  },
+  "spec": [
+    "C++ [class.mfct.non.static]",
+    "C++ [over.match.funcs]",
+    "C++ [dcl.type.cv]"
+  ],
+  "notes": "The enclosing member is const, so the new member is const too and the call in the selection still chooses the const overload."
+}

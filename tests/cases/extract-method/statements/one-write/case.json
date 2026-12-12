@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "sumUpTo"
+  },
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [dcl.ref]"
+  ],
+  "notes": "Several statements that write one variable read later."
+}

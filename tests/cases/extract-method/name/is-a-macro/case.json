@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "CHECKED"
+  },
+  "refuse": "macro-involved",
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "notes": "The new name is a macro, which would replace the name of the new function."
+}

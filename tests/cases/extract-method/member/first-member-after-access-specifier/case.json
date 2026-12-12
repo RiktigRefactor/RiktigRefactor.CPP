@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "spec": [
+    "C++ [class.access.spec]",
+    "C++ [class.mem]"
+  ],
+  "notes": "The enclosing member comes first under public:, in a class that is private before it; the new member goes before the access specifier and stays private."
+}

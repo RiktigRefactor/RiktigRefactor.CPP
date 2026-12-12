@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "twiceOf"
+  },
+  "spec": [
+    "C++ [namespace.def]",
+    "C++ [basic.link]"
+  ],
+  "notes": "The enclosing function is in a namespace and indented; the new function goes in the same namespace, and the comment above the enclosing function stays with it."
+}

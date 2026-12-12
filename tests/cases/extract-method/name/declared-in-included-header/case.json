@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "lldiv"
+  },
+  "refuse": "name-collision",
+  "spec": [
+    "C++ [basic.lookup.argdep]",
+    "C++ [basic.scope.namespace]"
+  ],
+  "notes": "A header the file includes declares the new name, which no file of the workspace spells."
+}

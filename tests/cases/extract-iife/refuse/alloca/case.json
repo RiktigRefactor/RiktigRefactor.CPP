@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [basic.stc.auto]"
+  ],
+  "notes": "Memory from alloca is freed when the function that called it returns, which would be the new function."
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "limit"
+  },
+  "refuse": "name-collision",
+  "spec": [
+    "C++ [basic.scope.namespace]",
+    "C++ [over.load]"
+  ],
+  "notes": "A function at namespace scope has the new name; the new function would overload it."
+}

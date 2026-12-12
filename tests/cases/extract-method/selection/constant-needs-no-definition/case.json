@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "capped"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [class.static.data]",
+    "C++ [expr.cond]"
+  ],
+  "notes": "The conditional expression is an lvalue that can refer to Max, which is only read and so needs no definition. Returning a reference to it would need one, and the program would not link."
+}

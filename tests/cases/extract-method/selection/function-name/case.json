@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.fct.def.general]"
+  ],
+  "notes": "__func__ would name the new function call operator."
+}

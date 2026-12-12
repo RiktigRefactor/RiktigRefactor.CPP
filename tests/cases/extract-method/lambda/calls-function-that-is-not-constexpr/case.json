@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "logTwice"
+  },
+  "spec": [
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]"
+  ],
+  "notes": "The selection calls a function that is not constexpr, so it could never be evaluated at compile time and the new function is not constexpr."
+}

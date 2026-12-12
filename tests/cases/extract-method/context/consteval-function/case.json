@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "tripled"
+  },
+  "spec": [
+    "C++ [dcl.consteval]",
+    "C++ [expr.const]"
+  ],
+  "notes": "The enclosing function is consteval, so the new function is consteval too."
+}

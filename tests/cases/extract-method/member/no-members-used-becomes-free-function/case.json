@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "half"
+  },
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [basic.link]"
+  ],
+  "notes": "A member function defined outside its class whose selection names no member: the new function is a static free function."
+}

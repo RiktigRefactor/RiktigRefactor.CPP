@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "current"
+  },
+  "spec": [
+    "C++ [dcl.type.decltype]",
+    "C++ [basic.stc.auto]"
+  ],
+  "notes": "The selection is a variable, an lvalue, so the new function returns a reference to it; the variable is passed by reference, because a reference to a by-value parameter would dangle."
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "begin"
+  },
+  "refuse": "conventional-name",
+  "spec": [
+    "C++ [stmt.ranged]",
+    "C++ [basic.lookup.argdep]"
+  ],
+  "notes": "A range-based for looks up begin by name, so a new function with that name could be called by code that does not call it today."
+}

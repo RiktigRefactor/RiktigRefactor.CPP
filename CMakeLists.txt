@@ -60,6 +60,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/EditMap.cpp
     src/riktig/NameChecks.cpp
     src/riktig/ExtractIife.cpp
+    src/riktig/ExtractMethod.cpp
     src/riktig/ExtractObjectFromArguments.cpp
     src/riktig/FunctionRefactoring.cpp
     src/riktig/Independence.cpp
@@ -82,6 +83,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/InlineVariable.cpp
     src/riktig/RemoveUnusedInclude.cpp
     src/riktig/IntroduceGuardClause.cpp
+    src/riktig/SelectionAnalysis.cpp
     src/riktig/SourceText.cpp
     src/riktig/Verification.cpp
     src/riktig/ReportIssue.cpp
