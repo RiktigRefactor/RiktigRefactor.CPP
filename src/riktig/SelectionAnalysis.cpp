@@ -864,9 +864,9 @@ void SelectionAnalysis::checkExpressionSelection() {
         breakPrecondition(codes::TargetTypedExpression,
                           "The selection names a function or an overload set, whose meaning depends on its use.");
     }
-    if (const auto *record = expression->getType()->getAsCXXRecordDecl();
-        record && expression->isPRValue() && record->canPassInRegisters() &&
-        constructionCanKeepItsAddress(expression)) {
+    if (const auto *record = expression->getType()->getAsCXXRecordDecl(); record && expression->isPRValue() &&
+                                                                          record->canPassInRegisters() &&
+                                                                          constructionCanKeepItsAddress(expression)) {
         breakPrecondition(codes::TemporaryLifetime,
                           "The selection constructs an object by code that could keep its address, and a " + callable_ +
                               " may return an object of its type in registers, as a copy at another address.");
