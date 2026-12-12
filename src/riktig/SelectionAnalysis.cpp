@@ -199,6 +199,39 @@ class AliasFinder : public RecursiveASTVisitor<AliasFinder> {
     ASTContext &context_;
 };
 
+// Constructing the object runs code that can keep its address: a constructor that is not trivial, a default member
+// initializer, or a function whose result initializes it.
+bool constructionCanKeepItsAddress(const VarDecl *variable) {
+    if (!variable->getType()->getBaseElementTypeUnsafe()->isRecordType() || !variable->getInit()) {
+        return false;
+    }
+    struct Finder : RecursiveASTVisitor<Finder> {
+        bool found = false;
+        bool TraverseLambdaExpr(LambdaExpr *lambda) {
+            for (auto *initializer : lambda->capture_inits()) {
+                if (initializer) {
+                    TraverseStmt(initializer);
+                }
+            }
+            return true;
+        }
+        bool VisitCXXConstructExpr(CXXConstructExpr *construction) {
+            found = found || !construction->getConstructor()->isTrivial();
+            return true;
+        }
+        bool VisitCXXDefaultInitExpr(CXXDefaultInitExpr * /*unused*/) {
+            found = true;
+            return true;
+        }
+        bool VisitCallExpr(CallExpr *call) {
+            found = found || call->getType()->isRecordType();
+            return true;
+        }
+    } finder;
+    finder.TraverseStmt(const_cast<Expr *>(variable->getInit()));
+    return finder.found;
+}
+
 bool containsSourceLocationBuiltin(const Stmt *statement) {
     if (!statement) {
         return false;
@@ -936,6 +969,13 @@ void SelectionAnalysis::checkStatementSelection() {
                                   "`" + variable->getNameAsString() +
                                       "` is referred to by a pointer or reference that could outlive the " + callable_ +
                                       ", whose return ends its lifetime before the rest of its block runs.",
+                                  variable->getLocation(), "Extend the selection to the end of the block.");
+            } else if (constructionCanKeepItsAddress(variable)) {
+                breakPrecondition(codes::DestructorTiming,
+                                  "`" + variable->getNameAsString() +
+                                      "` is constructed by code that could keep its address, which could outlive "
+                                      "the " +
+                                      callable_ + ", whose return ends its lifetime before the rest of its block runs.",
                                   variable->getLocation(), "Extend the selection to the end of the block.");
             }
         }
