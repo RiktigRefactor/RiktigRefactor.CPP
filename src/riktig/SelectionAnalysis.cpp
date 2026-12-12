@@ -827,9 +827,10 @@ void SelectionAnalysis::checkExpressionSelection() {
     }
     if (isa<DeclRefExpr, MemberExpr>(expression->IgnoreImplicit()) && expression->isGLValue() &&
         isDeducedAsDecltypeAuto(*context_, expression)) {
-        breakPrecondition(codes::TargetTypedExpression,
-                          "The selection is a variable or member that `decltype(auto)` deduces the declared type of; it "
-                          "would deduce a reference from a call that returns it.");
+        breakPrecondition(
+            codes::TargetTypedExpression,
+            "The selection is a variable or member that `decltype(auto)` deduces the declared type of; it "
+            "would deduce a reference from a call that returns it.");
     }
     if (isMovedFromByReturnOrThrow(*context_, expression)) {
         breakPrecondition(codes::TargetTypedExpression,
