@@ -199,10 +199,10 @@ class AliasFinder : public RecursiveASTVisitor<AliasFinder> {
     ASTContext &context_;
 };
 
-// Constructing the object runs code that can keep its address: a constructor that is not trivial, a default member
+// Constructing an object runs code that can keep its address: a constructor that is not trivial, a default member
 // initializer, or a function whose result initializes it.
-bool constructionCanKeepItsAddress(const VarDecl *variable) {
-    if (!variable->getType()->getBaseElementTypeUnsafe()->isRecordType() || !variable->getInit()) {
+bool constructionCanKeepItsAddress(const Expr *initializer) {
+    if (!initializer || !initializer->getType()->getBaseElementTypeUnsafe()->isRecordType()) {
         return false;
     }
     struct Finder : RecursiveASTVisitor<Finder> {
@@ -228,7 +228,7 @@ bool constructionCanKeepItsAddress(const VarDecl *variable) {
             return true;
         }
     } finder;
-    finder.TraverseStmt(const_cast<Expr *>(variable->getInit()));
+    finder.TraverseStmt(const_cast<Expr *>(initializer));
     return finder.found;
 }
 
@@ -864,6 +864,13 @@ void SelectionAnalysis::checkExpressionSelection() {
         breakPrecondition(codes::TargetTypedExpression,
                           "The selection names a function or an overload set, whose meaning depends on its use.");
     }
+    if (const auto *record = expression->getType()->getAsCXXRecordDecl();
+        record && expression->isPRValue() && record->canPassInRegisters() &&
+        constructionCanKeepItsAddress(expression)) {
+        breakPrecondition(codes::TemporaryLifetime,
+                          "The selection constructs an object by code that could keep its address, and a " + callable_ +
+                              " may return an object of its type in registers, as a copy at another address.");
+    }
     if (isMultiplicationThatCanBeContracted(*context_, expression)) {
         breakPrecondition(codes::UnsupportedContext,
                           "The selection is a floating-point multiplication that the addition or subtraction around "
@@ -978,7 +985,8 @@ void SelectionAnalysis::checkStatementSelection() {
                                       "` is referred to by a pointer or reference that could outlive the " + callable_ +
                                       ", whose return ends its lifetime before the rest of its block runs.",
                                   variable->getLocation(), "Extend the selection to the end of the block.");
-            } else if (constructionCanKeepItsAddress(variable)) {
+            } else if (variable->getType()->getBaseElementTypeUnsafe()->isRecordType() &&
+                       constructionCanKeepItsAddress(variable->getInit())) {
                 breakPrecondition(codes::DestructorTiming,
                                   "`" + variable->getNameAsString() +
                                       "` is constructed by code that could keep its address, which could outlive "
