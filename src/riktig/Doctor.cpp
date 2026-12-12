@@ -20,23 +20,23 @@ const char *const skipped = "skipped";
 
 // The refactoring commands, in the order of the usage text. This tool has no experimental refactorings.
 const std::vector<DoctorRefactoring> supportedRefactorings = {
-    {"rename", false},
-    {"extract-iife", false},
-    {"make-method-static", false},
-    {"move-static-member", false},
-    {"convert-to-instance-method", false},
-    {"extract-object-from-arguments", false},
-    {"return-from-each-branch", false},
-    {"extract-variable", false},
-    {"extract-constant", false},
-    {"replace-parameter-with-value", false},
-    {"inline-function", false},
-    {"replace-duplicate-method", false},
-    {"remove-dead-assignment", false},
-    {"inline-variable", false},
-    {"remove-unused-include", false},
-    {"introduce-guard-clause", false},
-    {"unroll-loop", false},
+    {.name = "rename", .experimental = false},
+    {.name = "extract-iife", .experimental = false},
+    {.name = "make-method-static", .experimental = false},
+    {.name = "move-static-member", .experimental = false},
+    {.name = "convert-to-instance-method", .experimental = false},
+    {.name = "extract-object-from-arguments", .experimental = false},
+    {.name = "return-from-each-branch", .experimental = false},
+    {.name = "extract-variable", .experimental = false},
+    {.name = "extract-constant", .experimental = false},
+    {.name = "replace-parameter-with-value", .experimental = false},
+    {.name = "inline-function", .experimental = false},
+    {.name = "replace-duplicate-method", .experimental = false},
+    {.name = "remove-dead-assignment", .experimental = false},
+    {.name = "inline-variable", .experimental = false},
+    {.name = "remove-unused-include", .experimental = false},
+    {.name = "introduce-guard-clause", .experimental = false},
+    {.name = "unroll-loop", .experimental = false},
 };
 
 struct ParsedVersion {
@@ -117,8 +117,11 @@ llvm::Expected<std::map<std::string, std::string>> fetchDistTagsWithCurl(const s
     }
     llvm::FileRemover removeError(errorPath);
     std::vector<llvm::StringRef> arguments = {*curl, "--silent", "--show-error", "--fail", "--max-time", "10", url};
-    std::optional<llvm::StringRef> redirects[] = {std::nullopt, llvm::StringRef(outputPath),
-                                                  llvm::StringRef(errorPath)};
+    std::optional<llvm::StringRef> redirects[] = {
+        std::nullopt,
+        llvm::StringRef(outputPath),
+        llvm::StringRef(errorPath),
+    };
     int exitCode = llvm::sys::ExecuteAndWait(*curl, arguments, std::nullopt, redirects);
     if (exitCode != 0) {
         std::string message = "registry could not be reached";
@@ -162,28 +165,32 @@ std::optional<std::string> variableFromProcess(const std::string &name) {
 void checkNewerVersion(DoctorReport &report) {
     const auto &environment = report.environment;
     if (auto reason = reasonToSkipNewerVersionCheck(environment)) {
-        report.newerVersion = {skipped, "not checked: " + *reason};
+        report.newerVersion = {.status = skipped, .detail = "not checked: " + *reason};
         return;
     }
     auto distTags = environment.fetchDistTags();
     if (!distTags) {
-        report.newerVersion = {"error", "could not ask the npm registry: " + llvm::toString(distTags.takeError())};
+        report.newerVersion = {.status = "error",
+                               .detail = "could not ask the npm registry: " + llvm::toString(distTags.takeError())};
         return;
     }
     if (auto newer = newerVersionOf(environment.toolVersion, *distTags)) {
-        report.newerVersion = {"available", std::string(ToolName) + " " + newer->second + " is available; this is " +
-                                                environment.toolVersion + ". Update with: npm install --global " +
-                                                ToolName + "@" + newer->first};
+        report.newerVersion = {
+            .status = "available",
+            .detail = std::string(ToolName) + " " + newer->second + " is available; this is " +
+                      environment.toolVersion + ". Update with: npm install --global " + ToolName + "@" + newer->first,
+        };
         report.newerVersionNumber = newer->second;
         report.newerVersionTag = newer->first;
         return;
     }
-    report.newerVersion = {"current", "no newer version on npm"};
+    report.newerVersion = {.status = "current", .detail = "no newer version on npm"};
 }
 
 void checkWorkspace(DoctorReport &report, const std::optional<std::string> &workspace) {
     if (!workspace) {
-        report.workspace = {skipped, "no --workspace given, so the workspace and git checks were skipped"};
+        report.workspace = {.status = skipped,
+                            .detail = "no --workspace given, so the workspace and git checks were skipped"};
         return;
     }
     auto path = normalizedAbsolutePath(*workspace, report.environment.currentDirectory);
@@ -191,10 +198,10 @@ void checkWorkspace(DoctorReport &report, const std::optional<std::string> &work
     auto loaded = Workspace::load(path);
     if (!loaded) {
         // A missing compile_commands.json is an error that exits with 2, not a refusal with a code.
-        report.workspace = {"failed", llvm::toString(loaded.takeError())};
+        report.workspace = {.status = "failed", .detail = llvm::toString(loaded.takeError())};
         return;
     }
-    report.workspace = {"loaded", ""};
+    report.workspace = {.status = "loaded", .detail = ""};
     report.workspaceLoadedWith =
         "compile_commands.json (" + std::to_string(loaded->translationUnits().size()) +
         (loaded->translationUnits().size() == 1 ? " translation unit)" : " translation units)");
@@ -224,26 +231,28 @@ std::optional<std::string> findGitRoot(const std::string &directory) {
 
 void checkGit(DoctorReport &report, const std::optional<std::string> &workspace) {
     if (!workspace) {
-        report.git = {skipped, "not checked: no --workspace given"};
+        report.git = {.status = skipped, .detail = "not checked: no --workspace given"};
         return;
     }
     if (!report.environment.gitIsOnPath()) {
-        report.git = {"missing", "git is not on the path; --commit needs it"};
+        report.git = {.status = "missing", .detail = "git is not on the path; --commit needs it"};
         return;
     }
     std::string path = normalizedAbsolutePath(*workspace, report.environment.currentDirectory);
     std::string directory = llvm::sys::fs::is_directory(path) ? path : std::string(llvm::sys::path::parent_path(path));
     if (!findGitRoot(directory)) {
-        report.git = {"not-a-repository", "`" + directory + "` is not in a git repository; --commit needs one"};
+        report.git = {.status = "not-a-repository",
+                      .detail = "`" + directory + "` is not in a git repository; --commit needs one"};
         return;
     }
-    report.git = {"ok", "git is on the path and the workspace is in a git repository"};
+    report.git = {.status = "ok", .detail = "git is on the path and the workspace is in a git repository"};
 }
 
 void checkSkill(DoctorReport &report) {
     const auto &environment = report.environment;
     if (environment.getVariable("CLAUDECODE") != std::optional<std::string>("1")) {
-        report.skill = {skipped, "not checked: not running under Claude Code (CLAUDECODE is not 1)"};
+        report.skill = {.status = skipped,
+                        .detail = "not checked: not running under Claude Code (CLAUDECODE is not 1)"};
         return;
     }
     auto skillPathUnder = [](llvm::StringRef claudeDirectory) {
@@ -278,12 +287,14 @@ void checkSkill(DoctorReport &report) {
         }
     }
     if (report.skillLocations.empty()) {
-        report.skill = {"not-found",
-                        std::string("no skill found; Claude Code may still have it from a place doctor cannot see, "
-                                    "such as a plugin. To install one, run: ") +
-                            ToolName + " install"};
+        report.skill = {
+            .status = "not-found",
+            .detail = std::string("no skill found; Claude Code may still have it from a place doctor cannot see, "
+                                  "such as a plugin. To install one, run: ") +
+                      ToolName + " install",
+        };
     } else {
-        report.skill = {"found", "Claude Code can find the skill"};
+        report.skill = {.status = "found", .detail = "Claude Code can find the skill"};
     }
 }
 
@@ -294,7 +305,7 @@ std::optional<std::pair<std::string, std::string>> newerVersionOf(const std::str
     std::vector<std::string> tagsToCompare = {"latest"};
     auto installed = parseVersion(installedVersion);
     if (installed && installed->isPrerelease) {
-        tagsToCompare.push_back("next");
+        tagsToCompare.emplace_back("next");
     }
     std::optional<std::pair<std::string, std::string>> newest;
     for (const auto &tag : tagsToCompare) {
@@ -365,12 +376,12 @@ std::string DoctorReport::render() const {
 }
 
 llvm::json::Value DoctorReport::toJson() const {
-    llvm::json::Object newer{{"status", newerVersion.status}, {"detail", newerVersion.detail}};
+    llvm::json::Object newer{{.K = "status", .V = newerVersion.status}, {.K = "detail", .V = newerVersion.detail}};
     if (newerVersionNumber) {
         newer["version"] = *newerVersionNumber;
         newer["tag"] = *newerVersionTag;
     }
-    llvm::json::Object workspaceObject{{"status", workspace.status}};
+    llvm::json::Object workspaceObject{{.K = "status", .V = workspace.status}};
     if (workspacePath) {
         workspaceObject["path"] = *workspacePath;
     }
@@ -382,24 +393,34 @@ llvm::json::Value DoctorReport::toJson() const {
     }
     llvm::json::Array refactoringArray;
     for (const auto &refactoring : refactorings) {
-        refactoringArray.push_back(
-            llvm::json::Object{{"name", refactoring.name}, {"experimental", refactoring.experimental}});
+        refactoringArray.push_back(llvm::json::Object{{.K = "name", .V = refactoring.name},
+                                                      {.K = "experimental", .V = refactoring.experimental}});
     }
     llvm::json::Array locations;
     for (const auto &location : skillLocations) {
         locations.push_back(location);
     }
     return llvm::json::Object{
-        {"tool", llvm::json::Object{{"name", ToolName},
-                                    {"version", environment.toolVersion},
-                                    {"operatingSystem", environment.operatingSystem},
-                                    {"runtime", environment.runtime}}},
-        {"newerVersion", std::move(newer)},
-        {"workspace", std::move(workspaceObject)},
-        {"refactorings", std::move(refactoringArray)},
-        {"git", llvm::json::Object{{"status", git.status}, {"detail", git.detail}}},
-        {"skill",
-         llvm::json::Object{{"status", skill.status}, {"detail", skill.detail}, {"locations", std::move(locations)}}},
+        {
+            .K = "tool",
+            .V =
+                llvm::json::Object{
+                    {.K = "name", .V = ToolName},
+                    {.K = "version", .V = environment.toolVersion},
+                    {.K = "operatingSystem", .V = environment.operatingSystem},
+                    {.K = "runtime", .V = environment.runtime},
+                },
+        },
+        {.K = "newerVersion", .V = std::move(newer)},
+        {.K = "workspace", .V = std::move(workspaceObject)},
+        {.K = "refactorings", .V = std::move(refactoringArray)},
+        {.K = "git", .V = llvm::json::Object{{.K = "status", .V = git.status}, {.K = "detail", .V = git.detail}}},
+        {
+            .K = "skill",
+            .V = llvm::json::Object{{.K = "status", .V = skill.status},
+                                    {.K = "detail", .V = skill.detail},
+                                    {.K = "locations", .V = std::move(locations)}},
+        },
     };
 }
 
