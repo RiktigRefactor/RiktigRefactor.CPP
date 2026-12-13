@@ -16,6 +16,16 @@ namespace codes = refusal_codes;
 IifePlanner::IifePlanner(const Workspace &workspace, const ExtractIifeRequest &request)
     : SelectionAnalysis(workspace, request.file, request.from, request.to, "lambda") {}
 
+void IifePlanner::checkResultType() {
+    if (const auto *record = expression_ ? expression_->getType()->getAsCXXRecordDecl() : nullptr;
+        record && record->isLambda()) {
+        breakPrecondition(codes::TypeNotNameable,
+                          "The selection is a lambda expression; the lambda call would return a copy of it, which has "
+                          "another closure type.",
+                          expression_->getBeginLoc());
+    }
+}
+
 std::optional<RefusalReason> IifePlanner::writeEdits() {
     parenthesized_ = expression_ && llvm::StringRef(text_).substr(0, start_).rtrim().ends_with("[");
     std::string header = parenthesized_ ? "([" : "[";
@@ -164,6 +174,7 @@ RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeReque
     if (auto refusal = planner.analyzeSelection()) {
         return refuse(*refusal);
     }
+    planner.checkResultType();
     if (planner.firstBrokenPrecondition()) {
         return refuse(*planner.firstBrokenPrecondition());
     }

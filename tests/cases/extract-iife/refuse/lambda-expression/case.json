@@ -1,0 +1,7 @@
+{
+  "refuse": "type-not-nameable",
+  "spec": [
+    "C++ [expr.prim.lambda.closure]"
+  ],
+  "notes": "Each lambda-expression has its own closure type, so the lambda call would return an object of a different type than the selected lambda-expression; code that names its type with `decltype` could see the difference."
+}

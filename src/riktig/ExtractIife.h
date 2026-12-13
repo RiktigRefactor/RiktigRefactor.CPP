@@ -19,6 +19,7 @@ class IifePlanner : public SelectionAnalysis {
   public:
     IifePlanner(const Workspace &workspace, const ExtractIifeRequest &request);
 
+    void checkResultType();
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
