@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "fail"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.cond]",
+    "C++ [expr.throw]"
+  ],
+  "notes": "An operand of `?:` may be void only when it is a throw-expression; a call of a function that returns void is not one."
+}

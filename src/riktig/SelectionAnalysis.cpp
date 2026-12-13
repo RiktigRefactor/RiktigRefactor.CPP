@@ -883,6 +883,12 @@ void SelectionAnalysis::checkExpressionSelection() {
                           "it can fuse with it into one operation, rounded once; the result of a call is rounded "
                           "before it is added.");
     }
+    if (isa<CXXThrowExpr>(ignoringParens(expression)) &&
+        isa_and_nonnull<AbstractConditionalOperator>(parentIgnoringParens(*context_, expression))) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection is a throw-expression in a conditional expression, whose other operand may "
+                          "have any type only because this one is a throw-expression; a call is not one.");
+    }
     if (expression->refersToBitField()) {
         breakPrecondition(codes::BitField,
                           "The selection is a bit-field, which a " + callable_ + " can't return by reference.");
