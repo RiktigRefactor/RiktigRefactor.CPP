@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "declare"
+  },
+  "refuse": "declaration-escapes",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [namespace.udir]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "A using-directive makes names visible to the end of its block, so `perMetre` after the selection depends on it."
+}

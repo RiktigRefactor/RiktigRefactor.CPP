@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "declare"
+  },
+  "refuse": "declaration-escapes",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.enum]",
+    "C++ [basic.scope.block]"
+  ],
+  "notes": "The enumerators of an unscoped enumeration are declared in the enclosing block, so `Scale` is used after the selection."
+}

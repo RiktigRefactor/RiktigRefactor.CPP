@@ -1017,16 +1017,31 @@ void SelectionAnalysis::checkStatementSelection() {
             if (!named) {
                 continue;
             }
-            auto identity = identityOf(named);
-            for (const auto &[key, identities] : unit_->bindings) {
-                if (identities.contains(identity) && key.location.file == file_ &&
-                    (key.location.offset < start_ || key.location.offset >= end_)) {
-                    breakPrecondition(codes::DeclarationEscapes,
-                                      "`" + named->getNameAsString() +
-                                          "` is declared in the selection and used after it, so it can't move into "
-                                          "the " +
-                                          callable_ + ".",
-                                      named->getLocation());
+            if (isa<UsingDirectiveDecl, UsingDecl, UsingEnumDecl>(named) && !selectionEndsBlock_) {
+                breakPrecondition(codes::DeclarationEscapes,
+                                  "The selection has a `using` declaration or directive, which the code after it "
+                                  "could rely on, so it can't move into the " +
+                                      callable_ + ".",
+                                  named->getLocation());
+            }
+            std::vector<const NamedDecl *> declared{named};
+            if (const auto *enumeration = dyn_cast<EnumDecl>(named); enumeration && !enumeration->isScoped()) {
+                for (const auto *enumerator : enumeration->enumerators()) {
+                    declared.push_back(enumerator);
+                }
+            }
+            for (const auto *escaping : declared) {
+                auto identity = identityOf(escaping);
+                for (const auto &[key, identities] : unit_->bindings) {
+                    if (identities.contains(identity) && key.location.file == file_ &&
+                        (key.location.offset < start_ || key.location.offset >= end_)) {
+                        breakPrecondition(codes::DeclarationEscapes,
+                                          "`" + escaping->getNameAsString() +
+                                              "` is declared in the selection and used after it, so it can't move "
+                                              "into the " +
+                                              callable_ + ".",
+                                          escaping->getLocation());
+                    }
                 }
             }
             const auto *variable = dyn_cast<VarDecl>(named);
