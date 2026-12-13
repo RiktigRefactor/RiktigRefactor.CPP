@@ -35,7 +35,10 @@ runs:
     - name: Install cmake and ninja (Windows on Arm)
       if: inputs.os == 'windows' && inputs.arch == 'arm64'
       shell: bash
-      run: mise install
+      # On the path themselves, as the action puts what it installs, since vcpkg runs cmake without mise's shims.
+      run: |
+        mise install
+        mise bin-paths >> "$GITHUB_PATH"
     - name: Visual Studio environment (Windows)
       if: inputs.os == 'windows'
       shell: pwsh
