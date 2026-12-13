@@ -1110,10 +1110,11 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     Qualifiers qualifiers;
     const auto *alias = aliasDeclaredInTemplateSpecialization(*context_, type, qualifiers);
     if (const auto *record = alias ? dyn_cast<CXXRecordDecl>(alias->getDeclContext()) : nullptr) {
-        auto recordType = TypeName::getFullyQualifiedType(QualType(context_->getCanonicalTagType(record)), *context_,
-                                                          /*WithGlobalNsPrefix=*/false);
+        // The specialization's own type, unlike a fully qualified copy of it, knows which of its template arguments
+        // are defaults, so they are left out.
         std::string declaration = qualifiers.empty() ? "" : qualifiers.getAsString(policy) + " ";
-        declaration += recordType.getAsString(policy) + "::" + alias->getNameAsString();
+        declaration +=
+            QualType(context_->getCanonicalTagType(record)).getAsString(policy) + "::" + alias->getNameAsString();
         if (isReference) {
             declaration += " &";
         } else if (!name.empty()) {
