@@ -862,6 +862,10 @@ void MethodPlanner::decideReturnType() {
         returnType_ = "void";
         return;
     }
+    if (mentionsTypeNamedByTheCompiler(type)) {
+        returnType_ = "auto";
+        return;
+    }
     auto written = declarationOfType(type, "");
     if (!written || mentionsFunctionLocalTypedef(type)) {
         breakPrecondition(codes::TypeNotNameable,

@@ -22,7 +22,7 @@ double invoice(double subtotal, double rate) {
 
 It is [Extract Non-capturing Lambda / IIFE](extract-iife.md) with a name and a new home, and it shares that refactoring's analysis of the selection.
 Local variables used in the selection become parameters with the same names, by value only for scalars that the selection only reads and that nothing aliases, and by reference otherwise.
-An lvalue or xvalue expression returns `decltype(auto)`; another expression returns its type, written out.
+An lvalue or xvalue expression returns `decltype(auto)`; another expression returns its type, written out, or `auto` for the type of `sizeof` or of a pointer difference, which the compiler names with a name no program can spell.
 
 ## Where the new function goes
 

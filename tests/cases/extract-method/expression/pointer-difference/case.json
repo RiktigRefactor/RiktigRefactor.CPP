@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "distanceBetween"
+  },
+  "spec": [
+    "C++ [expr.add]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "A pointer difference has the type `std::ptrdiff_t`, which the compiler names `__ptrdiff_t`; no program can spell that, so the new function returns `auto`."
+}

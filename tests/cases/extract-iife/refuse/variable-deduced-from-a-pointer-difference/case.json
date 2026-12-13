@@ -1,0 +1,8 @@
+{
+  "refuse": "type-not-nameable",
+  "spec": [
+    "C++ [expr.add]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "`distance` has the type of a pointer difference, which the compiler names `__ptrdiff_t`; no program can spell that for the parameter."
+}

@@ -42,6 +42,9 @@ class SelectionAnalysis {
   protected:
     // How to declare `name` with the type, written so that it means the same anywhere in the translation unit.
     std::optional<std::string> declarationOfType(clang::QualType type, llvm::StringRef name);
+    // The type of `sizeof` or of a pointer subtraction, which the compiler names `__size_t` or `__ptrdiff_t`: no
+    // program can spell those names, and the type they stand for depends on the target.
+    static bool mentionsTypeNamedByTheCompiler(clang::QualType type);
 
     const Workspace &workspace_;
     std::string requestedFile_; // relative to the workspace root, or absolute

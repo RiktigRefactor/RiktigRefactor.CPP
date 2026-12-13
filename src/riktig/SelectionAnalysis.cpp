@@ -1008,8 +1008,20 @@ void SelectionAnalysis::checkStatementSelection() {
     }
 }
 
+bool SelectionAnalysis::mentionsTypeNamedByTheCompiler(QualType type) {
+    struct Finder : RecursiveASTVisitor<Finder> {
+        bool found = false;
+        bool VisitPredefinedSugarType(PredefinedSugarType * /*unused*/) {
+            found = true;
+            return true;
+        }
+    } finder;
+    finder.TraverseType(type);
+    return finder.found;
+}
+
 std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, llvm::StringRef name) {
-    if (containsUnnameableType(type)) {
+    if (containsUnnameableType(type) || mentionsTypeNamedByTheCompiler(type)) {
         return std::nullopt;
     }
     bool isReference = type->isLValueReferenceType();
