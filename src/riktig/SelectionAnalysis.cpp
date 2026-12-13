@@ -1117,7 +1117,7 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
         if (isReference) {
             declaration += " &";
         } else if (!name.empty()) {
-            declaration += " ";
+            declaration += ' ';
         }
         return declaration + name.str();
     }
