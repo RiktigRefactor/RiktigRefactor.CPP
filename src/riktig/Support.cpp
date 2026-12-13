@@ -97,6 +97,50 @@ const Expr *withoutImplicit(const Expr *expression) {
     return expression;
 }
 
+static const Expr *operandOfParenthesesSignOrCast(const Expr *expression) {
+    if (const auto *parentheses = dyn_cast<ParenExpr>(expression)) {
+        return parentheses->getSubExpr();
+    }
+    if (const auto *conversion = dyn_cast<CastExpr>(expression)) {
+        return conversion->getSubExpr();
+    }
+    if (const auto *unary = dyn_cast<UnaryOperator>(expression);
+        unary && (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus)) {
+        return unary->getSubExpr();
+    }
+    return nullptr;
+}
+
+bool isFloatingPointMultiplication(const Expr *expression) {
+    while (const auto *operand = operandOfParenthesesSignOrCast(expression)) {
+        expression = operand;
+    }
+    const auto *multiplication = dyn_cast<BinaryOperator>(expression);
+    return multiplication && multiplication->getOpcode() == BO_Mul &&
+           multiplication->getType()->hasFloatingRepresentation();
+}
+
+bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return true;
+        }
+        const auto *parent = parents[0].get<Expr>();
+        if (parent && operandOfParenthesesSignOrCast(parent) == node.get<Expr>()) {
+            node = parents[0];
+            continue;
+        }
+        const auto *binary = dyn_cast_or_null<BinaryOperator>(parent);
+        if (!binary) {
+            return false;
+        }
+        auto opcode = binary->getOpcode();
+        return opcode == BO_Add || opcode == BO_Sub || opcode == BO_AddAssign || opcode == BO_SubAssign;
+    }
+}
+
 const FunctionDecl *enclosingFunctionOf(ASTContext &context, const DynTypedNode &start) {
     std::vector<DynTypedNode> pending{start};
     std::set<const void *> seen;

@@ -75,9 +75,9 @@ Cases: `context/constexpr-used-in-constant-initializer`, `context/consteval-func
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-10-arithmetic-context): Arithmetic context
 
 **Preserved**: parameter and return types are the types of the variables and of the selection, so nothing is converted, and `verify` compares the types.
-A `#pragma` that could set the floating-point mode differently for the new function is **Refused**.
-**Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression may do so differently across the call; the standard allows either result.
-Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`.
+A `#pragma` that could set the floating-point mode differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts and signs.
+**Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression in other ways may do so differently across the call; the standard allows either result.
+Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
 
 ## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-11-copies-of-values): Copies of values
 

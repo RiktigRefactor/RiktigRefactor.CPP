@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.pre]",
+    "C++ [expr.static.cast]",
+    "C++ [expr.add]"
+  ],
+  "notes": "Where the target has a fused multiply-add, the compiler may contract `x * y + z` into one operation rounded once, also through a cast of the product to its own type (and does on AArch64, giving -2^-54); a call between the multiplication and the addition rounds the product first, giving 0. Not an edge case for the naive check, because x86-64 without -mfma contracts neither."
+}
