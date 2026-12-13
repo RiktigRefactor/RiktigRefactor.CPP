@@ -1,4 +1,4 @@
-double totalCost(double price, int qty, double shipping) {
+int totalCost(int price, int qty, int shipping) {
     // begin-snippet: extract-variable-after
     auto subtotal = price * qty;
     return subtotal + shipping;
@@ -6,5 +6,5 @@ double totalCost(double price, int qty, double shipping) {
 }
 
 int main() {
-    return totalCost(2.5, 4, 1.0) == 11.0 ? 0 : 1;
+    return totalCost(3, 4, 5) == 17 ? 0 : 1;
 }

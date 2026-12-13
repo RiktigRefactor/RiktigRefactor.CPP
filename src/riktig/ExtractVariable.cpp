@@ -148,6 +148,12 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                            "The expression is used where a variable would change overload resolution, value category "
                            "or deduction (a reference parameter, a template argument, a return by reference).");
         }
+        if (isFloatingPointMultiplication(selected) && isOperandOfAddition(context, selected)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression is a floating-point multiplication that the addition or subtraction around "
+                           "it can fuse with into one operation, rounded once; a variable rounds the product before "
+                           "it is added.");
+        }
         IndependenceAnalysis independence(context, function);
         for (const Expr *earlier : placement.evaluatedBefore) {
             if (!independence.areIndependent(earlier, selected)) {
