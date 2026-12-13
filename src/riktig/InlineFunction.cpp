@@ -204,6 +204,12 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                            "The returned expression uses a lambda, `this`, `__func__`, a source location or typeid, "
                            "which mean something else where the call is.");
         }
+        if (isFloatingPointMultiplication(value) && isOperandOfAddition(context, call)) {
+            return problem(codes::UnsupportedContext,
+                           "The returned expression is a floating-point multiplication and the call is added or "
+                           "subtracted, which the compiler could then fuse into one operation, rounded once; the call "
+                           "rounds the product before it is added.");
+        }
         for (const auto *parameter : definition->parameters()) {
             auto type = parameter->getType();
             if (type->isReferenceType() || !type->isScalarType() || type->isMemberPointerType() ||
