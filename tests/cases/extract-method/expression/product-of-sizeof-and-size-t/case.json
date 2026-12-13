@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "bytesFor"
+  },
+  "spec": [
+    "C++ [expr.arith.conv]",
+    "C++ [support.types.layout]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "The product of `sizeof` and a `std::size_t` has the type `unsigned long` on this target, but where `long` has 32 bits `std::size_t` is `unsigned long long`; the new function returns `auto`, so that it returns the product as it is on every target."
+}

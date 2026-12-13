@@ -866,6 +866,13 @@ void MethodPlanner::decideReturnType() {
         returnType_ = "auto";
         return;
     }
+    // Arithmetic on `std::size_t` or `std::int64_t` can have the type they stand for on this target, such as `long`,
+    // with no alias; another target makes `long` narrower, and `auto` is the type of the arithmetic on every target.
+    if (const auto *builtin = dyn_cast<BuiltinType>(type.getTypePtr());
+        builtin && (builtin->getKind() == BuiltinType::Long || builtin->getKind() == BuiltinType::ULong)) {
+        returnType_ = "auto";
+        return;
+    }
     auto written = declarationOfType(type, "");
     if (!written || mentionsFunctionLocalTypedef(type)) {
         breakPrecondition(codes::TypeNotNameable,
