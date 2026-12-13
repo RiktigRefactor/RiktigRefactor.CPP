@@ -7,5 +7,5 @@
     "C++ [vector.overview]",
     "C++ [dcl.typedef]"
   ],
-  "notes": "`values.size()` has the type `std::vector<int>::size_type`, which fully qualified printing writes without the template arguments; the new function returns the type that `size_type` stands for."
+  "notes": "`values.size()` has the type `std::vector<int>::size_type`, which fully qualified printing writes without the template arguments; the new function names `size_type` as a member of `std::vector<int>`, since the type it stands for is spelled differently by each standard library."
 }

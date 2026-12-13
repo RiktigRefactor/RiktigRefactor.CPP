@@ -1,6 +1,6 @@
 #include <vector>
 
-static std::size_t countOf(std::vector<int> &values) {
+static std::vector<int>::size_type countOf(std::vector<int> &values) {
     return values.size();
 }
 
