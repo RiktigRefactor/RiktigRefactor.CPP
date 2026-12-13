@@ -84,6 +84,25 @@ const std::set<std::string> &namesWithARoleByConvention() {
         "get_return_object_on_allocation_failure",
         "intrusive_ptr_add_ref",
         "intrusive_ptr_release",
+        // Serialization libraries (Boost.Serialization, cereal) call these members through a class that the
+        // serialized class befriends, so a private member with the name is found.
+        "serialize",
+        "save",
+        "load",
+        "save_minimal",
+        "load_minimal",
+        "load_and_construct",
+        "save_construct_data",
+        "load_construct_data",
+        "prologue",
+        "epilogue",
+        "AbslHashValue",
+        "AbslStringify",
+        "AbslParseFlag",
+        "AbslUnparseFlag",
+        "qHash",
+        "range_begin",
+        "range_end",
     };
     return names;
 }

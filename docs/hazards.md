@@ -39,8 +39,8 @@ Cases: `name/collides-with-inherited-member`, `name/declared-in-library-base-cla
 
 ## [H-4](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-4-names-the-language-or-runtime-looks-up-by-convention): Names the language or runtime looks up by convention
 
-**Refused** by `checkName`: names the language or its library looks up, such as `main`, `begin`, `end`, `swap`, `get` and the coroutine and structured-binding names, and keywords.
-Cases: `name/has-a-role-by-convention`, `name/keyword`.
+**Refused** by `checkName`: names the language or its library looks up, such as `main`, `begin`, `end`, `swap`, `get` and the coroutine and structured-binding names, names that common libraries call through a befriended class, such as `serialize`, `save` and `load`, and keywords.
+Cases: `name/has-a-role-by-convention`, `name/serialization-hook`, `name/keyword`.
 
 ## [H-5](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-5-binding-at-run-time): Binding at run time
 

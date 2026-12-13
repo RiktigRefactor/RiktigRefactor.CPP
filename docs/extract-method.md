@@ -42,7 +42,7 @@ Comments directly before the enclosing function stay with it.
 
 It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 
-- the name is not an identifier, is a keyword or a macro, or has a role by convention, such as `main`, `begin` or `swap`;
+- the name is not an identifier, is a keyword or a macro, or has a role by convention, such as `main`, `begin`, `swap` or `serialize`;
 - the name is already written in a file of the workspace that the edited files' translation units read, so that it could come to mean the new function, or the new function could hide or overload what it means; for a `static` function, when the name appears anywhere in the translation unit, including the headers of libraries;
 - a base class has a member with the name;
 - the selection is not in a function body: a member initializer, a default argument, a default member initializer;

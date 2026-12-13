@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "serialize"
+  },
+  "refuse": "conventional-name",
+  "spec": [
+    "C++ [class.friend]",
+    "C++ [class.member.lookup]"
+  ],
+  "notes": "Boost.Serialization and cereal call a member named serialize, save or load through a class that the serialized class befriends, so even a private member with the name would be called by code that does not call it today."
+}
