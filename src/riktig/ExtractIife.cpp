@@ -47,7 +47,7 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
             footer = "); }(" + arguments + ")";
         }
         if (parenthesized_) {
-            footer += ")";
+            footer += ')';
         }
     } else {
         auto lineStart = llvm::StringRef(text_).substr(0, start_).rfind('\n') + 1;
