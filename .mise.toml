@@ -11,8 +11,7 @@ node = "24.22.3"
 "npm:markdownlint-cli2" = "0.24.2"
 
 [env]
-# Empty where conda's LLVM is disabled, as the release build disables it on Windows on Arm.
-RIKTIG_LLVM_ROOT = { value = "{% if 'conda:clangdev' in tools %}{{ tools['conda:clangdev'].path }}{% endif %}", tools = true }
+RIKTIG_LLVM_ROOT = { value = "{{ tools['conda:clangdev'].path }}", tools = true }
 
 [tasks.mdsnippets]
 description = "Update snippets and the table of contents in markdown files"

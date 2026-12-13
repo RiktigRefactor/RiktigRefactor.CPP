@@ -18,12 +18,16 @@ runs:
   steps:
     - name: Only cmake and ninja, unlocked (Windows on Arm)
       # conda-forge has no clangdev for Windows on Arm, so the lock file can't cover that platform, and mise would try
-      # to lock it there. The build needs only cmake and ninja; the static build replaces conda's LLVM.
+      # to lock it there. The build needs only cmake and ninja; the static build replaces conda's LLVM, which a config
+      # for this job alone replaces with the system's, so that .mise.toml's RIKTIG_LLVM_ROOT can still name its path.
+      # .mise.toml stays as it is, since the static LLVM cache key hashes it.
       if: inputs.os == 'windows' && inputs.arch == 'arm64'
       shell: bash
       run: |
+        printf '[tools]\n"conda:clangdev" = "system"\n"conda:clang-format" = "system"\n"conda:clang-tools" = "system"\n' > .mise.windows-arm64.toml
+        echo "MISE_ENV=windows-arm64" >> "$GITHUB_ENV"
         echo "MISE_LOCKFILE=false" >> "$GITHUB_ENV"
-        echo "MISE_DISABLE_TOOLS=conda:clangdev,conda:clang-format,conda:clang-tools,node,npm:markdownlint-cli2,dotnet" >> "$GITHUB_ENV"
+        echo "MISE_DISABLE_TOOLS=node,npm:markdownlint-cli2,dotnet" >> "$GITHUB_ENV"
     - name: Oldest macOS to run on (macOS)
       if: inputs.os == 'macos'
       shell: bash
