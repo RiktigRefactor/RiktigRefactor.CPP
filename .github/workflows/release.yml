@@ -103,7 +103,8 @@ jobs:
         run: |
           mkdir smoke
           if [ "${{ matrix.ext }}" = zip ]; then
-            unzip -q dist/riktig-cpp-*.zip -d smoke
+            # The Windows runners have no unzip.
+            (cd smoke && mise exec -- cmake -E tar xf ../dist/riktig-cpp-*.zip)
           else
             tar -xzf dist/riktig-cpp-*.tar.gz -C smoke
           fi
