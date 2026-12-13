@@ -1,8 +1,10 @@
-unsigned long name_size(int n) {
+#include <cstddef>
+
+std::size_t name_size(int n) {
     return sizeof(__func__);
 }
 
 int main() {
-    unsigned long r = /*|*/name_size(1);
+    std::size_t r = /*|*/name_size(1);
     return r == sizeof("name_size") ? 0 : 1;
 }
