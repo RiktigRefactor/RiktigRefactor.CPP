@@ -712,6 +712,41 @@ const TypedefNameDecl *aliasDeclaredInTemplateSpecialization(ASTContext &context
     }
 }
 
+// The specialization as a program writes it, such as `std::vector<int>`: its template's qualified name and its template
+// arguments up to the defaults that follow them, each fully qualified. Printing the specialization's type instead
+// writes a default as the template declares it, such as `std::allocator<_Tp>`.
+std::optional<std::string> nameOfSpecialization(ASTContext &context,
+                                                const ClassTemplateSpecializationDecl *specialization,
+                                                const PrintingPolicy &policy) {
+    if (!specialization->getDeclContext()->isFileContext()) {
+        return std::nullopt;
+    }
+    auto arguments = specialization->getTemplateArgs().asArray();
+    while (!arguments.empty() && arguments.back().getIsDefaulted()) {
+        arguments = arguments.drop_back();
+    }
+    std::string written;
+    llvm::raw_string_ostream out(written);
+    specialization->getSpecializedTemplate()->printQualifiedName(out, policy);
+    out << '<';
+    for (size_t index = 0; index < arguments.size(); ++index) {
+        const auto &argument = arguments[index];
+        if (index > 0) {
+            out << ", ";
+        }
+        if (argument.getKind() == TemplateArgument::Type) {
+            out << TypeName::getFullyQualifiedType(argument.getAsType(), context, /*WithGlobalNsPrefix=*/false)
+                       .getAsString(policy);
+        } else if (argument.getKind() == TemplateArgument::Integral) {
+            argument.print(policy, out, /*IncludeType=*/true);
+        } else {
+            return std::nullopt;
+        }
+    }
+    out << '>';
+    return written;
+}
+
 bool containsUnnameableType(QualType type) {
     type = type.getNonReferenceType();
     while (true) {
@@ -1109,12 +1144,10 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     // often an implementation's internal name, or a different alias on each standard library.
     Qualifiers qualifiers;
     const auto *alias = aliasDeclaredInTemplateSpecialization(*context_, type, qualifiers);
-    if (const auto *record = alias ? dyn_cast<CXXRecordDecl>(alias->getDeclContext()) : nullptr) {
-        // The specialization's own type, unlike a fully qualified copy of it, knows which of its template arguments
-        // are defaults, so they are left out.
+    const auto *specialization = alias ? dyn_cast<ClassTemplateSpecializationDecl>(alias->getDeclContext()) : nullptr;
+    if (auto written = specialization ? nameOfSpecialization(*context_, specialization, policy) : std::nullopt) {
         std::string declaration = qualifiers.empty() ? "" : qualifiers.getAsString(policy) + " ";
-        declaration +=
-            QualType(context_->getCanonicalTagType(record)).getAsString(policy) + "::" + alias->getNameAsString();
+        declaration += *written + "::" + alias->getNameAsString();
         if (isReference) {
             declaration += " &";
         } else if (!name.empty()) {
