@@ -17,7 +17,8 @@ IifePlanner::IifePlanner(const Workspace &workspace, const ExtractIifeRequest &r
     : SelectionAnalysis(workspace, request.file, request.from, request.to, "lambda") {}
 
 std::optional<RefusalReason> IifePlanner::writeEdits() {
-    std::string header = "[";
+    parenthesized_ = expression_ && llvm::StringRef(text_).substr(0, start_).rtrim().ends_with("[");
+    std::string header = parenthesized_ ? "([" : "[";
     if (needsThis_) {
         header += "this";
     }
@@ -44,6 +45,9 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
         } else {
             header += " -> decltype(auto) { return (";
             footer = "); }(" + arguments + ")";
+        }
+        if (parenthesized_) {
+            footer += ")";
         }
     } else {
         auto lineStart = llvm::StringRef(text_).substr(0, start_).rfind('\n') + 1;
@@ -135,7 +139,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
             } finder;
             finder.sourceManager = &unit.unit->getSourceManager();
             finder.file = file_;
-            finder.offset = headerBegin;
+            finder.offset = headerBegin + (parenthesized_ ? 1 : 0);
             finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
             if (!finder.call) {
                 return failed("The new lambda call was not found.");

@@ -15,6 +15,7 @@ A variable is passed by value only when it is a scalar that the selection only r
 Members are reached through `[this]`.
 An lvalue or xvalue expression returns `decltype(auto)`, so assigning to the result or taking its address works as before.
 Selected statements are re-indented one level inside the lambda's braces.
+A lambda right after `[`, as in a subscript, is parenthesized, since `[[` would begin an attribute.
 
 It refuses when it can't prove that wrapping keeps behavior, for example when:
 

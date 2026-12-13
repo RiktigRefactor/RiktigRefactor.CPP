@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.sub]",
+    "C++ [dcl.attr.grammar]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "Two `[` tokens in a row begin an attribute, so a lambda that is a subscript is parenthesized."
+}
