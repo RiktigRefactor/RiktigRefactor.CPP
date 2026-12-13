@@ -51,6 +51,25 @@ bool isImmutableLiteral(const Expr *expression) {
     return isa<IntegerLiteral, FloatingLiteral, CharacterLiteral, CXXBoolLiteralExpr, StringLiteral>(expression);
 }
 
+// The literal converts to a null pointer. A constant holding 0 is not a null pointer constant in standard C++, so a
+// conforming compiler rejects the constant there, even where this one accepts it, as clang does when it emulates MSVC.
+bool isConvertedToNullPointer(ASTContext &context, const Expr *literal) {
+    DynTypedNode node = DynTypedNode::create(*literal);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const auto *parent = parents[0].get<Expr>();
+        if (isa_and_nonnull<ParenExpr>(parent)) {
+            node = parents[0];
+            continue;
+        }
+        const auto *cast = dyn_cast_or_null<ImplicitCastExpr>(parent);
+        return cast && (cast->getCastKind() == CK_NullToPointer || cast->getCastKind() == CK_NullToMemberPointer);
+    }
+}
+
 // The outermost declaration, directly in a namespace or the translation unit, that holds the function.
 const Decl *topLevelDeclarationHolding(const FunctionDecl *function) {
     const Decl *declaration = function;
@@ -149,6 +168,10 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
             return problem(codes::TargetTypedExpression,
                            "The literal is used where a constant would change overload resolution, deduction, or the "
                            "type of something (a reference parameter, sizeof, an array bound, a template argument).");
+        }
+        if (isConvertedToNullPointer(context, literal)) {
+            return problem(codes::TargetTypedExpression,
+                           "The literal is a null pointer constant here, and a constant holding it is not one.");
         }
         if (const auto *string = dyn_cast<StringLiteral>(literal); string && !string->isOrdinary() &&
                                                                    !string->isUTF8() && !string->isWide() &&
