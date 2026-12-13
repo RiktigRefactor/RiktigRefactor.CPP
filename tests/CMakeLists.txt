@@ -1,4 +1,5 @@
 add_executable(riktig-cpp-case-runner
+    runner/CaseFiles.cpp
     runner/CaseRunner.cpp
     runner/NaiveExtractIife.cpp
     runner/NaiveExtractMethod.cpp
