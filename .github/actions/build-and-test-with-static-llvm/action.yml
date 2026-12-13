@@ -16,16 +16,26 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Skip conda's LLVM (Windows on Arm)
-      # conda-forge has no clangdev for Windows on Arm, and the static build replaces it.
+    - name: Only cmake and ninja, unlocked (Windows on Arm)
+      # conda-forge has no clangdev for Windows on Arm, so the lock file can't cover that platform, and mise would try
+      # to lock it there. The build needs only cmake and ninja; the static build replaces conda's LLVM.
       if: inputs.os == 'windows' && inputs.arch == 'arm64'
       shell: bash
-      run: echo "MISE_DISABLE_TOOLS=conda:clangdev,conda:clang-format,conda:clang-tools" >> "$GITHUB_ENV"
+      run: |
+        echo "MISE_LOCKFILE=false" >> "$GITHUB_ENV"
+        echo "MISE_DISABLE_TOOLS=conda:clangdev,conda:clang-format,conda:clang-tools,node,npm:markdownlint-cli2,dotnet" >> "$GITHUB_ENV"
     - name: Oldest macOS to run on (macOS)
       if: inputs.os == 'macos'
       shell: bash
       run: echo "MACOSX_DEPLOYMENT_TARGET=13.0" >> "$GITHUB_ENV"
     - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      with:
+        # The action installs with --locked wherever there is a lock file.
+        install: ${{ !(inputs.os == 'windows' && inputs.arch == 'arm64') }}
+    - name: Install cmake and ninja (Windows on Arm)
+      if: inputs.os == 'windows' && inputs.arch == 'arm64'
+      shell: bash
+      run: mise install
     - name: Visual Studio environment (Windows)
       if: inputs.os == 'windows'
       shell: pwsh
