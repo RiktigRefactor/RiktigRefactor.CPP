@@ -23,7 +23,7 @@ double invoice(double subtotal, double rate) {
 It is [Extract Non-capturing Lambda / IIFE](extract-iife.md) with a name and a new home, and it shares that refactoring's analysis of the selection.
 Local variables used in the selection become parameters with the same names, by value only for scalars that the selection only reads and that nothing aliases, and by reference otherwise.
 An lvalue or xvalue expression returns `decltype(auto)`; another expression returns its type, written out, or `auto` for the type of `sizeof` or of a pointer difference, which the compiler names with a name no program can spell, and for `long`, `long long` and their unsigned types with no alias, as arithmetic on `std::size_t` or `std::int64_t` can give on this target, and which another target makes narrower or a different type.
-A member alias of a class template, such as `std::vector<int>::size_type`, is written as a member of the class with its template arguments, since each standard library spells the type it stands for differently.
+A member alias of a class template that depends on the template arguments, such as `std::vector<int>::size_type` in some standard libraries, is written as a member of the specialization, without its default template arguments, since each standard library spells the type it stands for differently; one that does not depend on them is written as the type it stands for.
 
 ## Where the new function goes
 

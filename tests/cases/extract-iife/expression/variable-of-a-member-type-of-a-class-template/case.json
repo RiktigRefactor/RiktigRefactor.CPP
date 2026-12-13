@@ -1,8 +1,8 @@
 {
   "spec": [
     "C++ [temp.spec]",
-    "C++ [vector.overview]",
+    "C++ [temp.dep.type]",
     "C++ [dcl.typedef]"
   ],
-  "notes": "`count` has the type `std::vector<int>::size_type`, which fully qualified printing writes without the template arguments; the parameter names `size_type` as a member of `std::vector<int>`, since the type it stands for is spelled differently by each standard library."
+  "notes": "`count` has the type `Box<int>::size_type`, which does not depend on the template arguments, as `std::vector`'s does not in some standard libraries; fully qualified printing writes it without them. The parameter has the type that `size_type` stands for, the same in every specialization."
 }

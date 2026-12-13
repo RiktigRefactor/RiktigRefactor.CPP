@@ -4,8 +4,8 @@
   },
   "spec": [
     "C++ [temp.spec]",
-    "C++ [vector.overview]",
+    "C++ [temp.dep.type]",
     "C++ [dcl.typedef]"
   ],
-  "notes": "`values.size()` has the type `std::vector<int>::size_type`, which fully qualified printing writes without the template arguments; the new function names `size_type` as a member of `std::vector<int>`, since the type it stands for is spelled differently by each standard library."
+  "notes": "`box.size()` has the type `Box<int>::size_type`, which depends on the template arguments, as `std::vector`'s does in some standard libraries; fully qualified printing writes it without them. The new function writes it after the specialization, leaving out the default template argument."
 }
