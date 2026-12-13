@@ -468,6 +468,12 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     bool TraverseUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *expression) {
         return unevaluated([&] { return Base::TraverseUnaryExprOrTypeTraitExpr(expression); });
     }
+    bool TraverseStaticAssertDecl(StaticAssertDecl *declaration) {
+        ++staticAssertDepth_;
+        bool result = Base::TraverseStaticAssertDecl(declaration);
+        --staticAssertDepth_;
+        return result;
+    }
     bool TraverseCXXNoexceptExpr(CXXNoexceptExpr *expression) {
         return unevaluated([&] { return Base::TraverseCXXNoexceptExpr(expression); });
     }
@@ -526,6 +532,14 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            planner_.callable() + " can't refer to.",
                                        reference->getLocation());
             return true;
+        }
+        if (staticAssertDepth_ > 0) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "`" + variable->getNameAsString() +
+                                           "` is used in a `static_assert`, which needs a constant expression; in "
+                                           "the new " +
+                                           planner_.callable() + " it would be a parameter, which is not one.",
+                                       reference->getLocation());
         }
         if (unevaluatedDepth_ > 0) {
             planner_.breakPrecondition(codes::UnevaluatedOperand,
@@ -655,6 +669,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     bool isExpression_;
     int nestedFunctionDepth_ = 0;
     int unevaluatedDepth_ = 0;
+    int staticAssertDepth_ = 0;
     int loopDepth_ = 0;
     int switchDepth_ = 0;
 };

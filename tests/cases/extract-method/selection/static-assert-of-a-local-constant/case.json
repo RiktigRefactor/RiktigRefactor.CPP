@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "check"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.pre]",
+    "C++ [expr.const]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "The condition of a `static_assert` must be a constant expression; a parameter is not one, even when the argument is a constant."
+}
