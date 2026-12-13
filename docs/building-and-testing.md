@@ -14,6 +14,16 @@ See [UPDATING_DEPENDENCIES.md](../UPDATING_DEPENDENCIES.md) for moving to a newe
 Test cases live in `tests/cases`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md).
 Every input and expected program is compiled and run, and edge cases must fail under a deliberately naive implementation.
 
+The every-place tests try Extract Method and Extract Non-capturing Lambda / IIFE at every expression and every run of up to three statements in the programs of their cases, where features meet that no single case combines, and check that every program the refactoring accepts to change still passes its own assertion.
+They take hours, so they run only when `RIKTIG_EVERY_PLACE=1` is set, and are reported as skipped otherwise:
+
+```shell
+RIKTIG_EVERY_PLACE=1 ctest --test-dir build -R every-place --output-on-failure
+```
+
+To try the places of some cases only, run the program with a part of their path, such as `build/tests/riktig-cpp-every-place tests/cases/extract-method selection/`.
+It also lists the places that the tool refused only because its own final check failed, which are bugs too.
+
 ### Citing the C++ standard
 
 Every test case lists the sections of the C++ standard it covers in the `spec` field of its `case.json`, by stable name, written as `C++ [<name>]`, for example `C++ [over.match]`.

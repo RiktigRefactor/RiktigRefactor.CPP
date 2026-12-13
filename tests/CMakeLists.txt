@@ -25,6 +25,17 @@ add_test(NAME cli/help
     COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;--help"
         "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/help.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
 
+# Tries the extractions at every place of the cases' programs; it takes hours, so it runs only with
+# RIKTIG_EVERY_PLACE=1 and is otherwise reported as skipped.
+add_executable(riktig-cpp-every-place runner/CaseFiles.cpp runner/EveryPlace.cpp)
+target_link_libraries(riktig-cpp-every-place PRIVATE riktigrefactor-cpp)
+target_compile_definitions(riktig-cpp-every-place PRIVATE RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}")
+foreach(refactoring IN ITEMS extract-method extract-iife)
+    add_test(NAME every-place/${refactoring}
+        COMMAND riktig-cpp-every-place "${CMAKE_CURRENT_SOURCE_DIR}/cases/${refactoring}")
+    set_tests_properties(every-place/${refactoring} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 86400)
+endforeach()
+
 add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")
