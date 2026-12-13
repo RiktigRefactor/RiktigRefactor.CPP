@@ -34,7 +34,7 @@ It refuses, among others, when:
 - the initializer is converted to the variable's type, uses parentheses or braces, may be a null pointer constant (`0`), or the variable is not a scalar (`target-typed-expression`);
 - the value is not stable and there are several uses, the single use is not in the next statement, or the initializer reads a volatile object (`value-not-stable`);
 - something evaluated earlier in the use's statement may depend on the moved value (`evaluation-order`), or the use may run zero or several times (`evaluation-count`);
-- the variable is volatile, static, thread-local, `constexpr`, a reference or has attributes, shares its line with other code, is declared with other variables, is in a `for` header, or is used in a lambda (`unsupported-context`);
+- the variable is volatile, static, thread-local, `constexpr`, a reference or has attributes, shares its line with other code, is declared with other variables, is in a `for` header, or is used in a lambda, or the value is a floating-point multiplication that an addition or subtraction at a use could fuse with into one multiply-add (`unsupported-context`);
 - a use is in `sizeof`, `decltype`, `noexcept` or `typeid` (`unevaluated-operand`);
 - the declaration, the initializer or a use involves a macro, or the block has a preprocessor directive (`macro-involved`, `preprocessor-region`);
 - a comment on the declaration would be deleted (`comment-would-be-lost`);

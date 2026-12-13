@@ -479,6 +479,13 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
             if (auto problem = contextProblemOfUse(context, uses[index], block)) {
                 return problemAt(problem->code, problem->message, useRanges[index].begin);
             }
+            if (isFloatingPointMultiplication(initializerValue) && isOperandOfAddition(context, uses[index])) {
+                return problemAt(codes::UnsupportedContext,
+                                 "The value is a floating-point multiplication and the variable is added or "
+                                 "subtracted, which the compiler could then fuse into one operation, rounded once; "
+                                 "the variable rounds the product before it is added.",
+                                 useRanges[index].begin);
+            }
             if (classifyUse(context, uses[index]) != UseKind::Read) {
                 return problemAt(codes::NotAssignedOnce,
                                  "The variable is assigned, incremented, has its address taken or is bound to a "
