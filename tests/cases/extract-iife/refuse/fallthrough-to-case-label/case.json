@@ -1,0 +1,9 @@
+{
+  "refuse": "non-local-control-flow",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.attr.fallthrough]",
+    "C++ [stmt.switch]"
+  ],
+  "notes": "`[[fallthrough]];` must be followed by a `case` label of the enclosing switch, which the lambda does not have."
+}

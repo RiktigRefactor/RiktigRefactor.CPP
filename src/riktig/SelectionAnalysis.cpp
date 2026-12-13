@@ -567,6 +567,11 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
             breakControlFlow("`continue`", location);
         } else if (isa<SwitchCase>(statement) && switchDepth_ == 0) {
             breakControlFlow("a `case` label", location);
+        } else if (const auto *attributed = dyn_cast<AttributedStmt>(statement);
+                   attributed && switchDepth_ == 0 && llvm::any_of(attributed->getAttrs(), [](const Attr *attribute) {
+                       return isa<FallThroughAttr>(attribute);
+                   })) {
+            breakControlFlow("`[[fallthrough]]` to a `case` label", location);
         } else if (isa<CoroutineSuspendExpr>(statement)) {
             planner_.breakPrecondition(codes::ContainsCoroutineKeyword,
                                        "The selection contains `co_await` or `co_yield`, which would suspend the new " +
