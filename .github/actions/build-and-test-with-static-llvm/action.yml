@@ -12,6 +12,10 @@ inputs:
     description: The version the tool reports; the VERSION file's when empty
     required: false
     default: ''
+  build-llvm-on-cache-miss:
+    description: Whether macOS builds LLVM from source, which takes hours, when no cache has it; else it skips the build and tests
+    required: false
+    default: 'true'
 
 runs:
   using: composite
@@ -75,20 +79,28 @@ runs:
       with:
         path: static-llvm
         key: static-llvm-${{ inputs.os }}-${{ inputs.arch }}-${{ hashFiles('.github/scripts/fetch-static-llvm', '.mise.toml') }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}
+    - name: No static LLVM to build with (macOS)
+      id: no-llvm
+      if: inputs.os == 'macos' && steps.llvm-cache.outputs.cache-hit != 'true' && inputs.build-llvm-on-cache-miss != 'true'
+      shell: bash
+      run: |
+        echo "::warning::No cache holds the static LLVM build for macOS, so this job skips the build and the tests. The Release workflow on main builds and caches it."
+        echo "skip=true" >> "$GITHUB_OUTPUT"
     - name: Fetch static LLVM
-      if: steps.llvm-cache.outputs.cache-hit != 'true'
+      if: steps.llvm-cache.outputs.cache-hit != 'true' && steps.no-llvm.outputs.skip != 'true'
       shell: bash
       env:
         OS: ${{ inputs.os }}
         ARCH: ${{ inputs.arch }}
       run: mise exec -- bash ./.github/scripts/fetch-static-llvm "$OS" "$ARCH" static-llvm
     - name: Save static LLVM (macOS)
-      if: inputs.os == 'macos' && steps.llvm-cache.outputs.cache-hit != 'true'
+      if: inputs.os == 'macos' && steps.llvm-cache.outputs.cache-hit != 'true' && steps.no-llvm.outputs.skip != 'true'
       uses: actions/cache/save@v6
       with:
         path: static-llvm
         key: ${{ steps.llvm-cache.outputs.cache-primary-key }}
     - name: Build and test with static LLVM
+      if: steps.no-llvm.outputs.skip != 'true'
       shell: bash
       env:
         OS: ${{ inputs.os }}

@@ -38,3 +38,5 @@ jobs:
         with:
           os: ${{ matrix.os }}
           arch: ${{ matrix.arch }}
+          # Building LLVM takes hours; the Release workflow on main keeps the cache that this restores.
+          build-llvm-on-cache-miss: false
