@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "move"
+  },
+  "refuse": "macro-involved",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.concat]",
+    "C++ [class.member.lookup]",
+    "C++ [basic.lookup.argdep]"
+  ],
+  "notes": "`MOVE(v)` pastes `mo` and `ve` into `move(v)`, which finds `std::move` by argument-dependent lookup; a member named `move` would be found first. No file of the workspace spells `move`."
+}

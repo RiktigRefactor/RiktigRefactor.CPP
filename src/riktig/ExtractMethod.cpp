@@ -439,6 +439,54 @@ bool callsFunctionThatIsNotConstexpr(const Stmt *body) {
     return finder.found;
 }
 
+// A name equal to the new name that a macro writes, by pasting tokens or in a definition outside the workspace,
+// where the scan of the workspace's text does not see it; only declarations written in the given files are searched.
+SourceLocation nameMadeByAMacro(ASTContext &context, const std::set<std::string> &files, llvm::StringRef name) {
+    struct Finder : RecursiveASTVisitor<Finder> {
+        llvm::StringRef name;
+        SourceLocation found;
+        void check(const DeclarationNameInfo &written) {
+            const auto *identifier = written.getName().getAsIdentifierInfo();
+            if (found.isInvalid() && written.getLoc().isMacroID() && identifier && identifier->getName() == name) {
+                found = written.getLoc();
+            }
+        }
+        bool VisitNamedDecl(NamedDecl *declaration) {
+            check(DeclarationNameInfo(declaration->getDeclName(), declaration->getLocation()));
+            return true;
+        }
+        bool VisitDeclRefExpr(DeclRefExpr *expression) {
+            check(expression->getNameInfo());
+            return true;
+        }
+        bool VisitOverloadExpr(OverloadExpr *expression) {
+            check(expression->getNameInfo());
+            return true;
+        }
+        bool VisitMemberExpr(MemberExpr *expression) {
+            check(expression->getMemberNameInfo());
+            return true;
+        }
+        bool VisitDependentScopeDeclRefExpr(DependentScopeDeclRefExpr *expression) {
+            check(expression->getNameInfo());
+            return true;
+        }
+        bool VisitCXXDependentScopeMemberExpr(CXXDependentScopeMemberExpr *expression) {
+            check(expression->getMemberNameInfo());
+            return true;
+        }
+    } finder;
+    finder.name = name;
+    const auto &sourceManager = context.getSourceManager();
+    for (auto *declaration : context.getTranslationUnitDecl()->decls()) {
+        auto location = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(declaration->getLocation()));
+        if (location && files.contains(location->file)) {
+            finder.TraverseDecl(declaration);
+        }
+    }
+    return finder.found;
+}
+
 struct NewFunctionFinder : RecursiveASTVisitor<NewFunctionFinder> {
     const SourceManager *sourceManager = nullptr;
     std::string file;
@@ -1011,6 +1059,18 @@ std::optional<RefusalReason> MethodPlanner::checkName() {
         });
         if (refusal) {
             return refusal;
+        }
+    }
+    for (const auto *unit : unitsThatSeeIt) {
+        auto &context = unit->unit->getASTContext();
+        if (auto location = nameMadeByAMacro(context, files, newName_); location.isValid()) {
+            auto expansion =
+                fileOffsetOf(context.getSourceManager(), context.getSourceManager().getExpansionLoc(location));
+            return makeRefusal(codes::MacroInvolved,
+                               "`" + newName_ +
+                                   "` is a name that a macro makes, by pasting tokens or in a definition outside "
+                                   "the workspace, where the tool cannot tell what it would refer to.",
+                               expansion ? rangeOf(workspace_, *expansion) : selectionRange(), "Choose another name.");
         }
     }
     auto declaredElsewhere = [&](const std::string &where) {
