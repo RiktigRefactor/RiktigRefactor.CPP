@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "countOf"
+  },
+  "spec": [
+    "C++ [temp.spec]",
+    "C++ [vector.overview]",
+    "C++ [dcl.typedef]"
+  ],
+  "notes": "`values.size()` has the type `std::vector<int>::size_type`, which fully qualified printing writes without the template arguments; the new function returns the type that `size_type` stands for."
+}

@@ -664,6 +664,42 @@ bool isScalarPassedByValueSafely(const VarDecl *variable) {
     return !type->isReferenceType() && type->isScalarType() && !type.isVolatileQualified();
 }
 
+bool isAliasDeclaredInTemplateSpecialization(QualType type) {
+    const auto *alias = dyn_cast<TypedefType>(type.getTypePtr());
+    if (!alias) {
+        return false;
+    }
+    for (const DeclContext *scope = alias->getDecl()->getDeclContext(); scope; scope = scope->getParent()) {
+        const auto *record = dyn_cast<CXXRecordDecl>(scope);
+        if (record && (isa<ClassTemplateSpecializationDecl>(record) || record->getDescribedClassTemplate())) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Fully qualified printing drops the template arguments of the class template that declares an alias,
+// as in `std::vector::size_type`, so the type that the alias stands for is written instead.
+QualType withoutAliasesDeclaredInTemplateSpecializations(ASTContext &context, QualType type) {
+    auto qualifiers = type.getLocalQualifiers();
+    QualType step = type.getLocalUnqualifiedType();
+    bool found = false;
+    while (true) {
+        if (isAliasDeclaredInTemplateSpecialization(step)) {
+            found = true;
+        } else if (found) {
+            break;
+        }
+        auto next = step.getSingleStepDesugaredType(context);
+        if (next == step) {
+            break;
+        }
+        qualifiers += next.getLocalQualifiers();
+        step = next.getLocalUnqualifiedType();
+    }
+    return found ? context.getQualifiedType(step, qualifiers) : type;
+}
+
 bool containsUnnameableType(QualType type) {
     type = type.getNonReferenceType();
     while (true) {
@@ -1036,7 +1072,7 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
         return std::nullopt;
     }
     bool isReference = type->isLValueReferenceType();
-    type = type.getNonReferenceType();
+    type = withoutAliasesDeclaredInTemplateSpecializations(*context_, type.getNonReferenceType());
     auto policy = context_->getPrintingPolicy();
     policy.SuppressScope = false;
     policy.FullyQualifiedName = true;

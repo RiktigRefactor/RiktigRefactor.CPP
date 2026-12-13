@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [temp.spec]",
+    "C++ [vector.overview]",
+    "C++ [dcl.typedef]"
+  ],
+  "notes": "`count` has the type `std::vector<int>::size_type`, which fully qualified printing writes without the template arguments; the parameter has the type that `size_type` stands for."
+}
