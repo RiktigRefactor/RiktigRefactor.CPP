@@ -772,6 +772,9 @@ std::optional<std::string> nameOfSpecialization(ASTContext &context,
 
 bool containsUnnameableType(QualType type) {
     type = type.getNonReferenceType();
+    if (type->isVariablyModifiedType()) {
+        return true;
+    }
     while (true) {
         if (const auto *array = type->getAsArrayTypeUnsafe()) {
             type = array->getElementType();
