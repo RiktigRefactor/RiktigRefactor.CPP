@@ -179,6 +179,33 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
     }
 }
 
+bool isWriteWhoseResultIsOnlyReadOrDiscarded(ASTContext &context, const Expr *write) {
+    if (const auto *unary = dyn_cast<UnaryOperator>(write); unary && unary->isPostfix()) {
+        return true;
+    }
+    DynTypedNode node = DynTypedNode::create(*write);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const DynTypedNode parent = parents[0];
+        if (parent.get<ParenExpr>()) {
+            node = parent;
+            continue;
+        }
+        if (const auto *conversion = parent.get<CastExpr>()) {
+            return conversion->getCastKind() == CK_LValueToRValue || conversion->getCastKind() == CK_ToVoid;
+        }
+        if (const auto *binary = parent.get<BinaryOperator>()) {
+            return binary->getOpcode() == BO_Comma && binary->getLHS() == node.get<Stmt>();
+        }
+        // A statement that holds the expression discards its value, except one that returns it or binds a reference.
+        const auto *statement = parent.get<Stmt>();
+        return statement && !isa<Expr, ReturnStmt, CoreturnStmt, CXXForRangeStmt, AsmStmt>(statement);
+    }
+}
+
 namespace {
 
 // The conversion can't represent every value of its source, which list-initialization allows only for a constant whose

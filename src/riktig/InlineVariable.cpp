@@ -91,12 +91,17 @@ UseKind classifyUse(ASTContext &context, const DeclRefExpr *use) {
         if (const auto *cast = parent.get<ImplicitCastExpr>()) {
             return cast->getCastKind() == CK_LValueToRValue ? UseKind::Read : UseKind::Other;
         }
+        // The result of an assignment or of a prefix increment refers to the variable, and could alias it.
         if (const auto *binary = parent.get<BinaryOperator>()) {
-            return binary->isAssignmentOp() && binary->getLHS() == node.get<Stmt>() ? UseKind::DirectWrite
-                                                                                    : UseKind::Other;
+            return binary->isAssignmentOp() && binary->getLHS() == node.get<Stmt>() &&
+                           isWriteWhoseResultIsOnlyReadOrDiscarded(context, binary)
+                       ? UseKind::DirectWrite
+                       : UseKind::Other;
         }
         if (const auto *unary = parent.get<UnaryOperator>()) {
-            return unary->isIncrementDecrementOp() ? UseKind::DirectWrite : UseKind::Other;
+            return unary->isIncrementDecrementOp() && isWriteWhoseResultIsOnlyReadOrDiscarded(context, unary)
+                       ? UseKind::DirectWrite
+                       : UseKind::Other;
         }
         return UseKind::Other;
     }

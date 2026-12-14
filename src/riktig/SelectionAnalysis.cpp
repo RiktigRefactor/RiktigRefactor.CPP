@@ -159,12 +159,13 @@ VariableUse classifyUse(ASTContext &context, const DeclRefExpr *reference) {
         cast && cast->getCastKind() == CK_LValueToRValue) {
         return VariableUse::Read;
     }
+    // The result of an assignment or of a prefix increment refers to the variable, and could alias it.
     if (const auto *binary = dyn_cast_or_null<BinaryOperator>(parent);
         binary && binary->isAssignmentOp() && ignoringParens(binary->getLHS()) == reference) {
-        return VariableUse::Write;
+        return isWriteWhoseResultIsOnlyReadOrDiscarded(context, binary) ? VariableUse::Write : VariableUse::Other;
     }
     if (const auto *unary = dyn_cast_or_null<UnaryOperator>(parent); unary && unary->isIncrementDecrementOp()) {
-        return VariableUse::Write;
+        return isWriteWhoseResultIsOnlyReadOrDiscarded(context, unary) ? VariableUse::Write : VariableUse::Other;
     }
     return VariableUse::Other;
 }
