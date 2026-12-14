@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "call"
+  },
+  "refuse": "uses-local-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [basic.lookup.unqual]",
+    "C++ [over.match.call]"
+  ],
+  "notes": "The block-scope declaration of `pick(double)` hides `pick(int)` in `main`, so `pick(value)` converts `value` to `double`; in the new function both are visible, and it would call `pick(int)`."
+}

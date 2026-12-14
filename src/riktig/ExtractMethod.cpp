@@ -949,6 +949,31 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
             }
         }
     }
+    // A block-scope declaration of a function or variable declared outside, such as `void g(double);`, hides the
+    // other overloads of its name in the enclosing function; it shares its identity with the outer declaration.
+    struct LocalExternDeclarationFinder : RecursiveASTVisitor<LocalExternDeclarationFinder> {
+        const DeclRefExpr *found = nullptr;
+        bool VisitDeclRefExpr(DeclRefExpr *reference) {
+            if (!found && reference->getDecl()->isLocalExternDecl()) {
+                found = reference;
+            }
+            return true;
+        }
+    } localExtern;
+    if (expression_) {
+        localExtern.TraverseStmt(const_cast<Expr *>(expression_));
+    } else {
+        for (const auto *statement : statements_) {
+            localExtern.TraverseStmt(const_cast<Stmt *>(statement));
+        }
+    }
+    if (localExtern.found && !isInSelection(localExtern.found->getDecl()->getLocation())) {
+        breakPrecondition(codes::UsesLocalDeclaration,
+                          "The selection uses `" + localExtern.found->getDecl()->getNameAsString() +
+                              "` as the enclosing function declares it, which can hide other declarations of the "
+                              "name; the new function would not see that declaration.",
+                          localExtern.found->getLocation());
+    }
     std::set<DeclIdentity> passed;
     for (const auto *variable : passedVariables_) {
         passed.insert(identityOf(variable));
