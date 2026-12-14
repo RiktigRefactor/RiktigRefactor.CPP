@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "member"
+  },
+  "refuse": "target-typed-expression",
+  "spec": [
+    "C++ [expr.unary.op]",
+    "C++ [expr.mptr.oper]"
+  ],
+  "notes": "`&M::b` makes a pointer to member from the name of the member; a call in place of `M::b` would be taken the address of instead."
+}

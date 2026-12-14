@@ -1080,6 +1080,11 @@ void SelectionAnalysis::checkExpressionSelection() {
                           "The selection constructs an object by code that could keep its address, and a " + callable_ +
                               " may return an object of its type in registers, as a copy at another address.");
     }
+    if (const auto *address = dyn_cast_or_null<UnaryOperator>(parentIgnoringParens(*context_, expression));
+        address && address->getOpcode() == UO_AddrOf && address->getType()->isMemberPointerType()) {
+        breakPrecondition(codes::TargetTypedExpression,
+                          "The selection names a member that `&` makes a pointer to member of; a call can't.");
+    }
     if (isFloatingPointMultiplication(expression) && isOperandOfAddition(*context_, expression)) {
         breakPrecondition(codes::UnsupportedContext,
                           "The selection is a floating-point multiplication that the addition or subtraction around "
