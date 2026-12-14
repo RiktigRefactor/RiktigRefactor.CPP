@@ -1184,6 +1184,10 @@ void SelectionAnalysis::checkUnwindingInFunctionThatDoesNotThrow() {
 }
 
 void SelectionAnalysis::checkStatementSelection() {
+    if (selectionEndsBlock_ && isa_and_nonnull<StmtExpr>(parentIgnoringParens(*context_, block_))) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection ends a statement expression, whose last statement gives it its value.");
+    }
     AliasFinder aliases(*context_);
     for (const auto *statement : statements_) {
         aliases.TraverseStmt(const_cast<Stmt *>(statement));

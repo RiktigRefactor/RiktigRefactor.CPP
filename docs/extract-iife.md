@@ -24,6 +24,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the enclosing function does not throw (`noexcept`, `throw()` or `__attribute__((nothrow))`) and the selection has an object with a destructor, which an exception would destroy while leaving the lambda, where before the program ended without destroying it;
 - `throw` moves from a variable that would become a parameter, which, as a reference, it would copy instead;
 - a selected statement declares the name of a variable that the selection uses before it, which would redeclare its parameter;
+- the selected statements end a statement expression, whose last statement gives it its value;
 - something declared in the selected statements, also an enumerator of an unscoped enumeration, is used after them, or a selected `using` declaration or directive does not end its block;
 - the expression is a null pointer constant `0`, a lambda expression, a function name, a string literal initializing an array, a throw-expression in a conditional expression, or a variable or member whose declared type `decltype(auto)` deduces;
 - the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, also through casts, signs, `__extension__`, `_Generic`, `__builtin_choose_expr`, `__real__`, a braced initializer such as `double{...}`, a comma and a conditional expression;
