@@ -1,6 +1,7 @@
 #include "SelectionAnalysis.h"
 
 #include <algorithm>
+#include <functional>
 
 #include "RawTokens.h"
 #include "RefusalCodes.h"
@@ -870,6 +871,121 @@ std::optional<std::string> nameOfSpecialization(ASTContext &context,
     return written;
 }
 
+// A declaration that `name` finds in the scope other than `meant`, also through a base class of a class, a
+// using-directive in a namespace, or anywhere in the body of a function.
+bool scopeFindsOtherThan(const DeclContext *scope, const IdentifierInfo *name, const NamedDecl *meant) {
+    auto isOther = [&](const NamedDecl *found) {
+        if (const auto *shadow = dyn_cast<UsingShadowDecl>(found)) {
+            found = shadow->getTargetDecl();
+        }
+        if (const auto *record = dyn_cast<CXXRecordDecl>(found); record && record->isInjectedClassName()) {
+            found = cast<NamedDecl>(record->getDeclContext());
+        }
+        return found->getCanonicalDecl() != meant->getCanonicalDecl();
+    };
+    if (const auto *function = dyn_cast<FunctionDecl>(scope)) {
+        struct Finder : RecursiveASTVisitor<Finder> {
+            const IdentifierInfo *name = nullptr;
+            std::function<bool(const NamedDecl *)> isOther;
+            bool found = false;
+            bool VisitNamedDecl(NamedDecl *declaration) {
+                found = found || (declaration->getIdentifier() == name && isOther(declaration));
+                return true;
+            }
+        } finder;
+        finder.name = name;
+        finder.isOther = isOther;
+        finder.TraverseDecl(const_cast<FunctionDecl *>(function));
+        return finder.found;
+    }
+    if (!isa<NamespaceDecl, CXXRecordDecl>(scope)) {
+        return false;
+    }
+    auto findsOther = [&](const DeclContext *context) {
+        return llvm::any_of(context->lookup(DeclarationName(name)), isOther);
+    };
+    if (findsOther(scope)) {
+        return true;
+    }
+    if (const auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
+        bool found = false;
+        record->getDefinition()->forallBases([&](const CXXRecordDecl *base) {
+            found = found || findsOther(base);
+            return true;
+        });
+        return found;
+    }
+    return llvm::any_of(scope->using_directives(), [&](const UsingDirectiveDecl *directive) {
+        return directive->getNominatedNamespace() && findsOther(directive->getNominatedNamespace());
+    });
+}
+
+// A type written out in full names each entity it is made of qualified from the global namespace, but without the
+// leading `::`, such as `std::string`, `T` or `M::T`. A declaration of the first of those names in a scope around
+// the function, such as another `T` in an enclosing namespace or class, hides the entity there.
+bool firstNameIsHiddenAround(QualType type, const FunctionDecl *function) {
+    struct Collector : RecursiveASTVisitor<Collector> {
+        std::vector<const NamedDecl *> outermost;
+        void add(const NamedDecl *declaration) {
+            if (!declaration) {
+                return;
+            }
+            const NamedDecl *written = declaration;
+            const NamedDecl *topmost = declaration;
+            for (const DeclContext *context = declaration->getDeclContext(); !context->isTranslationUnit();
+                 context = context->getParent()) {
+                const auto *named = dyn_cast<NamedDecl>(context);
+                if (!named) {
+                    continue;
+                }
+                topmost = named;
+                const auto *space = dyn_cast<NamespaceDecl>(named);
+                if (!space || (!space->isAnonymousNamespace() && !space->isInline())) {
+                    written = named;
+                }
+            }
+            outermost.push_back(written);
+            outermost.push_back(topmost);
+        }
+        bool VisitTagType(TagType *type) {
+            add(type->getDecl());
+            return true;
+        }
+        bool VisitTypedefType(TypedefType *type) {
+            add(type->getDecl());
+            return true;
+        }
+        bool VisitUsingType(UsingType *type) {
+            add(type->getDecl());
+            return true;
+        }
+        bool VisitInjectedClassNameType(InjectedClassNameType *type) {
+            add(type->getDecl());
+            return true;
+        }
+        bool VisitTemplateSpecializationType(TemplateSpecializationType *type) {
+            add(type->getTemplateName().getAsTemplateDecl());
+            return true;
+        }
+    } collector;
+    collector.TraverseType(type);
+    for (const auto *declaration : collector.outermost) {
+        const auto *name = declaration->getIdentifier();
+        if (!name) {
+            continue;
+        }
+        for (const DeclContext *start :
+             {static_cast<const DeclContext *>(function), function->getLexicalDeclContext()}) {
+            for (const DeclContext *scope = start; scope && !scope->isTranslationUnit(); scope = scope->getParent()) {
+                if (scopeFindsOtherThan(scope, name, declaration)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
 bool containsUnnameableType(QualType type) {
     type = type.getNonReferenceType();
     if (type->isVariablyModifiedType()) {
@@ -1352,9 +1468,12 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     if (mentionsAliasThatIsNotPublic(type)) {
         type = type.getCanonicalType();
     }
+    // Where a declaration around the function hides a name the type is written with, the type is written from the
+    // global namespace, with the qualifiers as written, such as `::T`; fully qualified printing leaves out the `::`.
+    bool fromTheGlobalNamespace = enclosingFunction_ && firstNameIsHiddenAround(type, enclosingFunction_);
     auto policy = context_->getPrintingPolicy();
     policy.SuppressScope = false;
-    policy.FullyQualifiedName = true;
+    policy.FullyQualifiedName = !fromTheGlobalNamespace;
     policy.SuppressUnwrittenScope = true;
     // Fully qualified printing drops the template arguments of the class template that declares an alias, as in
     // `std::vector::size_type`. An alias that a specialization declares, as it does where the alias depends on the
@@ -1363,6 +1482,9 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     // template's own, and is written as the type it stands for, the same for every specialization.
     Qualifiers qualifiers;
     const auto *alias = aliasDeclaredInTemplateSpecialization(*context_, type, qualifiers);
+    if (alias && fromTheGlobalNamespace) {
+        return std::nullopt;
+    }
     const auto *specialization = alias ? dyn_cast<ClassTemplateSpecializationDecl>(alias->getDeclContext()) : nullptr;
     if (auto written = specialization ? nameOfSpecialization(*context_, specialization, policy) : std::nullopt) {
         std::string declaration = qualifiers.empty() ? "" : qualifiers.getAsString(policy) + " ";
@@ -1377,11 +1499,11 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     if (alias) {
         type = withoutAliasesDeclaredInTemplateSpecializations(*context_, type);
     }
-    auto qualified = TypeName::getFullyQualifiedType(type, *context_, /*WithGlobalNsPrefix=*/false);
+    auto qualified = TypeName::getFullyQualifiedType(type, *context_, fromTheGlobalNamespace);
     auto printed = qualified.getAsString(policy);
     if (llvm::StringRef(printed).contains("auto") || llvm::StringRef(printed).contains("decltype") ||
         llvm::StringRef(printed).contains("(lambda")) {
-        qualified = TypeName::getFullyQualifiedType(type.getCanonicalType(), *context_, false);
+        qualified = TypeName::getFullyQualifiedType(type.getCanonicalType(), *context_, fromTheGlobalNamespace);
     }
     if (isReference) {
         qualified = context_->getLValueReferenceType(qualified);

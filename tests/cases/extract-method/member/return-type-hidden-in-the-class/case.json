@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "currentBalance"
+  },
+  "spec": [
+    "C++ [basic.lookup.unqual]",
+    "C++ [basic.lookup.qual]",
+    "C++ [class.member.lookup]",
+    "C++ [class.mfct]"
+  ],
+  "notes": "The new member function returns the global `Amount`, which `Account::Amount` hides in the class and after the declarator-id of the definition outside it, so the tool writes it as `::Amount` in both."
+}
