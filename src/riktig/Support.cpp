@@ -194,6 +194,29 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
     }
 }
 
+bool isInConditionThatDecidesAFusion(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1 || !parents[0].get<Expr>()) {
+            return false;
+        }
+        if (const auto *conditional = parents[0].get<AbstractConditionalOperator>()) {
+            const Expr *condition = conditional->getCond();
+            if (const auto *binary = dyn_cast<BinaryConditionalOperator>(conditional)) {
+                condition = binary->getCommon();
+            }
+            if (node.get<Expr>() == condition &&
+                (isFloatingPointMultiplication(conditional->getTrueExpr()) ||
+                 isFloatingPointMultiplication(conditional->getFalseExpr())) &&
+                isOperandOfAddition(context, conditional)) {
+                return true;
+            }
+        }
+        node = parents[0];
+    }
+}
+
 bool isWriteWhoseResultIsOnlyReadOrDiscarded(ASTContext &context, const Expr *write) {
     if (const auto *unary = dyn_cast<UnaryOperator>(write); unary && unary->isPostfix()) {
         return true;

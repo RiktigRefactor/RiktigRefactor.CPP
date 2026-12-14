@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.cond]",
+    "C++ [expr.mul]",
+    "C++ [expr.add]",
+    "C++ [expr.const]"
+  ],
+  "notes": "Where the target has a fused multiply-add, clang may contract `x * y` with the addition around the conditional expression into one operation rounded once, when it works out the condition and emits only the chosen branch (and does on AArch64). With `true` written out in place of the variable, clang works out the condition and fuses the product it did not fuse before. Not an edge case for the naive check, because x86-64 without -mfma contracts neither."
+}

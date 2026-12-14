@@ -24,7 +24,7 @@ It refuses when it can't prove that inlining keeps behaviour, for example when:
 - a parameter is a reference, a class object, unnamed, or has a default argument;
 - the call may run zero or several times (right operand of `&&` or `||`, branch of `?:`, loop condition), or is not in a block statement (an `else if` condition, namespace scope);
 - the statement evaluates something before the call that may depend on an argument;
-- the returned expression is a floating-point multiplication and the call is added or subtracted, also through casts, signs, `__extension__`, `_Generic`, a braced initializer such as `double{...}`, a comma and a conditional expression, which the compiler could then fuse into one multiply-add;
+- the returned expression is a floating-point multiplication and the call is added or subtracted, also through casts, signs, `__extension__`, `_Generic`, a braced initializer such as `double{...}`, a comma and a conditional expression, which the compiler could then fuse into one multiply-add, or the call is in the condition of a conditional expression that gives such a multiplication, which the compiler fuses only when it works out the condition;
 - the call is in an argument of `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, where the compiler can prove more about the returned expression written out;
 - the call initializes a variable of const type, whose value the compiler could then work out and use as a constant even where the language does not make it one;
 - the call is in an unevaluated operand such as `sizeof`, or is a whole expression statement with its value discarded;

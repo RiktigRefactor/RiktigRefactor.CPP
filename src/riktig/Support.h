@@ -54,6 +54,11 @@ bool isFloatingPointMultiplication(const clang::Expr *expression);
 // them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);
 
+// The expression is in the condition of a conditional expression that gives a floating-point multiplication to an
+// addition or subtraction. Clang emits only the chosen branch when it can work out the condition, and then may fuse the
+// multiplication with the addition; a call or a variable in the condition, or a value written out there, changes that.
+bool isInConditionThatDecidesAFusion(clang::ASTContext &context, const clang::Expr *expression);
+
 // The assignment or prefix increment or decrement, whose result refers to the variable it writes, gives that result
 // only to be read or discarded, so that nothing binds a reference to it or takes its address.
 bool isWriteWhoseResultIsOnlyReadOrDiscarded(clang::ASTContext &context, const clang::Expr *write);

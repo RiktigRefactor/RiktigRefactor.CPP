@@ -298,6 +298,12 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
             value->isEvaluatable(calleeContext) || llvm::any_of(definition->parameters(), [](const auto *parameter) {
                 return parameter->getType().isConstQualified();
             });
+        if (isInConditionThatDecidesAFusion(context, call)) {
+            return problem(codes::UnsupportedContext,
+                           "The call is in the condition of a conditional expression whose floating-point "
+                           "multiplication the addition or subtraction around it can fuse with, rounded once, when the "
+                           "compiler works out the condition, as it may with the returned expression written out.");
+        }
         if (const auto *initialized = variableInitializedBy(context, call);
             initialized && initialized->getType().isConstQualified() && couldBeWorkedOut) {
             return problem(codes::UnsupportedContext,

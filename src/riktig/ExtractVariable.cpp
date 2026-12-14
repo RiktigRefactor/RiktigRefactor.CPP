@@ -136,6 +136,12 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                            "which answers what the compiler can prove about it there; it can prove less about a "
                            "variable.");
         }
+        if (isInConditionThatDecidesAFusion(context, selected)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression is in the condition of a conditional expression whose floating-point "
+                           "multiplication the addition or subtraction around it can fuse with, rounded once, when "
+                           "the compiler works out the condition; it does not work out a variable.");
+        }
         if (const auto *initialized = variableInitializedBy(context, selected);
             initialized && isFoldedByTheCompiler(context, initialized)) {
             return problem(codes::UnsupportedContext,

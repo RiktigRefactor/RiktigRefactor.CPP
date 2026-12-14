@@ -496,6 +496,13 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                                  "the variable rounds the product before it is added.",
                                  useRanges[index].begin);
             }
+            if (isInConditionThatDecidesAFusion(context, uses[index])) {
+                return problemAt(codes::UnsupportedContext,
+                                 "A use is in the condition of a conditional expression whose floating-point "
+                                 "multiplication the addition or subtraction around it can fuse with, rounded once, "
+                                 "when the compiler works out the condition, as it may with the value written out.",
+                                 useRanges[index].begin);
+            }
             if (const auto *initialized = variableInitializedBy(context, uses[index]);
                 initialized && initialized->getType().isConstQualified() && initializerValue->isEvaluatable(context)) {
                 return problemAt(codes::UnsupportedContext,
