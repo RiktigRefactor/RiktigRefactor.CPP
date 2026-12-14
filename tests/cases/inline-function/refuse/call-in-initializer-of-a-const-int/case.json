@@ -3,8 +3,7 @@
   "naiveShouldFail": true,
   "spec": [
     "C++ [expr.const]",
-    "C++ [dcl.array]",
     "C++ [basic.type.qualifier]"
   ],
-  "notes": "`count`, a `const int` initialized by a call of a function that is not constexpr, is not usable in constant expressions, and `buffer` is a variable-length array, whose size `__builtin_object_size` does not know. With `5` written out, `count` is a constant and `buffer` an array of 5. Every call in the initializer of a variable of const-qualified type is refused."
+  "notes": "`count`, a `const int` initialized by a call of a function that is not constexpr, is not usable in constant expressions, so `__builtin_constant_p(count)` is 0 without optimization. With `5` written out, `count` is a constant, and `__builtin_constant_p(count)` is 1. Every call in the initializer of a variable of const-qualified type is refused."
 }
