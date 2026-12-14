@@ -420,23 +420,45 @@ bool isWrittenAroundTheName(QualType type) {
     }
 }
 
-// Older compilers reject a constexpr function that calls a function that is not constexpr on every path.
-bool callsFunctionThatIsNotConstexpr(const Stmt *body) {
-    struct Finder : RecursiveASTVisitor<Finder> {
-        bool found = false;
-        bool TraverseLambdaExpr(LambdaExpr * /*unused*/) { return true; }
-        bool VisitCallExpr(CallExpr *call) {
-            const auto *callee = call->getDirectCallee();
-            found |= callee && !callee->isConstexpr() && !callee->getBuiltinID();
+// A function that is not constexpr, called wherever the selection completes, keeps it from ever being a constant
+// expression; older compilers reject a constexpr function that calls one so. A call on only some paths, after a
+// condition, leaves the other paths constant.
+bool callsFunctionThatIsNotConstexprOnEveryPath(const Stmt *statement) {
+    if (!statement || isa<LambdaExpr>(statement)) {
+        return false;
+    }
+    if (const auto *call = dyn_cast<CallExpr>(statement)) {
+        const auto *callee = call->getDirectCallee();
+        if (callee && !callee->isConstexpr() && !callee->getBuiltinID()) {
             return true;
         }
-        bool VisitCXXConstructExpr(CXXConstructExpr *construction) {
-            found |= !construction->getConstructor()->isConstexpr();
-            return true;
-        }
-    } finder;
-    finder.TraverseStmt(const_cast<Stmt *>(body));
-    return finder.found;
+    }
+    if (const auto *construction = dyn_cast<CXXConstructExpr>(statement);
+        construction && !construction->getConstructor()->isConstexpr()) {
+        return true;
+    }
+    std::vector<const Stmt *> unconditional;
+    if (const auto *conditional = dyn_cast<AbstractConditionalOperator>(statement)) {
+        unconditional = {conditional->getCond()};
+    } else if (const auto *binary = dyn_cast<BinaryOperator>(statement); binary && binary->isLogicalOp()) {
+        unconditional = {binary->getLHS()};
+    } else if (const auto *ifStatement = dyn_cast<IfStmt>(statement)) {
+        unconditional = {ifStatement->getInit(), ifStatement->getConditionVariableDeclStmt(), ifStatement->getCond()};
+    } else if (const auto *switchStatement = dyn_cast<SwitchStmt>(statement)) {
+        unconditional = {switchStatement->getInit(), switchStatement->getConditionVariableDeclStmt(),
+                         switchStatement->getCond()};
+    } else if (const auto *whileStatement = dyn_cast<WhileStmt>(statement)) {
+        unconditional = {whileStatement->getConditionVariableDeclStmt(), whileStatement->getCond()};
+    } else if (const auto *forStatement = dyn_cast<ForStmt>(statement)) {
+        unconditional = {forStatement->getInit(), forStatement->getConditionVariableDeclStmt(),
+                         forStatement->getCond()};
+    } else if (isa<DoStmt, CXXForRangeStmt, CXXTryStmt>(statement)) {
+        // A loop body may run no times or stop early, and a handler runs only after a throw.
+        return false;
+    } else {
+        unconditional.assign(statement->child_begin(), statement->child_end());
+    }
+    return llvm::any_of(unconditional, callsFunctionThatIsNotConstexprOnEveryPath);
 }
 
 // A name equal to the new name that a macro writes, by pasting tokens or in a definition outside the workspace,
@@ -1310,7 +1332,7 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         if (constexprKeyword_ == "constexpr ") {
             llvm::SmallVector<PartialDiagnosticAt, 4> notes;
             if (!definition->isConstexpr() || !Expr::isPotentialConstantExpr(definition, notes) ||
-                callsFunctionThatIsNotConstexpr(definition->getBody())) {
+                callsFunctionThatIsNotConstexprOnEveryPath(definition->getBody())) {
                 // The selection could not be evaluated at compile time where it was either, so the new function
                 // need not be constexpr, and some compilers reject a constexpr function that never can be.
                 lastFailureWasConstexprNeverConstant_ = true;

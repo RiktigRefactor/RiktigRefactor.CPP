@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "positiveOrFallback"
+  },
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [meta.const.eval]"
+  ],
+  "notes": "The selection calls a function that is not constexpr only when its argument is not positive, so a constant initializer can still evaluate it at compile time; the new function stays constexpr, and the initializer stays constant."
+}
