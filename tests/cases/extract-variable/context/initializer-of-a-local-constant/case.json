@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "adjustment"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [meta.const.eval]"
+  ],
+  "notes": "`value` is a constant, so its initializer is evaluated at compile time. A variable that the initializer reads instead is initialized at run time."
+}

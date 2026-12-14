@@ -354,10 +354,12 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             continue;
         }
         if (const auto *variable = parent.get<VarDecl>()) {
+            // A constant's initializer is evaluated at compile time, and a variable in it would not be.
             if (variable->isStaticLocal() || variable->isConstexpr() || variable->getType()->isArrayType() ||
-                variable->isStaticDataMember() || isa<DecompositionDecl>(variable)) {
+                variable->isStaticDataMember() || isa<DecompositionDecl>(variable) ||
+                variable->isUsableInConstantExpressions(context)) {
                 fail(codes::UnsupportedContext,
-                     "The initializer is of a static, constexpr, array or structured binding variable.");
+                     "The initializer is of a static, constexpr, constant, array or structured binding variable.");
                 break;
             }
             child = parent;
