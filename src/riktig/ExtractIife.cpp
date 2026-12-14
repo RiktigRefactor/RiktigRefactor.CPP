@@ -48,6 +48,13 @@ void IifePlanner::checkResultType() {
                           "another closure type.",
                           expression_->getBeginLoc());
     }
+    if (!context_->getLangOpts().CPlusPlus11) {
+        breakPrecondition(codes::UnsupportedContext, "The code is compiled as C++ before C++11, which has no lambdas.");
+    } else if (expression_ && !expression_->isPRValue() && !context_->getLangOpts().CPlusPlus14) {
+        breakPrecondition(codes::TypeNotNameable,
+                          "The lambda would return `decltype(auto)`, which needs C++14, and the code is compiled as "
+                          "C++11.");
+    }
 }
 
 void IifePlanner::checkConstantEvaluation() {

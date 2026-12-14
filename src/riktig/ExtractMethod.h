@@ -57,6 +57,8 @@ class MethodPlanner : public SelectionAnalysis {
     [[nodiscard]] std::string constantEvaluationWouldBeLost(const std::string &why) const;
     [[nodiscard]] NewFunction findNewFunction(const TranslationUnitBindings &unit) const;
     std::optional<RefusalReason> checkConstexprCanBeUsed(const TranslationUnitList &after);
+    // `auto` and `decltype(auto)` return types need C++14.
+    void checkReturnTypeCanBeDeduced();
     [[nodiscard]] std::string returnTypeBeforeName() const {
         return returnType_ + (returnType_.ends_with('*') || returnType_.ends_with('&') ? "" : " ");
     }

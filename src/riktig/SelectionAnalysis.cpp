@@ -1128,6 +1128,12 @@ void SelectionAnalysis::checkExpressionSelection() {
         breakPrecondition(codes::BitField,
                           "The selection is a bit-field, which a " + callable_ + " can't return by reference.");
     }
+    if (!context_->getLangOpts().CPlusPlus17 && expression->isPRValue() && expression->getType()->isRecordType()) {
+        breakPrecondition(codes::TemporaryLifetime,
+                          "Before C++17, the object the " + callable_ +
+                              " returns may be copied or moved, and the copy destroyed, where the selection "
+                              "constructs it in place.");
+    }
     const auto *parent = parentIgnoringParens(*context_, expression);
     if (const auto *cast = dyn_cast_or_null<ImplicitCastExpr>(parent)) {
         auto kind = cast->getCastKind();
