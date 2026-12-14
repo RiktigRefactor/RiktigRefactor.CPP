@@ -28,7 +28,7 @@ It refuses when it can't prove that the variable keeps behavior, for example whe
 - the expression is in the initializer of a local constant, which is evaluated at compile time, where a variable would not be;
 - the expression is not evaluated (`sizeof`, `decltype`) or is a whole statement whose value is discarded;
 - the expression is a class object, an lvalue, the literal `0`, or an argument for a reference parameter, where a variable could change overload resolution or lifetime;
-- the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, rounded once, also through casts, signs, a comma and a conditional expression;
+- the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, rounded once, also through casts, signs, `__extension__`, `_Generic`, `__builtin_choose_expr`, `__real__`, a braced initializer such as `double{...}`, a comma and a conditional expression;
 - the name is not a valid identifier, is already used in the function, hides a global, a field or something a nested lambda uses, or is a macro;
 - the result would not compile, or a name in the selection would bind to something else.
 

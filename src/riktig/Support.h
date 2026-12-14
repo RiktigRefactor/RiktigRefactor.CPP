@@ -43,12 +43,13 @@ bool mentionsIdentifier(const std::string &text, const std::string &name);
 // The expression without implicit conversions, parentheses and temporaries around it.
 const clang::Expr *withoutImplicit(const clang::Expr *expression);
 
-// A floating-point multiplication, under parentheses, signs, casts, the right operand of a comma and the branches of a
-// conditional expression.
+// A floating-point multiplication, or an expression that gives one's value as its own: under what clang looks through
+// when it ignores parentheses (`__extension__`, `_Generic`, `__builtin_choose_expr`), casts, signs, `__real__`, a
+// braced initializer of one value, the right operand of a comma and the branches of a conditional expression.
 bool isFloatingPointMultiplication(const clang::Expr *expression);
 
-// The expression is an operand of an addition or subtraction, under parentheses, signs, casts, the right operand of a
-// comma and the branches of a conditional expression. A compiler that contracts floating-point arithmetic may fuse a
+// The expression is an operand of an addition or subtraction, or gives its value to one through the expressions that
+// isFloatingPointMultiplication looks through. A compiler that contracts floating-point arithmetic may fuse a
 // multiplication there with the addition into one multiply-add, rounded once; a call or a variable between them keeps
 // them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);

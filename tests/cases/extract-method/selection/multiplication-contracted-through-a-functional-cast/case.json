@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "product"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.pre]",
+    "C++ [expr.type.conv]",
+    "C++ [dcl.init.list]",
+    "C++ [expr.add]"
+  ],
+  "notes": "Where the target has a fused multiply-add, the compiler may contract `x * y` with the addition around it into one operation rounded once, also through `double{...}`, which is the selection (and does on AArch64); a call between the multiplication and the addition rounds the product first. Not an edge case for the naive check, because x86-64 without -mfma contracts neither."
+}

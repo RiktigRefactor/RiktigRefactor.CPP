@@ -111,51 +111,65 @@ const Expr *withoutImplicit(const Expr *expression) {
     return expression;
 }
 
-static const Expr *operandOfParenthesesSignOrCast(const Expr *expression) {
+// The operands whose value the expression gives as its own, with no operation that code generation would emit between
+// them, so that clang can fuse a multiplication among them with an addition around the expression: the operand of what
+// it looks through when it ignores parentheses, of a cast, a sign, `__real__` and a braced initializer of one value,
+// the right operand of a comma, and the branches of a conditional expression.
+static llvm::SmallVector<const Expr *, 2> operandsThatGiveTheirValue(const Expr *expression) {
     if (const auto *parentheses = dyn_cast<ParenExpr>(expression)) {
-        return parentheses->getSubExpr();
+        return {parentheses->getSubExpr()};
+    }
+    if (const auto *selection = dyn_cast<GenericSelectionExpr>(expression)) {
+        return selection->isResultDependent() ? llvm::SmallVector<const Expr *, 2>{}
+                                              : llvm::SmallVector<const Expr *, 2>{selection->getResultExpr()};
+    }
+    if (const auto *choice = dyn_cast<ChooseExpr>(expression)) {
+        return choice->isConditionDependent() ? llvm::SmallVector<const Expr *, 2>{}
+                                              : llvm::SmallVector<const Expr *, 2>{choice->getChosenSubExpr()};
     }
     if (const auto *conversion = dyn_cast<CastExpr>(expression)) {
-        return conversion->getSubExpr();
+        return {conversion->getSubExpr()};
     }
-    if (const auto *unary = dyn_cast<UnaryOperator>(expression);
-        unary && (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus)) {
-        return unary->getSubExpr();
+    if (const auto *full = dyn_cast<FullExpr>(expression)) {
+        return {full->getSubExpr()};
     }
-    return nullptr;
-}
-
-// The right operand of a comma and the branches of a conditional expression give it their value, which the compiler
-// can fuse with an operation around it as if they were that operation's operands.
-static bool givesItsValueTo(const Expr *operand, const Expr *parent) {
-    if (operandOfParenthesesSignOrCast(parent) == operand) {
-        return true;
+    if (const auto *unary = dyn_cast<UnaryOperator>(expression)) {
+        switch (unary->getOpcode()) {
+        case UO_Plus:
+        case UO_Minus:
+        case UO_Extension:
+        case UO_Real:
+            return {unary->getSubExpr()};
+        default:
+            return {};
+        }
     }
-    if (const auto *binary = dyn_cast<BinaryOperator>(parent)) {
-        return binary->getOpcode() == BO_Comma && binary->getRHS() == operand;
+    if (const auto *list = dyn_cast<InitListExpr>(expression)) {
+        return list->getNumInits() == 1 ? llvm::SmallVector<const Expr *, 2>{list->getInit(0)}
+                                        : llvm::SmallVector<const Expr *, 2>{};
     }
-    if (const auto *conditional = dyn_cast<ConditionalOperator>(parent)) {
-        return conditional->getCond() != operand;
+    if (const auto *binary = dyn_cast<BinaryOperator>(expression)) {
+        return binary->getOpcode() == BO_Comma ? llvm::SmallVector<const Expr *, 2>{binary->getRHS()}
+                                               : llvm::SmallVector<const Expr *, 2>{};
     }
-    return isa<BinaryConditionalOperator, OpaqueValueExpr>(parent);
+    if (const auto *conditional = dyn_cast<ConditionalOperator>(expression)) {
+        return {conditional->getTrueExpr(), conditional->getFalseExpr()};
+    }
+    if (const auto *conditional = dyn_cast<BinaryConditionalOperator>(expression)) {
+        return {conditional->getCommon(), conditional->getFalseExpr()};
+    }
+    if (const auto *opaque = dyn_cast<OpaqueValueExpr>(expression); opaque && opaque->getSourceExpr()) {
+        return {opaque->getSourceExpr()};
+    }
+    return {};
 }
 
 bool isFloatingPointMultiplication(const Expr *expression) {
-    while (const auto *operand = operandOfParenthesesSignOrCast(expression)) {
-        expression = operand;
+    if (const auto *binary = dyn_cast<BinaryOperator>(expression); binary && binary->getOpcode() == BO_Mul) {
+        return binary->getType()->hasFloatingRepresentation();
     }
-    if (const auto *opaque = dyn_cast<OpaqueValueExpr>(expression)) {
-        return opaque->getSourceExpr() && isFloatingPointMultiplication(opaque->getSourceExpr());
-    }
-    if (const auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
-        return isFloatingPointMultiplication(conditional->getTrueExpr()) ||
-               isFloatingPointMultiplication(conditional->getFalseExpr());
-    }
-    const auto *binary = dyn_cast<BinaryOperator>(expression);
-    if (binary && binary->getOpcode() == BO_Comma) {
-        return isFloatingPointMultiplication(binary->getRHS());
-    }
-    return binary && binary->getOpcode() == BO_Mul && binary->getType()->hasFloatingRepresentation();
+    return llvm::any_of(operandsThatGiveTheirValue(expression),
+                        [](const Expr *operand) { return isFloatingPointMultiplication(operand); });
 }
 
 bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
@@ -166,7 +180,7 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
             return true;
         }
         const auto *parent = parents[0].get<Expr>();
-        if (parent && givesItsValueTo(node.get<Expr>(), parent)) {
+        if (parent && llvm::is_contained(operandsThatGiveTheirValue(parent), node.get<Expr>())) {
             node = parents[0];
             continue;
         }
