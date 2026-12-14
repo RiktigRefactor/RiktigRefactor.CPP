@@ -130,10 +130,10 @@ Cases: `refuse/attribute-the-tool-does-not-know`, `refuse/pragma-before-function
 
 ## [H-19](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-19-code-the-tool-does-not-see-in-this-configuration): Code the tool does not see in this configuration
 
-**Refused**: a new name that is written in code that conditional compilation skips, a macro in the selection, a directive or `_Pragma` operator between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
+**Refused**: a selection that has, or uses a variable that has, another type in another translation unit that compiles the file, a new name that is written in code that conditional compilation skips, a macro in the selection, a directive or `_Pragma` operator between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
 The new function returns `auto` where the type of the selection is `long`, `long long` or their unsigned types with no alias, as arithmetic on `std::size_t` or `std::int64_t` can give here, and another target makes narrower or a different type.
 **Limitation**: code that only another `compile_commands.json` compiles.
-Cases: `expression/product-of-sizeof-and-size-t`, `name/in-conditionally-excluded-code`, `selection/macro-in-selection`, `refuse/pragma-before-selection`, `refuse/class-with-directive-in-body`.
+Cases: `expression/product-of-sizeof-and-size-t`, `refuse/types-differ-between-translation-units`, `name/in-conditionally-excluded-code`, `selection/macro-in-selection`, `refuse/pragma-before-selection`, `refuse/class-with-directive-in-body`.
 
 ## [H-20](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-20-where-code-runs-seen-from-inside): Where code runs, seen from inside
 

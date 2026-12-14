@@ -1,0 +1,14 @@
+{
+  "options": {
+    "newName": "inThousands"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [namespace.unnamed]",
+    "C++ [dcl.spec.auto]",
+    "C++ [conv.integral]"
+  ],
+  "notes": "Each translation unit has its own `Counter`, in an unnamed namespace, and its own `start()`: `x` is an `int` in narrow.cpp and a `long long` in wide.cpp. A parameter written with the type of one would truncate the value in the other."
+}

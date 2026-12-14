@@ -79,6 +79,8 @@ class SelectionAnalysis {
     void checkExpressionSelection();
     void checkUnwindingInFunctionThatDoesNotThrow();
     void checkPreprocessor();
+    // A header that several translation units compile can mean other types in each.
+    void checkEveryTranslationUnitAgrees();
     std::optional<std::string> typeForParameter(const clang::VarDecl *variable, bool byReference);
 };
 

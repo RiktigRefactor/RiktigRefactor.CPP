@@ -1423,6 +1423,68 @@ void SelectionAnalysis::analyzeVariables() {
     }
 }
 
+void SelectionAnalysis::checkEveryTranslationUnitAgrees() {
+    auto refuse = [&] {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection, or a variable it uses, has another type in another translation unit that "
+                          "compiles the file, such as one with another macro definition or another declaration "
+                          "before the file; the new " +
+                              callable_ + " would be declared with the types of only one.");
+    };
+    auto typeName = [](QualType type) { return type.getCanonicalType().getAsString(); };
+    auto whereDeclared = [](ASTContext &context, const VarDecl *variable) {
+        const auto &sourceManager = context.getSourceManager();
+        auto offset = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(variable->getLocation()));
+        return offset ? std::make_pair(offset->file, offset->offset) : std::make_pair(std::string(), 0U);
+    };
+    for (auto &unit : translationUnits_) {
+        if (&unit == unit_ || !unitCovers(unit, file_)) {
+            continue;
+        }
+        auto &context = unit.unit->getASTContext();
+        SelectionFinder finder(context, file_, start_, end_);
+        finder.TraverseDecl(context.getTranslationUnitDecl());
+        const Expr *expression = finder.block_ ? nullptr : finder.expression_;
+        if ((expression == nullptr) != (expression_ == nullptr) || (!expression && !finder.block_)) {
+            refuse();
+            return;
+        }
+        if (expression && (typeName(expression->getType()) != typeName(expression_->getType()) ||
+                           expression->getValueKind() != expression_->getValueKind())) {
+            refuse();
+            return;
+        }
+        struct VariableTypes : RecursiveASTVisitor<VariableTypes> {
+            [[nodiscard]] bool shouldVisitImplicitCode() const { return true; }
+            bool VisitDeclRefExpr(DeclRefExpr *reference) {
+                if (const auto *variable = dyn_cast<VarDecl>(reference->getDecl())) {
+                    variables.push_back(variable);
+                }
+                return true;
+            }
+            std::vector<const VarDecl *> variables;
+        } used;
+        if (expression) {
+            used.TraverseStmt(const_cast<Expr *>(expression));
+        } else {
+            for (const auto *statement : finder.statements_) {
+                used.TraverseStmt(const_cast<Stmt *>(statement));
+            }
+        }
+        std::map<std::pair<std::string, unsigned>, std::string> typeOfVariableDeclaredAt;
+        for (const auto *variable : used.variables) {
+            typeOfVariableDeclaredAt[whereDeclared(context, variable)] = typeName(variable->getType());
+        }
+        for (const auto *variable : passedVariables_) {
+            auto found = typeOfVariableDeclaredAt.find(whereDeclared(*context_, variable));
+            if (found == typeOfVariableDeclaredAt.end() || found->second != typeName(variable->getType())) {
+                refuse();
+                return;
+            }
+        }
+    }
+}
+
 std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
     if (auto refusal = findSelection()) {
         if (!file_.empty() && end_ > start_) {
@@ -1439,6 +1501,7 @@ std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
     }
     checkUnwindingInFunctionThatDoesNotThrow();
     analyzeVariables();
+    checkEveryTranslationUnitAgrees();
     return std::nullopt;
 }
 
