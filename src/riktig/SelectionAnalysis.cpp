@@ -394,6 +394,49 @@ bool isDeducedAsDecltypeAuto(ASTContext &context, const Expr *expression) {
     }
 }
 
+// An exception that reaches a function with a non-throwing exception specification ends the program, and whether the
+// stack is unwound first is implementation-defined: clang destroys the objects of the functions it called, but not the
+// function's own. An exception specification that is not worked out yet, such as a destructor's, may be non-throwing.
+bool exceptionEndsTheProgramAt(const FunctionDecl *function) {
+    if (function->hasAttr<NoThrowAttr>()) {
+        return true;
+    }
+    const auto *prototype = function->getType()->getAs<FunctionProtoType>();
+    if (!prototype) {
+        return false;
+    }
+    switch (prototype->getExceptionSpecType()) {
+    case EST_Unevaluated:
+    case EST_Uninstantiated:
+    case EST_Unparsed:
+        return true;
+    default:
+        return prototype->isNothrow();
+    }
+}
+
+// A local variable or temporary that is destroyed by a destructor or a cleanup when its scope is left.
+SourceLocation firstObjectWithDestructor(ASTContext &context, const Stmt *statement) {
+    struct Finder : RecursiveASTVisitor<Finder> {
+        explicit Finder(ASTContext &context) : context(context) {}
+        bool VisitVarDecl(VarDecl *variable) {
+            if (variable->hasLocalStorage() &&
+                (variable->needsDestruction(context) != QualType::DK_none || variable->hasAttr<CleanupAttr>())) {
+                found = variable->getLocation();
+            }
+            return found.isInvalid();
+        }
+        bool VisitCXXBindTemporaryExpr(CXXBindTemporaryExpr *temporary) {
+            found = temporary->getBeginLoc();
+            return false;
+        }
+        ASTContext &context;
+        SourceLocation found;
+    } finder(context);
+    finder.TraverseStmt(const_cast<Stmt *>(statement));
+    return finder.found;
+}
+
 class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     using Base = RecursiveASTVisitor<SelectionAnalyzer>;
 
@@ -1094,6 +1137,27 @@ void SelectionAnalysis::checkExpressionSelection() {
     }
 }
 
+void SelectionAnalysis::checkUnwindingInFunctionThatDoesNotThrow() {
+    if (!enclosingFunction_ || !exceptionEndsTheProgramAt(enclosingFunction_)) {
+        return;
+    }
+    std::vector<const Stmt *> selected = statements_;
+    if (expression_) {
+        selected.push_back(expression_);
+    }
+    for (const auto *statement : selected) {
+        if (auto location = firstObjectWithDestructor(*context_, statement); location.isValid()) {
+            breakPrecondition(codes::DestructorTiming,
+                              "The enclosing function does not throw, so an exception that reaches it ends the "
+                              "program, and clang does not destroy the function's objects first; an object of the "
+                              "selection would be destroyed while the exception leaves the new " +
+                                  callable_ + ".",
+                              location);
+            return;
+        }
+    }
+}
+
 void SelectionAnalysis::checkStatementSelection() {
     AliasFinder aliases(*context_);
     for (const auto *statement : statements_) {
@@ -1432,6 +1496,7 @@ std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
     } else {
         checkStatementSelection();
     }
+    checkUnwindingInFunctionThatDoesNotThrow();
     analyzeVariables();
     checkReturns();
     return std::nullopt;

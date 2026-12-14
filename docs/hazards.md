@@ -121,8 +121,9 @@ Cases: `refuse/uses-static-local`.
 ## [H-15](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-15-failure): Failure
 
 **Preserved**: the new function is never `noexcept`, which `verify` checks, so an exception leaves it as it left the selection and reaches the same handlers, and a `noexcept` enclosing function still terminates.
+**Refused**: an object with a destructor in a selection whose enclosing function does not throw: whether the stack is unwound before `std::terminate` is implementation-defined, and clang destroys the objects of the new function, but not those of the function that does not throw.
 **Limitation**: the call uses one more stack frame, so a program at the edge of its stack can overflow.
-Cases: `context/noexcept-function-with-handler`.
+Cases: `context/noexcept-function-with-handler`, `selection/local-destroyed-while-leaving-noexcept-function`.
 
 ## [H-16](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-16-suspension-and-concurrency): Suspension and concurrency
 

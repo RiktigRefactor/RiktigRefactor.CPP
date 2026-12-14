@@ -111,6 +111,7 @@ class SelectionAnalysis {
     void analyzeVariables();
     void checkStatementSelection();
     void checkExpressionSelection();
+    void checkUnwindingInFunctionThatDoesNotThrow();
     void checkPreprocessor();
     void findReturns();
     void checkReturns();
