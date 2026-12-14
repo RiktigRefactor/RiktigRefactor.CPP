@@ -53,6 +53,7 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the new function would be a `static` function in a header, where every translation unit would get its own copy;
 - the selection uses something declared in the enclosing function that is not a variable passed as a parameter: a static local, a local type or enumerator, a local `using`, or a function declared after the place of the new function;
 - the selection uses a member that the enclosing function may only use as a friend;
+- a parameter or the result of a new member defined in the class has a member type that the class declares after the enclosing function, which only the bodies of its members see there;
 - the selection, or a variable it uses, has another type in another translation unit that compiles the file, such as a header after other declarations or with other macro definitions, where a new function declared with the types of one would convert the values of the other;
 - a `#pragma` or another directive is written directly before the enclosing function, a directive or a `_Pragma` operator, also from a macro, is written between its start and the selection, in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
 - the selection initializes a constant, or is, or is an operand of, a constant that list-initialization narrows, and the new function is not `constexpr`;

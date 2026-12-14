@@ -994,6 +994,42 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
             node = parents[0];
         }
     }
+    if (form_ == Form::MemberDefinedInClass) {
+        // Only the bodies of the members of a class see the whole class; the new function's declaration sees the
+        // class's member types declared before it.
+        std::vector<QualType> declaredTypes;
+        for (const auto *variable : passedVariables_) {
+            declaredTypes.push_back(variable->getType());
+        }
+        if (expression_ && returnType_ != "auto" && returnType_ != "decltype(auto)") {
+            declaredTypes.push_back(expression_->getType());
+        }
+        struct MemberTypeFinder : RecursiveASTVisitor<MemberTypeFinder> {
+            std::vector<const NamedDecl *> found;
+            bool VisitTagType(TagType *type) {
+                found.push_back(type->getDecl());
+                return true;
+            }
+            bool VisitTypedefType(TypedefType *type) {
+                found.push_back(type->getDecl());
+                return true;
+            }
+        } members;
+        for (auto type : declaredTypes) {
+            members.TraverseType(type);
+        }
+        for (const auto *declaration : members.found) {
+            auto location = fileOffsetOfLocation(*context_, declaration->getLocation());
+            if (isa<CXXRecordDecl>(declaration->getDeclContext()) && location && location->file == file_ &&
+                location->offset >= insertAt_) {
+                breakPrecondition(codes::UsesLocalDeclaration,
+                                  "The new function's declaration would use `" + declaration->getNameAsString() +
+                                      "`, a member of a class that is declared after the place of the new function; "
+                                      "only the bodies of the class's members see it there.",
+                                  declaration->getLocation());
+            }
+        }
+    }
     std::set<DeclIdentity> passed;
     for (const auto *variable : passedVariables_) {
         passed.insert(identityOf(variable));
