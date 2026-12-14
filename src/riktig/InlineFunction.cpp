@@ -59,6 +59,10 @@ struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
     bool VisitCXXTypeidExpr(CXXTypeidExpr * /*unused*/) { return hazard = true, true; }
     bool VisitStmtExpr(StmtExpr * /*unused*/) { return hazard = true, true; }
     bool VisitBlockExpr(BlockExpr * /*unused*/) { return hazard = true, true; }
+    // A default argument or default member initializer is evaluated where it is used, such as
+    // `std::source_location::current()`, which then gives the place of the use.
+    bool VisitCXXDefaultArgExpr(CXXDefaultArgExpr *argument) { return TraverseStmt(argument->getExpr()); }
+    bool VisitCXXDefaultInitExpr(CXXDefaultInitExpr *initializer) { return TraverseStmt(initializer->getExpr()); }
 };
 
 bool endsTheProgramOrChangesWhatIsThrown(const FunctionDecl *function) {

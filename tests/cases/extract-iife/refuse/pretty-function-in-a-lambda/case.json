@@ -1,0 +1,9 @@
+{
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.fct.def.general]",
+    "C++ [expr.prim.lambda.closure]"
+  ],
+  "notes": "Clang's `__PRETTY_FUNCTION__` in a lambda names the call operators of the lambdas it is in; in the new lambda it would name one more."
+}
