@@ -1,0 +1,9 @@
+{
+  "refuse": "name-collision",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.scope.block]",
+    "C++ [expr.prim.lambda.closure]"
+  ],
+  "notes": "The selection uses the outer `x`, then declares another `x`; in the outermost block of the lambda the declaration would redeclare the parameter `x`."
+}

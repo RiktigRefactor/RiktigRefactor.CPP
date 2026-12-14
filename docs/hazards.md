@@ -21,8 +21,8 @@ The [checks after the change](https://github.com/RiktigRefactor/riktigrefactor.s
 A `static` function's name may not have been seen anywhere in its translation unit, library headers included, so no call in a template can find it by argument-dependent lookup; a member's name may not be a member of a base class, or mean anything in the scopes around the class, and no macro expanded in the workspace may make it, by pasting tokens or in a definition outside the workspace.
 So the new function hides nothing, overloads nothing, and no existing name can come to mean it.
 `MethodPlanner::verify` re-binds every name in the workspace, and checks that the new call is the only name that binds to the new function.
-The parameters have the names of the variables they replace.
-Cases: `name/collides-with-local`, `name/collides-with-member`, `name/collides-with-inherited-member`, `name/collides-with-global`, `name/collides-with-overload`, `name/used-in-nested-type`, `name/used-by-derived-class-in-another-file`, `name/declared-in-included-header`, `name/declared-in-library-base-class`, `name/made-by-token-pasting`.
+The parameters have the names of the variables they replace; a selected statement that declares one of those names would redeclare a parameter, and is **Refused**.
+Cases: `name/collides-with-local`, `name/collides-with-member`, `name/collides-with-inherited-member`, `name/collides-with-global`, `name/collides-with-overload`, `name/used-in-nested-type`, `name/used-by-derived-class-in-another-file`, `name/declared-in-included-header`, `name/declared-in-library-base-class`, `name/made-by-token-pasting`, `selection/declaration-redeclares-a-parameter`.
 
 ## [H-2](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-2-choices-made-without-a-name): Choices made without a name
 
