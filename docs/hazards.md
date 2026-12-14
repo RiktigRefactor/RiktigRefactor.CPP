@@ -29,8 +29,8 @@ Cases: `name/collides-with-local`, `name/collides-with-member`, `name/collides-w
 
 **Preserved**, and **Refused** where it can't be: each parameter has the type of its variable, and the call has the type and value category of the selection, which `verify` checks, so overload resolution and conversions around and inside the selection choose as before.
 A member function keeps the `const` and `volatile` of the enclosing one, so `this` has the same type.
-`SelectionAnalysis` refuses an expression whose meaning depends on how it is used: a null pointer constant, a function name, a string literal that initializes an array, a variable that `return` moves from, a volatile object, a bit-field.
-Cases: `expression/lvalue-assigned`, `expression/class-prvalue`, `member/const-member-keeps-overload`, `selection/null-pointer-constant`, `selection/moved-from-by-return`, `selection/volatile-object`.
+`SelectionAnalysis` refuses an expression whose meaning depends on how it is used: a null pointer constant, a function name, a string literal that initializes an array, a variable that `return` moves from, a volatile object, a bit-field, an element of a vector type, which no reference can bind to.
+Cases: `refuse/vector-element`, `expression/lvalue-assigned`, `expression/class-prvalue`, `member/const-member-keeps-overload`, `selection/null-pointer-constant`, `selection/moved-from-by-return`, `selection/volatile-object`.
 
 ## [H-3](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-3-relationships-that-no-reference-names): Relationships that no reference names
 

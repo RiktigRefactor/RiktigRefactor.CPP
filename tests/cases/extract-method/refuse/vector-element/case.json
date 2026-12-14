@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "second"
+  },
+  "refuse": "bit-field",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.init.ref]",
+    "C++ [expr.sub]"
+  ],
+  "notes": "An element of a vector type, a clang extension, is an lvalue that no reference can bind to, so the new function can't return it by reference."
+}
