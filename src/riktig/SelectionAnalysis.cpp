@@ -269,6 +269,9 @@ bool containsSourceLocationBuiltin(const Stmt *statement) {
     if (const auto *defaultArgument = dyn_cast<CXXDefaultArgExpr>(statement)) {
         return containsSourceLocationBuiltin(defaultArgument->getExpr());
     }
+    if (const auto *defaultInitializer = dyn_cast<CXXDefaultInitExpr>(statement)) {
+        return containsSourceLocationBuiltin(defaultInitializer->getExpr());
+    }
     for (const auto *child : statement->children()) {
         if (containsSourceLocationBuiltin(child)) {
             return true;
@@ -641,10 +644,20 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     }
 
     bool VisitStmt(Stmt *statement) {
+        auto location = statement->getBeginLoc();
+        // Also in a lambda or a local class: their names include the name of the function they are in.
+        if (isa<SourceLocExpr, PredefinedExpr, CXXDefaultArgExpr, CXXDefaultInitExpr>(statement) &&
+            containsSourceLocationBuiltin(statement)) {
+            planner_.breakPrecondition(codes::FunctionNameObserved,
+                                       "The selection observes the name or location of its function, such as with "
+                                       "`__func__`, `__PRETTY_FUNCTION__` or `std::source_location::current()`, "
+                                       "also in a lambda, a local class, a default argument or a default member "
+                                       "initializer, which would change.",
+                                       location);
+        }
         if (nestedFunctionDepth_ > 0) {
             return true;
         }
-        auto location = statement->getBeginLoc();
         if (isa<ReturnStmt, CoreturnStmt>(statement)) {
             breakControlFlow("`return`", location);
         } else if (isa<GotoStmt, IndirectGotoStmt>(statement)) {
@@ -674,12 +687,6 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
             planner_.breakPrecondition(codes::ContainsCoroutineKeyword,
                                        "The selection contains `co_await` or `co_yield`, which would suspend the new " +
                                            planner_.callable() + " instead of the coroutine.",
-                                       location);
-        } else if (containsSourceLocationBuiltin(statement) &&
-                   isa<SourceLocExpr, PredefinedExpr, CXXDefaultArgExpr>(statement)) {
-            planner_.breakPrecondition(codes::FunctionNameObserved,
-                                       "The selection observes the name or location of its function, such as with "
-                                       "`__func__` or `std::source_location::current()`, which would change.",
                                        location);
         } else if (isExpression_ && (isa<CXXBindTemporaryExpr>(statement) ||
                                      (isa<MaterializeTemporaryExpr>(statement) &&

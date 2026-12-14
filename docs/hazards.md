@@ -138,9 +138,9 @@ Cases: `expression/product-of-sizeof-and-size-t`, `refuse/parameter-mode-differs
 
 ## [H-20](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-20-where-code-runs-seen-from-inside): Where code runs, seen from inside
 
-**Refused** by `SelectionAnalysis`: `__func__`, `std::source_location::current()`, calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`, and inline assembly, which can read the stack pointer or the frame.
+**Refused** by `SelectionAnalysis`: `__func__`, `__PRETTY_FUNCTION__`, `std::source_location::current()`, also in a lambda or a local class in the selection, whose names include the enclosing function's, and in a default argument or a default member initializer, which give the place where they are used; calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`, and inline assembly, which can read the stack pointer or the frame.
 **Limitation**: stack traces, debuggers and profilers show one more function.
-Cases: `selection/function-name`, `selection/alloca`, `selection/inline-assembly`.
+Cases: `selection/function-name`, `refuse/pretty-function-in-a-lambda`, `refuse/source-location-default-member-initializer-in-a-lambda`, `selection/alloca`, `selection/inline-assembly`.
 
 ## Adversarial passes
 

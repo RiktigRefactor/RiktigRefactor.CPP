@@ -19,7 +19,7 @@ The definition stays, and only the call under the cursor is inlined.
 It refuses when it can't prove that inlining keeps behaviour, for example when:
 
 - the function is a template, an instance method, `constexpr`, `extern "C"`, or defined outside the workspace;
-- the body has other statements, returns a converted value or an lvalue, or uses a lambda, `this` or `__func__`;
+- the body has other statements, returns a converted value or an lvalue, or uses a lambda, `this`, `__func__` or `std::source_location::current()`, also in a default argument or a default member initializer, which gives the place where it is used;
 - a parameter is a reference, a class object, unnamed, or has a default argument;
 - the call may run zero or several times (right operand of `&&` or `||`, branch of `?:`, loop condition), or is not in a block statement (an `else if` condition, namespace scope);
 - the statement evaluates something before the call that may depend on an argument;

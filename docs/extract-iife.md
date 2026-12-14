@@ -30,7 +30,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, also through casts, signs, `__extension__`, `_Generic`, `__builtin_choose_expr`, `__real__`, a braced initializer such as `double{...}`, a comma and a conditional expression, or is in the condition of a conditional expression that gives such a multiplication, which the compiler fuses only when it works out the condition;
 - the selection uses a local constant, which as a parameter would not be one, so code that used it at compile time would run at run time, or need it where a constant expression does, such as in a template argument, an argument of a `consteval` function, or a value that braces narrow;
 - a variable that would become a parameter has a type that can't be written out, such as a lambda's, a local class, or a variable-length array;
-- the selection uses `__func__` or `std::source_location::current()`, a macro, or a variable inside `decltype` or a `static_assert`;
+- the selection uses `__func__`, `__PRETTY_FUNCTION__` or `std::source_location::current()`, also in a lambda, a local class, a default argument or a default member initializer, a macro, or a variable inside `decltype` or a `static_assert`;
 - several translation units compile the file, such as a header, and the tool would change it differently as one of them compiles it, such as with another overload, macro, constant or type;
 - a translation unit compiles the file as C;
 - the selection has inline assembly, which can read the stack pointer, the frame or registers;

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "lambdaName"
+  },
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.fct.def.general]",
+    "C++ [expr.prim.lambda.closure]"
+  ],
+  "notes": "Clang's `__PRETTY_FUNCTION__` in a lambda names the function the lambda is in, here `main`; in the new function it would name that function."
+}
