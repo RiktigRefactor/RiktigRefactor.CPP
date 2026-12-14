@@ -63,7 +63,8 @@ class OneCommandDatabase : public clang::tooling::CompilationDatabase {
   public:
     explicit OneCommandDatabase(clang::tooling::CompileCommand command) : command_(std::move(command)) {}
 
-    std::vector<clang::tooling::CompileCommand> getCompileCommands(llvm::StringRef /*FilePath*/) const override {
+    [[nodiscard]] std::vector<clang::tooling::CompileCommand>
+    getCompileCommands(llvm::StringRef /*FilePath*/) const override {
         return {command_};
     }
 
