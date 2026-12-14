@@ -54,6 +54,9 @@ struct DoctorReport {
     [[nodiscard]] llvm::json::Value toJson() const;
 };
 
+// The command names a refactoring that runs only with --experimental.
+bool isExperimentalRefactoring(const std::string &command);
+
 DoctorReport checkDoctor(const std::optional<std::string> &workspace, const DoctorEnvironment &environment);
 
 // The newest of the tags that apply to the installed version that is newer than it, as {tag, version}.

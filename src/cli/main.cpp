@@ -10,6 +10,7 @@
 #include "IntroduceGuardClause.h"
 #include "MakeMethodStatic.h"
 #include "MoveStaticMember.h"
+#include "RefusalCodes.h"
 #include "RemoveDeadAssignment.h"
 #include "RemoveUnusedInclude.h"
 #include "Rename.h"
@@ -68,6 +69,7 @@ const char *usage = R"(Usage:
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
+Every refactoring is experimental: it might change behavior in cases that nobody has found yet, so it runs only with --experimental.
 Exit codes: 0 success, 1 refused, 2 error.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
 doctor checks whether the tool can work in the workspace, and changes nothing; it exits 2 when the workspace does not load.
@@ -208,6 +210,18 @@ int report(const Workspace &workspace, const RefactoringResult &result, bool jso
 } // namespace
 
 int run(int argc, char **argv) {
+    // --experimental may come anywhere, also before the command, as a tool that wraps this one may put it.
+    bool experimental = false;
+    std::vector<char *> arguments;
+    for (int index = 0; index < argc; ++index) {
+        if (llvm::StringRef(argv[index]) == "--experimental") {
+            experimental = true;
+        } else {
+            arguments.push_back(argv[index]);
+        }
+    }
+    argc = static_cast<int>(arguments.size());
+    argv = arguments.data();
     if (argc < 2) {
         llvm::errs() << usage;
         return ExitError;
@@ -267,6 +281,16 @@ int run(int argc, char **argv) {
     if (!llvm::sys::fs::exists(file)) {
         llvm::errs() << "No such file: " << options["file"] << "\n";
         return ExitError;
+    }
+    if (isExperimentalRefactoring(command) && !experimental) {
+        return report(*workspace,
+                      RefactoringResult::refused(
+                          workspace->root(),
+                          makeRefusal(refusal_codes::ExperimentalRefactoring,
+                                      command + " is experimental: it might change behavior in cases that nobody has "
+                                                "found yet.",
+                                      std::nullopt, "Pass --experimental to run it anyway, and check its result.")),
+                      json, apply);
     }
     if (command == "rename") {
         auto at = parsePosition(options["at"]);

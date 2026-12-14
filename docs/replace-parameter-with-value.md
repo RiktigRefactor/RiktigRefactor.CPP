@@ -40,7 +40,7 @@ After the change, it re-parses the workspace and checks that the result compiles
 Preview a Replace parameter with value for the parameter whose name is at line 12, column 30 (or a use of it in the body):
 
 ```shell
-riktig-cpp replace-parameter-with-value --workspace build/compile_commands.json --file src/foo.cpp --at 12:30
+riktig-cpp replace-parameter-with-value --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:30
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

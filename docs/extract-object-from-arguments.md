@@ -33,7 +33,7 @@ Each refusal has a code, listed in [refusal codes](../refusal-codes.md).
 Group the parameters `count` and `step` of the function at line 3, column 5 into a type named `Steps`:
 
 ```shell
-riktig-cpp extract-object-from-arguments --workspace build/compile_commands.json --file src/total.h --at 3:5 --parameters count,step --type-name Steps
+riktig-cpp extract-object-from-arguments --experimental --workspace build/compile_commands.json --file src/total.h --at 3:5 --parameters count,step --type-name Steps
 ```
 
 `--parameter-name` names the new parameter.

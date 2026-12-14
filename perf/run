@@ -14,6 +14,7 @@ fi
 
 cmake -S . -B .ignore/perf-build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build .ignore/perf-build --target riktig-cpp
-tool="$PWD/.ignore/perf-build/riktig-cpp"
+# Every refactoring of this tool is experimental, so it runs only with --experimental.
+tool="'$PWD/.ignore/perf-build/riktig-cpp' --experimental"
 
 python3 "$RIKTIG_SPEC/perf/benchmark.py" --config perf/config.json --tool "$tool" --out perf/results.json "$@"

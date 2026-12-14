@@ -12,7 +12,7 @@ function(write_commands second_define)
 ")
 endfunction()
 
-set(extract ${TOOL} extract-method --workspace "${workspace}" --file main.cpp --from 1:31 --to 1:40
+set(extract ${TOOL} extract-method --experimental --workspace "${workspace}" --file main.cpp --from 1:31 --to 1:40
     --new-name doubled)
 
 write_commands("")

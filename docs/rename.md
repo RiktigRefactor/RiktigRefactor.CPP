@@ -18,7 +18,7 @@ It refuses (exit code 1) when, for example:
 Rename the symbol at line 12, column 5 to `count`:
 
 ```shell
-riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count
+riktig-cpp rename --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

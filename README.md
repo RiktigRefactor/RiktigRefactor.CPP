@@ -64,7 +64,9 @@ The tool has these refactorings:
 | [Remove unused import (C++: `#include`)](docs/remove-unused-include.md) | 🟡 |
 | [Introduce guard clause](docs/introduce-guard-clause.md) | 🟡 |
 
-✅ available · 🚧 in development · 🟡 prototype: may change behavior of your program · ❌ not yet · N/A not applicable to C++
+✅ available · 🚧 in development · 🟡 experimental: may change behavior of your program · ❌ not yet · N/A not applicable to C++
+
+The 🟡 refactorings run only with [`--experimental`](docs/command-line.md#experimental-refactorings).
 
 ### Rename
 
@@ -519,7 +521,7 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 ## Using it
 
 ```shell
-riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count
+riktig-cpp rename --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count
 ```
 
 `riktig-cpp install` prints instructions for your AI agent to install a `riktig-cpp` skill, so it knows to use the tool; give them to your agent.

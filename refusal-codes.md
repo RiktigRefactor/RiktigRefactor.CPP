@@ -8,6 +8,7 @@ A new code is listed in the release notes.
 | Code | Meaning |
 |---|---|
 | `workspace-does-not-compile` | A translation unit in `compile_commands.json` has a compile error, so its bindings can't be trusted, or `compile_commands.json` gives one file several different commands, which the tool does not support (commands that differ only in the output file count as one). |
+| `experimental-refactoring` | The refactoring is [experimental](docs/command-line.md#experimental-refactorings), and `--experimental` was not given. |
 | `invalid-location` | The file can't be read, or the position is not in it. |
 | `no-symbol` | There is no renameable symbol at the cursor. Inline variable: the cursor is not on a local variable, or the variable is never used. Remove unused include: the cursor is not on an `#include` line. |
 | `ambiguous-symbol` | The identifier at the cursor refers to more than one symbol, such as an overload set in a `using` declaration. |

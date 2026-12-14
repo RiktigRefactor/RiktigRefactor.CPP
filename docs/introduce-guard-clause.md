@@ -71,7 +71,7 @@ Both are refused with `no-guard-form` for now.
 Preview the change with the cursor on the `if` at line 12, column 5:
 
 ```shell
-riktig-cpp introduce-guard-clause --workspace build/compile_commands.json --file src/foo.cpp --at 12:5
+riktig-cpp introduce-guard-clause --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:5
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

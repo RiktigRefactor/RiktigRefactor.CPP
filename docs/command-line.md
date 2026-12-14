@@ -1,7 +1,7 @@
 # Command line
 
 ```shell
-riktig-cpp <refactoring> --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 [refactoring options]
+riktig-cpp <refactoring> --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 [refactoring options]
 ```
 
 Positions are 1-based, and columns count Unicode scalar values.
@@ -14,6 +14,13 @@ CMake writes it with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
 The exit code is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
 Each refusal has a code, listed in [refusal codes](../refusal-codes.md).
 
+## Experimental refactorings
+
+Every refactoring is experimental: none yet meets the specification's [Experimental refactorings](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/principles.md#experimental-refactorings), so each might change behavior in cases that nobody has found yet.
+`--experimental` runs one; without the option, the command refuses with the code `experimental-refactoring`.
+The option may come anywhere on the command line, also before the refactoring.
+`riktig-cpp doctor` marks each experimental refactoring.
+
 `riktig-cpp install` prints instructions for an AI agent to install a `riktig-cpp` skill that runs `riktig-cpp skill`.
 
 There are no release binaries yet; build from a clone and run `build/riktig-cpp`.
@@ -25,7 +32,7 @@ When the tool crashes, its error output ends with a line pointing to this comman
 
 ## Doctor
 
-`riktig-cpp doctor [--workspace build/compile_commands.json] [--json]` reports whether the tool can refactor in a workspace: the tool, OS and runtime, whether npm has a newer version, whether `compile_commands.json` loads, the refactorings, git, and, under Claude Code (`CLAUDECODE=1`), whether the skill can be found.
+`riktig-cpp doctor [--workspace build/compile_commands.json] [--json]` reports whether the tool can refactor in a workspace: the tool, OS and runtime, whether npm has a newer version, whether `compile_commands.json` loads, the refactorings, each marked when it is experimental, git, and, under Claude Code (`CLAUDECODE=1`), whether the skill can be found.
 It changes nothing, and exits 2 only when the workspace does not load.
 The newer-version check needs `curl`, and is skipped when `CI`, `NO_UPDATE_NOTIFIER` or `RIKTIG_NO_UPDATE_CHECK` is set, or for a build from source.
 

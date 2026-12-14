@@ -8,7 +8,7 @@ description: Use when renaming, extracting, inlining, or moving C++ code. riktig
 For the refactorings below, prefer this tool over editing by hand.
 It checks each change and refuses when it cannot show that the change preserves behavior; a hand edit might not.
 
-Every refactoring is still a prototype, so it might change behavior in cases that nobody has found yet.
+Every refactoring is still experimental, so it might change behavior in cases that nobody has found yet, and runs only with `--experimental`; without it, the command refuses with the code `experimental-refactoring`.
 Review the diff, then build and run the tests after using one.
 
 ## Refactorings
@@ -37,8 +37,8 @@ Review the diff, then build and run the tests after using one.
 ## Locations
 
 ```shell
-riktig-cpp rename --workspace build/compile_commands.json --file src/order.cpp --at 12:5 --new-name total
-riktig-cpp extract-iife --workspace build/compile_commands.json --file src/order.cpp --from 12:19 --to 12:30
+riktig-cpp rename --experimental --workspace build/compile_commands.json --file src/order.cpp --at 12:5 --new-name total
+riktig-cpp extract-iife --experimental --workspace build/compile_commands.json --file src/order.cpp --from 12:19 --to 12:30
 ```
 
 `--workspace` is a `compile_commands.json` file, or the directory holding it.

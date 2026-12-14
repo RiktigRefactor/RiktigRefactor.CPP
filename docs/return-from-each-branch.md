@@ -51,7 +51,7 @@ After the change, it re-parses the workspace and checks that the result compiles
 Preview a Return from each branch with the cursor on the variable in the `return` statement at line 12, column 12:
 
 ```shell
-riktig-cpp return-from-each-branch --workspace build/compile_commands.json --file src/foo.cpp --at 12:12
+riktig-cpp return-from-each-branch --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:12
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

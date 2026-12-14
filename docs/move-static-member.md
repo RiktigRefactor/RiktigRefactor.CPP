@@ -36,7 +36,7 @@ It refuses when, for example:
 Move the static member at line 9, column 19 to the class `shop::Pricing`:
 
 ```shell
-riktig-cpp move-static-member --workspace build/compile_commands.json --file src/order.h --at 9:19 --target shop::Pricing
+riktig-cpp move-static-member --experimental --workspace build/compile_commands.json --file src/order.h --at 9:19 --target shop::Pricing
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

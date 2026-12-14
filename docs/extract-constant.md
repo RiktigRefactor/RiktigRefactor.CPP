@@ -38,7 +38,7 @@ Replacing several occurrences of the same literal at once is not supported.
 Preview an Extract constant of the literal from line 12, column 19 up to (not including) column 21:
 
 ```shell
-riktig-cpp extract-constant --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:21 --name seconds_per_minute
+riktig-cpp extract-constant --experimental --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:21 --name seconds_per_minute
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

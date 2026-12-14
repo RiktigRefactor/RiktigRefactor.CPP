@@ -39,7 +39,7 @@ After extracting, it re-parses the workspace and checks that the result compiles
 Preview an Extract Variable of the text from line 12, column 19 up to (not including) column 30, naming the variable `subtotal`:
 
 ```shell
-riktig-cpp extract-variable --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:30 --new-name subtotal
+riktig-cpp extract-variable --experimental --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:30 --new-name subtotal
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

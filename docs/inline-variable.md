@@ -47,7 +47,7 @@ It refuses, among others, when:
 Preview inlining the variable at line 12, column 9:
 
 ```shell
-riktig-cpp inline-variable --workspace build/compile_commands.json --file src/foo.cpp --at 12:9
+riktig-cpp inline-variable --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:9
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

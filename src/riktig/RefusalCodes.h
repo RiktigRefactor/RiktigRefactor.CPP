@@ -4,6 +4,7 @@
 namespace riktig::refusal_codes {
 
 inline constexpr const char *WorkspaceDoesNotCompile = "workspace-does-not-compile";
+inline constexpr const char *ExperimentalRefactoring = "experimental-refactoring";
 inline constexpr const char *InvalidLocation = "invalid-location";
 inline constexpr const char *NoSymbol = "no-symbol";
 inline constexpr const char *AmbiguousSymbol = "ambiguous-symbol";

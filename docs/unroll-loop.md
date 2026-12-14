@@ -47,7 +47,7 @@ After unrolling, it re-parses the workspace and checks that the result compiles.
 Preview an Unroll loop of the loop whose header is at line 12, column 5:
 
 ```shell
-riktig-cpp unroll-loop --workspace build/compile_commands.json --file src/foo.cpp --at 12:5
+riktig-cpp unroll-loop --experimental --workspace build/compile_commands.json --file src/foo.cpp --at 12:5
 ```
 
 The cursor can be anywhere on the loop header, from the `for` keyword up to the body's opening brace.

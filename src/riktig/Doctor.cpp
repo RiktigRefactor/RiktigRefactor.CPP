@@ -9,6 +9,7 @@
 #include "llvm/Support/Path.h"
 #include "llvm/Support/Program.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <regex>
 
@@ -18,25 +19,27 @@ namespace {
 
 const char *const skipped = "skipped";
 
-// The refactoring commands, in the order of the usage text. This tool has no experimental refactorings.
+// The refactoring commands, in the order of the usage text. Each is experimental until it meets the specification's
+// "Experimental refactorings", and runs only with --experimental.
 const std::vector<DoctorRefactoring> supportedRefactorings = {
-    {.name = "rename", .experimental = false},
-    {.name = "extract-iife", .experimental = false},
-    {.name = "make-method-static", .experimental = false},
-    {.name = "move-static-member", .experimental = false},
-    {.name = "convert-to-instance-method", .experimental = false},
-    {.name = "extract-object-from-arguments", .experimental = false},
-    {.name = "return-from-each-branch", .experimental = false},
-    {.name = "extract-variable", .experimental = false},
-    {.name = "extract-constant", .experimental = false},
-    {.name = "replace-parameter-with-value", .experimental = false},
-    {.name = "inline-function", .experimental = false},
-    {.name = "replace-duplicate-method", .experimental = false},
-    {.name = "remove-dead-assignment", .experimental = false},
-    {.name = "inline-variable", .experimental = false},
-    {.name = "remove-unused-include", .experimental = false},
-    {.name = "introduce-guard-clause", .experimental = false},
-    {.name = "unroll-loop", .experimental = false},
+    {.name = "rename", .experimental = true},
+    {.name = "extract-iife", .experimental = true},
+    {.name = "extract-method", .experimental = true},
+    {.name = "make-method-static", .experimental = true},
+    {.name = "move-static-member", .experimental = true},
+    {.name = "convert-to-instance-method", .experimental = true},
+    {.name = "extract-object-from-arguments", .experimental = true},
+    {.name = "return-from-each-branch", .experimental = true},
+    {.name = "extract-variable", .experimental = true},
+    {.name = "extract-constant", .experimental = true},
+    {.name = "replace-parameter-with-value", .experimental = true},
+    {.name = "inline-function", .experimental = true},
+    {.name = "replace-duplicate-method", .experimental = true},
+    {.name = "remove-dead-assignment", .experimental = true},
+    {.name = "inline-variable", .experimental = true},
+    {.name = "remove-unused-include", .experimental = true},
+    {.name = "introduce-guard-clause", .experimental = true},
+    {.name = "unroll-loop", .experimental = true},
 };
 
 struct ParsedVersion {
@@ -307,6 +310,12 @@ void checkSkill(DoctorReport &report) {
 }
 
 } // namespace
+
+bool isExperimentalRefactoring(const std::string &command) {
+    return std::ranges::any_of(supportedRefactorings, [&](const DoctorRefactoring &refactoring) {
+        return refactoring.name == command && refactoring.experimental;
+    });
+}
 
 std::optional<std::pair<std::string, std::string>> newerVersionOf(const std::string &installedVersion,
                                                                   const std::map<std::string, std::string> &distTags) {

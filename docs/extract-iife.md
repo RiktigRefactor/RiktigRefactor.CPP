@@ -49,7 +49,7 @@ After extracting, it re-parses the workspace and checks that the result compiles
 Preview an Extract Non-capturing Lambda / IIFE of the text from line 12, column 19 up to (not including) column 30:
 
 ```shell
-riktig-cpp extract-iife --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:30
+riktig-cpp extract-iife --experimental --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:30
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

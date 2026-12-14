@@ -41,7 +41,7 @@ After redirecting, it re-parses the workspace and checks that the result compile
 Preview a replacement of the duplicate whose name is at line 20, column 5 of `src/shapes.cpp` with the function whose name is at line 12, column 5 of `src/shapes.cpp`:
 
 ```shell
-riktig-cpp replace-duplicate-method --workspace build/compile_commands.json --file src/shapes.cpp --at 12:5 --duplicate-at 20:5
+riktig-cpp replace-duplicate-method --experimental --workspace build/compile_commands.json --file src/shapes.cpp --at 12:5 --duplicate-at 20:5
 ```
 
 When the duplicate is in another file, add `--duplicate-file src/other.cpp`.
