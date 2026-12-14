@@ -352,6 +352,29 @@ void collectPotentialResults(const Expr *expression, std::vector<const Expr *> &
     }
 }
 
+// A constant that a constant expression needs where it is used, as a template argument, an argument of an immediate
+// function or a value that list-initialization narrows; a parameter of the same type is not a constant.
+bool isUsedAsAConstantExpression(ASTContext &context, const DeclRefExpr *reference) {
+    if (reference->isNonOdrUse() != NOUR_Constant) {
+        return false;
+    }
+    if (isNarrowedByListInitialization(context, reference)) {
+        return true;
+    }
+    DynTypedNode node = DynTypedNode::create(*reference);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1 || parents[0].get<ConstantExpr>()) {
+            return true;
+        }
+        if (!parents[0].get<Expr>()) {
+            // Outside any statement, the reference is in a type, such as a template argument or an array bound.
+            return !parents[0].get<Stmt>() && !parents[0].get<Decl>();
+        }
+        node = parents[0];
+    }
+}
+
 // `return x;` and `throw x;` move from a local variable of class type; they would copy from a call that returns a
 // reference to it.
 bool isMovedFromByReturnOrThrow(ASTContext &context, const Expr *expression) {
@@ -553,6 +576,13 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        "`" + variable->getNameAsString() +
                                            "` initializes a `decltype(auto)` variable, which gets the declared type "
                                            "of the variable; the parameter's type could differ from the variable's.",
+                                       reference->getLocation());
+        }
+        if (isUsedAsAConstantExpression(context_, reference)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "`" + variable->getNameAsString() +
+                                           "` is a constant that a constant expression needs here; in the new " +
+                                           planner_.callable() + " it would be a parameter, which is not a constant.",
                                        reference->getLocation());
         }
         if (isMovedFromByReturnOrThrow(context_, reference)) {

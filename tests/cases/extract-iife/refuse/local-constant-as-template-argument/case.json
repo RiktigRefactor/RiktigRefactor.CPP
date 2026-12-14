@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [temp.arg.nontype]",
+    "C++ [expr.const]"
+  ],
+  "notes": "A template argument must be a constant expression; the local constant would be a parameter of the lambda, which is not one."
+}

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "nextSide"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [temp.arg.nontype]",
+    "C++ [expr.const]"
+  ],
+  "notes": "A template argument must be a constant expression; the local constant would be a parameter of the new function, which is not one."
+}
