@@ -125,13 +125,37 @@ static const Expr *operandOfParenthesesSignOrCast(const Expr *expression) {
     return nullptr;
 }
 
+// The right operand of a comma and the branches of a conditional expression give it their value, which the compiler
+// can fuse with an operation around it as if they were that operation's operands.
+static bool givesItsValueTo(const Expr *operand, const Expr *parent) {
+    if (operandOfParenthesesSignOrCast(parent) == operand) {
+        return true;
+    }
+    if (const auto *binary = dyn_cast<BinaryOperator>(parent)) {
+        return binary->getOpcode() == BO_Comma && binary->getRHS() == operand;
+    }
+    if (const auto *conditional = dyn_cast<ConditionalOperator>(parent)) {
+        return conditional->getCond() != operand;
+    }
+    return isa<BinaryConditionalOperator, OpaqueValueExpr>(parent);
+}
+
 bool isFloatingPointMultiplication(const Expr *expression) {
     while (const auto *operand = operandOfParenthesesSignOrCast(expression)) {
         expression = operand;
     }
-    const auto *multiplication = dyn_cast<BinaryOperator>(expression);
-    return multiplication && multiplication->getOpcode() == BO_Mul &&
-           multiplication->getType()->hasFloatingRepresentation();
+    if (const auto *opaque = dyn_cast<OpaqueValueExpr>(expression)) {
+        return opaque->getSourceExpr() && isFloatingPointMultiplication(opaque->getSourceExpr());
+    }
+    if (const auto *conditional = dyn_cast<AbstractConditionalOperator>(expression)) {
+        return isFloatingPointMultiplication(conditional->getTrueExpr()) ||
+               isFloatingPointMultiplication(conditional->getFalseExpr());
+    }
+    const auto *binary = dyn_cast<BinaryOperator>(expression);
+    if (binary && binary->getOpcode() == BO_Comma) {
+        return isFloatingPointMultiplication(binary->getRHS());
+    }
+    return binary && binary->getOpcode() == BO_Mul && binary->getType()->hasFloatingRepresentation();
 }
 
 bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
@@ -142,7 +166,7 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
             return true;
         }
         const auto *parent = parents[0].get<Expr>();
-        if (parent && operandOfParenthesesSignOrCast(parent) == node.get<Expr>()) {
+        if (parent && givesItsValueTo(node.get<Expr>(), parent)) {
             node = parents[0];
             continue;
         }

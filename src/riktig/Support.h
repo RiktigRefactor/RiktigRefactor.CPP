@@ -43,12 +43,14 @@ bool mentionsIdentifier(const std::string &text, const std::string &name);
 // The expression without implicit conversions, parentheses and temporaries around it.
 const clang::Expr *withoutImplicit(const clang::Expr *expression);
 
-// A floating-point multiplication, under parentheses, signs and casts.
+// A floating-point multiplication, under parentheses, signs, casts, the right operand of a comma and the branches of a
+// conditional expression.
 bool isFloatingPointMultiplication(const clang::Expr *expression);
 
-// The expression is an operand of an addition or subtraction, under parentheses, signs and casts. A compiler that
-// contracts floating-point arithmetic may fuse a multiplication there with the addition into one multiply-add, rounded
-// once; a call or a variable between them keeps them apart, rounded twice.
+// The expression is an operand of an addition or subtraction, under parentheses, signs, casts, the right operand of a
+// comma and the branches of a conditional expression. A compiler that contracts floating-point arithmetic may fuse a
+// multiplication there with the addition into one multiply-add, rounded once; a call or a variable between them keeps
+// them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);
 
 // The expression is, or is an operand of, a value that list-initialization converts by a conversion it allows only
