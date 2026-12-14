@@ -23,7 +23,7 @@ It refuses when it can't prove that inlining keeps behaviour, for example when:
 - a parameter is a reference, a class object, unnamed, or has a default argument;
 - the call may run zero or several times (right operand of `&&` or `||`, branch of `?:`, loop condition), or is not in a block statement (an `else if` condition, namespace scope);
 - the statement evaluates something before the call that may depend on an argument;
-- the returned expression is a floating-point multiplication and the call is added or subtracted, which the compiler could then fuse into one multiply-add;
+- the returned expression is a floating-point multiplication and the call is added or subtracted, also through casts, signs, `__extension__`, `_Generic`, a braced initializer such as `double{...}`, a comma and a conditional expression, which the compiler could then fuse into one multiply-add;
 - the call is in an unevaluated operand such as `sizeof`, or is a whole expression statement with its value discarded;
 - a parameter name is already used in the calling function or declared where it can be seen;
 - a macro is involved.
