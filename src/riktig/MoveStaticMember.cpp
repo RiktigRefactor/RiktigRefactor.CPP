@@ -715,7 +715,8 @@ static RefactoringResult moveStaticMemberInAnyLanguage(const Workspace &workspac
 }
 
 RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticMemberRequest &request) {
-    return onlyInCPlusPlus(workspace, request.file, moveStaticMemberInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file,
+                                              moveStaticMemberInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

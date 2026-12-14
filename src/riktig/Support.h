@@ -28,12 +28,13 @@ bool unitCovers(const TranslationUnitBindings &unit, const std::string &file);
 
 // Refuses when a translation unit compiles the file, or a file the result edits, as C: the tool refactors C++, and C
 // differs, such as in the lifetime of a compound literal and the type of an operation on a bit-field.
-RefactoringResult onlyInCPlusPlus(const Workspace &workspace, const std::string &file, RefactoringResult result);
+RefactoringResult checkedAgainstEveryTranslationUnit(const Workspace &workspace, const std::string &file,
+                                                     RefactoringResult result);
 
 // For a refactoring that analyzes the code at the request in one translation unit: a header that several translation
 // units compile can mean something else in each, such as another overload, macro, constant or type. When several
 // compile the file, the refactoring runs again in a workspace of each of them alone, and is refused unless each run
-// makes the same edits. Also refuses C, as onlyInCPlusPlus does.
+// makes the same edits. Also refuses C, as checkedAgainstEveryTranslationUnit does.
 RefactoringResult sameInEveryTranslationUnit(const Workspace &workspace, const std::string &file,
                                              const std::function<RefactoringResult(const Workspace &)> &refactor);
 

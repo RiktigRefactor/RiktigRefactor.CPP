@@ -672,7 +672,8 @@ static RefactoringResult makeMethodStaticInAnyLanguage(const Workspace &workspac
 }
 
 RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodStaticRequest &request) {
-    return onlyInCPlusPlus(workspace, request.file, makeMethodStaticInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file,
+                                              makeMethodStaticInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

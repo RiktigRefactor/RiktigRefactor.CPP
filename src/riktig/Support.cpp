@@ -92,7 +92,8 @@ bool sameEdits(const RefactoringResult &first, const RefactoringResult &second) 
 
 } // namespace
 
-RefactoringResult onlyInCPlusPlus(const Workspace &workspace, const std::string &file, RefactoringResult result) {
+RefactoringResult checkedAgainstEveryTranslationUnit(const Workspace &workspace, const std::string &file,
+                                                     RefactoringResult result) {
     for (const auto &translationUnit :
          translationUnitsThatRead(workspace, fileAndEditedFiles(workspace, file, result))) {
         if (!workspace.factsSeenWhenParsed().at(translationUnit).compiledAsCPlusPlus) {
@@ -109,7 +110,7 @@ RefactoringResult onlyInCPlusPlus(const Workspace &workspace, const std::string 
 
 RefactoringResult sameInEveryTranslationUnit(const Workspace &workspace, const std::string &file,
                                              const std::function<RefactoringResult(const Workspace &)> &refactor) {
-    auto result = onlyInCPlusPlus(workspace, file, refactor(workspace));
+    auto result = checkedAgainstEveryTranslationUnit(workspace, file, refactor(workspace));
     // The check of the tool's own result can fail when translation units disagree; then telling that is better.
     bool verificationFailed = !result.succeeded && !result.reasons.empty() &&
                               result.reasons.front().code == codes::InternalVerificationFailed;

@@ -471,7 +471,8 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
     if (request.naive) {
         return replaceDuplicateMethodInAnyLanguage(workspace, request);
     }
-    return onlyInCPlusPlus(workspace, request.file, replaceDuplicateMethodInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file,
+                                              replaceDuplicateMethodInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

@@ -466,7 +466,8 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
     if (request.naive) {
         return replaceParameterWithValueInAnyLanguage(workspace, request);
     }
-    return onlyInCPlusPlus(workspace, request.file, replaceParameterWithValueInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file,
+                                              replaceParameterWithValueInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

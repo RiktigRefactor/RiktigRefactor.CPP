@@ -651,7 +651,8 @@ static RefactoringResult extractObjectFromArgumentsInAnyLanguage(const Workspace
 
 RefactoringResult extractObjectFromArguments(const Workspace &workspace,
                                              const ExtractObjectFromArgumentsRequest &request) {
-    return onlyInCPlusPlus(workspace, request.file, extractObjectFromArgumentsInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file,
+                                              extractObjectFromArgumentsInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

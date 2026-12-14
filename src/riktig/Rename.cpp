@@ -519,7 +519,7 @@ static RefactoringResult renameInAnyLanguage(const Workspace &workspace, const R
 }
 
 RefactoringResult rename(const Workspace &workspace, const RenameRequest &request) {
-    return onlyInCPlusPlus(workspace, request.file, renameInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file, renameInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

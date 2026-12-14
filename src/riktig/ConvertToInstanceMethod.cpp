@@ -608,7 +608,8 @@ static RefactoringResult convertToInstanceMethodInAnyLanguage(const Workspace &w
 }
 
 RefactoringResult convertToInstanceMethod(const Workspace &workspace, const ConvertToInstanceMethodRequest &request) {
-    return onlyInCPlusPlus(workspace, request.file, convertToInstanceMethodInAnyLanguage(workspace, request));
+    return checkedAgainstEveryTranslationUnit(workspace, request.file,
+                                              convertToInstanceMethodInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig
