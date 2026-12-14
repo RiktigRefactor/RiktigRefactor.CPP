@@ -1141,6 +1141,10 @@ void SelectionAnalysis::checkExpressionSelection() {
         breakPrecondition(codes::BitField,
                           "The selection is a bit-field, which a " + callable_ + " can't return by reference.");
     }
+    if (expression->refersToVectorElement() || expression->refersToMatrixElement()) {
+        breakPrecondition(codes::BitField, "The selection is an element of a vector or matrix type, which a " +
+                                               callable_ + " can't return by reference.");
+    }
     if (!context_->getLangOpts().CPlusPlus17 && expression->isPRValue() && expression->getType()->isRecordType()) {
         breakPrecondition(codes::TemporaryLifetime,
                           "Before C++17, the object the " + callable_ +
