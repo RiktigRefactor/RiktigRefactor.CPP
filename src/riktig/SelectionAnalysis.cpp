@@ -628,6 +628,14 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            planner_.callable() + " it would be a parameter, which is not a constant.",
                                        reference->getLocation());
         }
+        if (variable->isUsableInConstantExpressions(context_)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "`" + variable->getNameAsString() +
+                                           "` is a constant, so the code that uses it can be evaluated at compile "
+                                           "time; in the new " +
+                                           planner_.callable() + " it would be a parameter, which is not a constant.",
+                                       reference->getLocation());
+        }
         if (isMovedFromByReturnOrThrow(context_, reference)) {
             planner_.breakPrecondition(codes::TargetTypedExpression,
                                        "`throw` moves from `" + variable->getNameAsString() + "`; in the new " +

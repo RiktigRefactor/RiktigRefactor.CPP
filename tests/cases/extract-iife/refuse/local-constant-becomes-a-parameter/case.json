@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [meta.const.eval]"
+  ],
+  "notes": "`value` is a constant because `base` is one, so its initializer is evaluated at compile time. In the new lambda, `base` would be a parameter, which is not a constant, and the initializer would run at run time."
+}

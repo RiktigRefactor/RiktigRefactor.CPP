@@ -27,7 +27,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - something declared in the selected statements, also an enumerator of an unscoped enumeration, is used after them, or a selected `using` declaration or directive does not end its block;
 - the expression is a null pointer constant `0`, a lambda expression, a function name, a string literal initializing an array, a throw-expression in a conditional expression, or a variable or member whose declared type `decltype(auto)` deduces;
 - the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, also through casts and signs;
-- the selection uses a local constant where a constant expression needs it, such as in a template argument, an argument of a `consteval` function, or a value that braces narrow;
+- the selection uses a local constant, which as a parameter would not be one, so code that used it at compile time would run at run time, or need it where a constant expression does, such as in a template argument, an argument of a `consteval` function, or a value that braces narrow;
 - a variable that would become a parameter has a type that can't be written out, such as a lambda's, a local class, or a variable-length array;
 - the selection uses `__func__` or `std::source_location::current()`, a macro, or a variable inside `decltype` or a `static_assert`;
 - the selection calls `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, which answer what the compiler knows about a local constant where they are called;
