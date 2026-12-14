@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "seven"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.array]",
+    "C++ [expr.const]",
+    "C++ [basic.type.qualifier]"
+  ],
+  "notes": "The language does not make `length`, a `const double`, a constant, but clang works out its value and folds `(int)length` into one, as an extension: `buffer` is an array of 7, not a variable-length array, and `__builtin_object_size` knows its size. Initialized by a call, `length` is not folded."
+}

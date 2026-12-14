@@ -246,6 +246,31 @@ bool isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(ASTContext &context, cons
     }
 }
 
+const VarDecl *variableInitializedBy(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return nullptr;
+        }
+        if (const auto *variable = parents[0].get<VarDecl>()) {
+            return variable;
+        }
+        if (!parents[0].get<Expr>()) {
+            return nullptr;
+        }
+        node = parents[0];
+    }
+}
+
+bool isFoldedByTheCompiler(ASTContext &context, const VarDecl *variable) {
+    const auto *initializer = variable->getInit();
+    if (!variable->getType().isConstQualified() || !initializer || initializer->isValueDependent()) {
+        return false;
+    }
+    return initializer->isEvaluatable(context) || variable->evaluateValue() != nullptr;
+}
+
 namespace {
 
 // The conversion can't represent every value of its source, which list-initialization allows only for a constant whose

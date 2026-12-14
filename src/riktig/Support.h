@@ -65,6 +65,14 @@ bool asksWhatTheCompilerKnowsAboutItsArgument(const clang::CallExpr *call);
 // The expression is in an argument of a builtin that asksWhatTheCompilerKnowsAboutItsArgument.
 bool isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(clang::ASTContext &context, const clang::Expr *expression);
 
+// The variable whose initializer holds the expression, with only expressions between them.
+const clang::VarDecl *variableInitializedBy(clang::ASTContext &context, const clang::Expr *expression);
+
+// A variable of const-qualified type whose initializer the compiler can evaluate: clang uses its value as a constant
+// even where the language does not make it one, as an extension, such as a `const double` in an array bound, which
+// then declares no variable-length array, or in `__builtin_constant_p`.
+bool isFoldedByTheCompiler(clang::ASTContext &context, const clang::VarDecl *variable);
+
 // The expression is, or is an operand of, a value that list-initialization converts by a conversion it allows only
 // because the value is a constant that the target type can represent.
 bool isNarrowedByListInitialization(clang::ASTContext &context, const clang::Expr *expression);

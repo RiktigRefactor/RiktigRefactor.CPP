@@ -26,6 +26,7 @@ It refuses when it can't prove that inlining keeps behaviour, for example when:
 - the statement evaluates something before the call that may depend on an argument;
 - the returned expression is a floating-point multiplication and the call is added or subtracted, also through casts, signs, `__extension__`, `_Generic`, a braced initializer such as `double{...}`, a comma and a conditional expression, which the compiler could then fuse into one multiply-add;
 - the call is in an argument of `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, where the compiler can prove more about the returned expression written out;
+- the call initializes a variable of const type, whose value the compiler could then work out and use as a constant even where the language does not make it one;
 - the call is in an unevaluated operand such as `sizeof`, or is a whole expression statement with its value discarded;
 - a parameter name is already used in the calling function or declared where it can be seen;
 - the function is `noexcept` (or has another exception specification) and something in the returned expression could throw, which would end the program in the function and reach a handler where the call is;
