@@ -1283,6 +1283,32 @@ void SelectionAnalysis::analyzeVariables() {
         parameter.declaration = *declaration;
         parameters_.push_back(parameter);
     }
+    // The selected statements become the outermost block of the new function's body, where a declaration may not
+    // have the name of a parameter.
+    for (const auto *statement : statements_) {
+        const auto *declarations = dyn_cast<DeclStmt>(statement);
+        if (!declarations) {
+            continue;
+        }
+        for (const auto *declaration : declarations->decls()) {
+            std::vector<const NamedDecl *> declared{dyn_cast<NamedDecl>(declaration)};
+            if (const auto *decomposition = dyn_cast<DecompositionDecl>(declaration)) {
+                declared.assign(decomposition->bindings().begin(), decomposition->bindings().end());
+            }
+            for (const auto *named : declared) {
+                if (named && named->getIdentifier() && llvm::any_of(parameters_, [&](const auto &parameter) {
+                        return parameter.variable->getName() == named->getName();
+                    })) {
+                    breakPrecondition(codes::NameCollision,
+                                      "`" + named->getNameAsString() +
+                                          "` is declared in the selection after it uses another `" +
+                                          named->getNameAsString() + "`, which would be a parameter of the new " +
+                                          callable_ + " that this declaration would redeclare.",
+                                      named->getLocation());
+                }
+            }
+        }
+    }
 }
 
 std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
