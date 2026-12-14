@@ -92,6 +92,17 @@ std::vector<std::string> translationUnitsThatRead(const Workspace &workspace, co
 // another case of the name on a file system that ignores case, would escape the checks of that translation unit.
 std::optional<RefusalReason> problemWithFileReadUnderAnotherName(const Workspace &workspace,
                                                                  const std::set<std::string> &files) {
+    // On Windows, a file's identity is that of its path with links resolved, which tells hard links apart.
+    for (const auto &file : files) {
+        llvm::sys::fs::file_status status;
+        if (!llvm::sys::fs::status(file, status) && status.getLinkCount() > 1) {
+            return makeRefusal(codes::FileReadUnderAnotherName,
+                               workspace.displayPath(file) +
+                                   " has another name, a hard link, which a translation unit could read it by. The "
+                                   "tool tells files apart by name, so it does not refactor a file that has hard "
+                                   "links.");
+        }
+    }
     for (const auto &translationUnit : workspace.translationUnits()) {
         auto facts = workspace.factsSeenWhenParsed().find(translationUnit);
         if (facts == workspace.factsSeenWhenParsed().end()) {
