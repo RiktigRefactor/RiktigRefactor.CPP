@@ -49,6 +49,10 @@ bool isFloatingPointMultiplication(const clang::Expr *expression);
 // them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);
 
+// The assignment or prefix increment or decrement, whose result refers to the variable it writes, gives that result
+// only to be read or discarded, so that nothing binds a reference to it or takes its address.
+bool isWriteWhoseResultIsOnlyReadOrDiscarded(clang::ASTContext &context, const clang::Expr *write);
+
 // The expression is, or is an operand of, a value that list-initialization converts by a conversion it allows only
 // because the value is a constant that the target type can represent.
 bool isNarrowedByListInitialization(clang::ASTContext &context, const clang::Expr *expression);

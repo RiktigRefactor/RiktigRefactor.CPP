@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [expr.ass]",
+    "C++ [expr.unary.op]",
+    "C++ [basic.lval]"
+  ],
+  "notes": "The result of `(a = 1)` is `a` itself, so `p` points to `a`; `a` is passed by reference to see the write made through `p`."
+}

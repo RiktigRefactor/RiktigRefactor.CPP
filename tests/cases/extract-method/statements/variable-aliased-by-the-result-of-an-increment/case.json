@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "overwrite"
+  },
+  "spec": [
+    "C++ [expr.pre.incr]",
+    "C++ [dcl.init.ref]",
+    "C++ [basic.lval]"
+  ],
+  "notes": "The result of `++a` is `a` itself, so the reference `q` binds to `a`; `a` is passed by reference to see the write made through `q`."
+}
