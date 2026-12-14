@@ -446,13 +446,19 @@ bool callsFunctionThatIsNotConstexprOnEveryPath(const Stmt *statement) {
     } else if (const auto *ifStatement = dyn_cast<IfStmt>(statement)) {
         unconditional = {ifStatement->getInit(), ifStatement->getConditionVariableDeclStmt(), ifStatement->getCond()};
     } else if (const auto *switchStatement = dyn_cast<SwitchStmt>(statement)) {
-        unconditional = {switchStatement->getInit(), switchStatement->getConditionVariableDeclStmt(),
-                         switchStatement->getCond()};
+        unconditional = {
+            switchStatement->getInit(),
+            switchStatement->getConditionVariableDeclStmt(),
+            switchStatement->getCond(),
+        };
     } else if (const auto *whileStatement = dyn_cast<WhileStmt>(statement)) {
         unconditional = {whileStatement->getConditionVariableDeclStmt(), whileStatement->getCond()};
     } else if (const auto *forStatement = dyn_cast<ForStmt>(statement)) {
-        unconditional = {forStatement->getInit(), forStatement->getConditionVariableDeclStmt(),
-                         forStatement->getCond()};
+        unconditional = {
+            forStatement->getInit(),
+            forStatement->getConditionVariableDeclStmt(),
+            forStatement->getCond(),
+        };
     } else if (isa<DoStmt, CXXForRangeStmt, CXXTryStmt>(statement)) {
         // A loop body may run no times or stop early, and a handler runs only after a throw.
         return false;
@@ -1011,6 +1017,7 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
         // Only the bodies of the members of a class see the whole class; the new function's declaration sees the
         // class's member types declared before it.
         std::vector<QualType> declaredTypes;
+        declaredTypes.reserve(passedVariables_.size());
         for (const auto *variable : passedVariables_) {
             declaredTypes.push_back(variable->getType());
         }
@@ -1143,8 +1150,21 @@ std::optional<RefusalReason> MethodPlanner::checkName() {
             return makeRefusal(codes::MacroInvolved, "`" + newName_ + "` is the name of a macro.", selectionRange(),
                                "Choose another name.");
         }
-        for (const char *keyword : {"private", "protected", "public", "static", "inline", "constexpr", "consteval",
-                                    "auto", "decltype", "return", "void", "const", "volatile"}) {
+        for (const char *keyword : {
+                 "private",
+                 "protected",
+                 "public",
+                 "static",
+                 "inline",
+                 "constexpr",
+                 "consteval",
+                 "auto",
+                 "decltype",
+                 "return",
+                 "void",
+                 "const",
+                 "volatile",
+             }) {
             if (unit->macroNames.contains(keyword)) {
                 return makeRefusal(codes::MacroInvolved,
                                    std::string("`") + keyword +
