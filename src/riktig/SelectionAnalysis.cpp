@@ -1015,6 +1015,12 @@ void SelectionAnalysis::checkContext() {
                               "about a call of the new " +
                               callable_ + ".");
             }
+            if (const auto *loop = dyn_cast<CXXForRangeStmt>(statement);
+                loop && (node.get<Stmt>() == loop->getRangeInit() || node.get<Stmt>() == loop->getRangeStmt())) {
+                refuseContext("The selection is in the range of a range-based `for`, which the loop binds to "
+                              "variables that the tool does not follow.");
+                return;
+            }
             node = parent;
             continue;
         }
