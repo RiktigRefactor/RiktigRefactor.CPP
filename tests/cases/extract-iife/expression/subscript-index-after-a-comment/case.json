@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [expr.sub]",
+    "C++ [dcl.attr.grammar]",
+    "C++ [lex.comment]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "A comment between the `[` of a subscript and the lambda does not keep the two `[` tokens apart, so the lambda is parenthesized."
+}
