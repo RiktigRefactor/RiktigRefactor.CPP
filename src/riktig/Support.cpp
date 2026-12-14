@@ -173,19 +173,22 @@ bool isNarrowingConversion(ASTContext &context, const ImplicitCastExpr *cast) {
 } // namespace
 
 bool isNarrowedByListInitialization(ASTContext &context, const Expr *expression) {
+    // Whether the conversions since the last operation around the expression narrow.
     bool narrows = false;
     DynTypedNode node = DynTypedNode::create(*expression);
     while (true) {
         auto parents = context.getParents(node);
-        if (parents.size() != 1) {
+        if (parents.size() != 1 || !parents[0].get<Expr>()) {
             return false;
+        }
+        const auto *construction = parents[0].get<CXXConstructExpr>();
+        if (parents[0].get<InitListExpr>() || (construction && construction->isListInitialization())) {
+            return narrows;
         }
         if (const auto *cast = parents[0].get<ImplicitCastExpr>()) {
             narrows = narrows || isNarrowingConversion(context, cast);
         } else if (!parents[0].get<ParenExpr>()) {
-            const auto *construction = parents[0].get<CXXConstructExpr>();
-            return narrows &&
-                   (parents[0].get<InitListExpr>() || (construction && construction->isListInitialization()));
+            narrows = false;
         }
         node = parents[0];
     }

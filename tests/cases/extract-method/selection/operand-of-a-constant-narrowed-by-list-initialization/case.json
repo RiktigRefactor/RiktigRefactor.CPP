@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "one"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.init.list]",
+    "C++ [expr.const]"
+  ],
+  "notes": "Braces allow converting the sum to `char` only because it is a constant; with an operand that is a call of a function that is not constexpr, it would not be one."
+}
