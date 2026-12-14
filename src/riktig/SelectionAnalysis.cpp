@@ -1177,6 +1177,25 @@ void SelectionAnalysis::checkStatementSelection() {
     }
 }
 
+namespace {
+
+// An alias that is a private or protected member of a class can't be written where the new function is declared, as
+// a free function; the type it stands for can.
+bool mentionsAliasThatIsNotPublic(QualType type) {
+    struct Finder : RecursiveASTVisitor<Finder> {
+        bool found = false;
+        bool VisitTypedefType(TypedefType *type) {
+            auto access = type->getDecl()->getAccess();
+            found = found || access == AS_private || access == AS_protected;
+            return true;
+        }
+    } finder;
+    finder.TraverseType(type);
+    return finder.found;
+}
+
+} // namespace
+
 bool SelectionAnalysis::mentionsTypeNamedByTheCompiler(QualType type) {
     struct Finder : RecursiveASTVisitor<Finder> {
         bool found = false;
@@ -1225,6 +1244,9 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     }
     std::string referenceMark = type->isLValueReferenceType() ? " &" : type->isRValueReferenceType() ? " &&" : "";
     type = type.getNonReferenceType();
+    if (mentionsAliasThatIsNotPublic(type)) {
+        type = type.getCanonicalType();
+    }
     auto policy = context_->getPrintingPolicy();
     policy.SuppressScope = false;
     policy.FullyQualifiedName = true;

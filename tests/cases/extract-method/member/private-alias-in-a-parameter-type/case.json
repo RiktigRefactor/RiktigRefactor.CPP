@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "spec": [
+    "C++ [class.access]",
+    "C++ [dcl.typedef]"
+  ],
+  "notes": "A variable has the type of a private alias of the class, and the selection uses no member, so the new function is a free function, which may not name the alias; its parameter has the type the alias stands for."
+}
