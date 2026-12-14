@@ -155,6 +155,56 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
     }
 }
 
+namespace {
+
+// The conversion can't represent every value of its source, which list-initialization allows only for a constant whose
+// value it can.
+bool isNarrowingConversion(ASTContext &context, const ImplicitCastExpr *cast) {
+    auto from = cast->getSubExpr()->getType();
+    auto to = cast->getType();
+    switch (cast->getCastKind()) {
+    case CK_IntegralToFloating:
+    case CK_FloatingToIntegral:
+    case CK_IntegralToBoolean:
+    case CK_FloatingToBoolean:
+    case CK_PointerToBoolean:
+    case CK_MemberPointerToBoolean:
+        return true;
+    case CK_FloatingCast:
+        return context.getFloatingTypeOrder(to, from) < 0;
+    case CK_IntegralCast: {
+        unsigned fromWidth = context.getIntWidth(from);
+        unsigned toWidth = context.getIntWidth(to);
+        bool fromSigned = from->isSignedIntegerOrEnumerationType();
+        bool toSigned = to->isSignedIntegerOrEnumerationType();
+        return fromSigned == toSigned ? toWidth < fromWidth : !(toSigned && toWidth > fromWidth);
+    }
+    default:
+        return false;
+    }
+}
+
+} // namespace
+
+bool isNarrowedByListInitialization(ASTContext &context, const Expr *expression) {
+    bool narrows = false;
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        if (const auto *cast = parents[0].get<ImplicitCastExpr>()) {
+            narrows = narrows || isNarrowingConversion(context, cast);
+        } else if (!parents[0].get<ParenExpr>()) {
+            const auto *construction = parents[0].get<CXXConstructExpr>();
+            return narrows &&
+                   (parents[0].get<InitListExpr>() || (construction && construction->isListInitialization()));
+        }
+        node = parents[0];
+    }
+}
+
 const FunctionDecl *enclosingFunctionOf(ASTContext &context, const DynTypedNode &start) {
     std::vector<DynTypedNode> pending{start};
     std::set<const void *> seen;

@@ -880,6 +880,11 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                               "constexpr.",
                           variable->getLocation());
     }
+    if (expression_ && constexprKeyword_.empty() && isNarrowedByListInitialization(*context_, expression_)) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection is a constant that list-initialization narrows, which it allows only for a "
+                          "constant; the call of the new function, which is not constexpr, would not be one.");
+    }
     std::set<DeclIdentity> passed;
     for (const auto *variable : passedVariables_) {
         passed.insert(identityOf(variable));
