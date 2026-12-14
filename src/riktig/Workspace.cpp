@@ -131,6 +131,12 @@ std::string Workspace::absolutePath(llvm::StringRef pathRelativeToRootOrAbsolute
     return normalizedAbsolutePath(pathRelativeToRootOrAbsolute, root_);
 }
 
+Workspace Workspace::withOnlyTranslationUnit(const std::string &translationUnit) const {
+    Workspace copy = *this;
+    copy.translationUnits_ = {translationUnit};
+    return copy;
+}
+
 llvm::Expected<std::string> Workspace::read(llvm::StringRef absolutePath, const FileOverlay &overlay) const {
     if (auto overlaid = overlay.find(absolutePath.str()); overlaid != overlay.end()) {
         return overlaid->second;
@@ -170,6 +176,19 @@ class ErrorCollector : public clang::DiagnosticConsumer {
     std::vector<std::string> &errors_;
 };
 
+TranslationUnitFacts factsOf(const Workspace &workspace, clang::ASTUnit &unit) {
+    TranslationUnitFacts facts;
+    facts.filesRead.insert(normalizedAbsolutePath(unit.getMainFileName(), workspace.root()));
+    auto &sourceManager = unit.getSourceManager();
+    for (auto it = sourceManager.fileinfo_begin(); it != sourceManager.fileinfo_end(); ++it) {
+        llvm::SmallString<256> path(it->first.getName());
+        sourceManager.getFileManager().makeAbsolutePath(path);
+        llvm::sys::path::remove_dots(path, true);
+        facts.filesRead.insert(std::string(path));
+    }
+    return facts;
+}
+
 } // namespace
 
 ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
@@ -199,6 +218,9 @@ ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
         std::vector<std::unique_ptr<clang::ASTUnit>> units;
         if (tool.buildASTs(units) != 0 || units.size() != 1) {
             parsed.parsedEveryTranslationUnit = false;
+        }
+        if (overlay.empty() && units.size() == 1) {
+            workspace.recordFactsSeenWhenParsed(translationUnit, factsOf(workspace, *units.front()));
         }
         for (auto &unit : units) {
             unit->getDiagnostics().setClient(new clang::IgnoringDiagConsumer(), /*ShouldOwnClient=*/true);

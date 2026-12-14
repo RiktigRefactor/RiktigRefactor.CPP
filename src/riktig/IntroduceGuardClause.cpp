@@ -506,7 +506,8 @@ struct IfAtCursorFinder : RecursiveASTVisitor<IfAtCursorFinder> {
 
 } // namespace
 
-RefactoringResult introduceGuardClause(const Workspace &workspace, const IntroduceGuardClauseRequest &request) {
+static RefactoringResult introduceGuardClauseAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                          const IntroduceGuardClauseRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -538,6 +539,15 @@ RefactoringResult introduceGuardClause(const Workspace &workspace, const Introdu
     }
     return refuse(makeRefusal(codes::NoGuardForm, "The cursor is not on an if statement.",
                               rangeOf(workspace, FileOffset{.file = file, .offset = *cursor})));
+}
+
+RefactoringResult introduceGuardClause(const Workspace &workspace, const IntroduceGuardClauseRequest &request) {
+    if (request.naive) {
+        return introduceGuardClauseAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return introduceGuardClauseAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

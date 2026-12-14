@@ -1454,7 +1454,8 @@ std::optional<RefusalReason> MethodPlanner::verify() {
     return std::nullopt;
 }
 
-RefactoringResult extractMethod(const Workspace &workspace, const ExtractMethodRequest &request) {
+static RefactoringResult extractMethodAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                   const ExtractMethodRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (auto refusal = validateNewName("", request.newName)) {
         return refuse(*refusal);
@@ -1495,6 +1496,12 @@ RefactoringResult extractMethod(const Workspace &workspace, const ExtractMethodR
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.edits()));
+}
+
+RefactoringResult extractMethod(const Workspace &workspace, const ExtractMethodRequest &request) {
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return extractMethodAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

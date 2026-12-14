@@ -31,6 +31,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the selection uses a local constant, which as a parameter would not be one, so code that used it at compile time would run at run time, or need it where a constant expression does, such as in a template argument, an argument of a `consteval` function, or a value that braces narrow;
 - a variable that would become a parameter has a type that can't be written out, such as a lambda's, a local class, or a variable-length array;
 - the selection uses `__func__` or `std::source_location::current()`, a macro, or a variable inside `decltype` or a `static_assert`;
+- several translation units compile the file, such as a header, and the tool would change it differently as one of them compiles it, such as with another overload, macro, constant or type;
 - the selection has inline assembly, which can read the stack pointer, the frame or registers;
 - the selection calls `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, which answer what the compiler knows about a local constant where they are called, or is in their argument, where the compiler can prove less about a call;
 - the selection is in the initializer of a variable of const type whose value the compiler can work out, which clang uses as a constant even where the language does not make it one, as a `const double` in an array bound, which then declares no variable-length array;

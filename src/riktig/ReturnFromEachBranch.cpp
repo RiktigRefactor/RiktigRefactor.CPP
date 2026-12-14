@@ -155,7 +155,8 @@ struct CandidateFinder : RecursiveASTVisitor<CandidateFinder> {
 
 } // namespace
 
-RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnFromEachBranchRequest &request) {
+static RefactoringResult returnFromEachBranchAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                          const ReturnFromEachBranchRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -311,6 +312,15 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnFromEachBranchRequest &request) {
+    if (request.naive) {
+        return returnFromEachBranchAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return returnFromEachBranchAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

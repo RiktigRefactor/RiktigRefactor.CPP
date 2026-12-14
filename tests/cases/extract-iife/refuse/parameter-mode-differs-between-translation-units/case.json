@@ -1,0 +1,12 @@
+{
+  "refuse": "translation-units-differ",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [namespace.unnamed]",
+    "C++ [dcl.init.ref]",
+    "C++ [expr.call]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "Each translation unit has its own `bump`, which ignores.cpp takes by value and increments.cpp takes by reference and increments. Analyzed as ignores.cpp compiles the header, `total` is only read and would be passed to the lambda by value, and increments.cpp would lose the increment."
+}

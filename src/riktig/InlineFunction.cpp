@@ -88,7 +88,8 @@ bool needsParentheses(ASTContext &context, const CallExpr *call, const Expr *bod
 
 } // namespace
 
-RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctionRequest &request) {
+static RefactoringResult inlineFunctionAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                    const InlineFunctionRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -463,6 +464,15 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
         }
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctionRequest &request) {
+    if (request.naive) {
+        return inlineFunctionAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return inlineFunctionAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

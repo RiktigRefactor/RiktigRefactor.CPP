@@ -11,6 +11,7 @@
 #include "clang/Lex/MacroInfo.h"
 #include "clang/Lex/Preprocessor.h"
 
+#include <algorithm>
 #include <set>
 
 namespace riktig {
@@ -33,6 +34,73 @@ std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const Ed
 
 bool unitCovers(const TranslationUnitBindings &unit, const std::string &file) {
     return unit.workspaceFiles.contains(file) || unit.mainFile == file;
+}
+
+namespace {
+
+// The translation units that read one of the files, as far as parsing the files on disk showed.
+std::vector<std::string> translationUnitsThatRead(const Workspace &workspace, const std::set<std::string> &files) {
+    std::vector<std::string> result;
+    for (const auto &translationUnit : workspace.translationUnits()) {
+        auto facts = workspace.factsSeenWhenParsed().find(translationUnit);
+        if (facts != workspace.factsSeenWhenParsed().end() &&
+            llvm::any_of(files, [&](const std::string &file) { return facts->second.filesRead.contains(file); })) {
+            result.push_back(translationUnit);
+        }
+    }
+    return result;
+}
+
+bool sameEdits(const RefactoringResult &first, const RefactoringResult &second) {
+    return first.succeeded == second.succeeded &&
+           std::ranges::equal(first.edits, second.edits, [](const TextEdit &one, const TextEdit &other) {
+               return one.file == other.file && one.startOffset == other.startOffset &&
+                      one.endOffset == other.endOffset && one.newText == other.newText;
+           });
+}
+
+} // namespace
+
+RefactoringResult sameInEveryTranslationUnit(const Workspace &workspace, const std::string &file,
+                                             const std::function<RefactoringResult(const Workspace &)> &refactor) {
+    auto result = refactor(workspace);
+    // The check of the tool's own result can fail when translation units disagree; then telling that is better.
+    bool verificationFailed = !result.succeeded && !result.reasons.empty() &&
+                              result.reasons.front().code == codes::InternalVerificationFailed;
+    if (!result.succeeded && !verificationFailed) {
+        return result;
+    }
+    // The code analyzed is in the file; the others that compile only an edited file, such as a header that gets the
+    // declaration of a new member, see only text that the check after the change re-binds in every one.
+    auto translationUnits = translationUnitsThatRead(workspace, {workspace.absolutePath(file)});
+    if (translationUnits.size() < 2) {
+        return result;
+    }
+    auto displayFile = workspace.displayPath(workspace.absolutePath(file));
+    std::optional<RefactoringResult> firstAlone;
+    for (const auto &translationUnit : translationUnits) {
+        auto alone = refactor(workspace.withOnlyTranslationUnit(translationUnit));
+        auto inThatUnit = "In the translation unit of " + workspace.displayPath(translationUnit) + ", one of " +
+                          std::to_string(translationUnits.size()) + " that compile " + displayFile + ": ";
+        if (result.succeeded && !alone.succeeded && !alone.reasons.empty()) {
+            auto reason = alone.reasons.front();
+            reason.message = inThatUnit + reason.message;
+            return RefactoringResult::refused(workspace.root(), std::move(reason));
+        }
+        // When the run with every translation unit failed its own check, the runs with one each must still agree.
+        if (result.succeeded ? !sameEdits(alone, result) : (firstAlone && !sameEdits(alone, *firstAlone))) {
+            return RefactoringResult::refused(
+                workspace.root(),
+                makeRefusal(codes::TranslationUnitsDiffer,
+                            inThatUnit + "the code means something else there than in another of them, such as "
+                                         "through another overload, macro, constant or type, so the refactoring would "
+                                         "change it differently there."));
+        }
+        if (!firstAlone) {
+            firstAlone = std::move(alone);
+        }
+    }
+    return result;
 }
 
 unsigned startOfLine(const std::string &text, unsigned offset) {

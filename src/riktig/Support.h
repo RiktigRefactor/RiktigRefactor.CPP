@@ -10,6 +10,7 @@
 #include "clang/AST/Expr.h"
 #include "clang/AST/Stmt.h"
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -21,8 +22,16 @@ namespace riktig {
 std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const EditMap &edits,
                                             const std::string &refactoringName);
 
-// The unit and AST node found for a file; units that include the same file give the same answer, so the first wins.
+// The unit compiles the file. A refactoring analyzes the file in the first unit that covers it, and
+// sameInEveryTranslationUnit makes sure the others agree.
 bool unitCovers(const TranslationUnitBindings &unit, const std::string &file);
+
+// For a refactoring that analyzes the code at the request in one translation unit: a header that several translation
+// units compile can mean something else in each, such as another overload, macro, constant or type. When several
+// compile the file, the refactoring runs again in a workspace of each of them alone, and is refused unless each run
+// makes the same edits.
+RefactoringResult sameInEveryTranslationUnit(const Workspace &workspace, const std::string &file,
+                                             const std::function<RefactoringResult(const Workspace &)> &refactor);
 
 // The whitespace at the start of the line holding `offset`, or nothing when other text comes before `offset` on it.
 std::optional<std::string> indentationIfFirstOnLine(const std::string &text, unsigned offset);

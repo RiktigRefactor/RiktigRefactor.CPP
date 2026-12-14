@@ -48,7 +48,8 @@ struct ExpressionFinder : RecursiveASTVisitor<ExpressionFinder> {
 
 } // namespace
 
-RefactoringResult extractVariable(const Workspace &workspace, const ExtractVariableRequest &request) {
+static RefactoringResult extractVariableAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                     const ExtractVariableRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!request.naive) {
         if (!isValidIdentifier(request.newName) || isCppKeyword(request.newName) ||
@@ -276,6 +277,15 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         }
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult extractVariable(const Workspace &workspace, const ExtractVariableRequest &request) {
+    if (request.naive) {
+        return extractVariableAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return extractVariableAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

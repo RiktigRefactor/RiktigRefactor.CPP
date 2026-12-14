@@ -87,7 +87,8 @@ const Decl *topLevelDeclarationHolding(const FunctionDecl *function) {
 
 } // namespace
 
-RefactoringResult extractConstant(const Workspace &workspace, const ExtractConstantRequest &request) {
+static RefactoringResult extractConstantAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                     const ExtractConstantRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!request.naive &&
         (!isValidIdentifier(request.name) || isCppKeyword(request.name) || isReservedIdentifier(request.name))) {
@@ -279,6 +280,15 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
         }
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult extractConstant(const Workspace &workspace, const ExtractConstantRequest &request) {
+    if (request.naive) {
+        return extractConstantAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return extractConstantAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

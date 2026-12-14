@@ -6,6 +6,7 @@
 
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,11 @@ namespace riktig {
 
 // File contents that replace what is on disk, keyed by absolute path.
 using FileOverlay = std::map<std::string, std::string>;
+
+// What parsing a translation unit from the files on disk showed.
+struct TranslationUnitFacts {
+    std::set<std::string> filesRead; // absolute, normalized, the main file too
+};
 
 class Workspace {
   public:
@@ -29,10 +35,21 @@ class Workspace {
     [[nodiscard]] std::string absolutePath(llvm::StringRef pathRelativeToRootOrAbsolute) const;
     llvm::Expected<std::string> read(llvm::StringRef absolutePath, const FileOverlay &overlay = {}) const;
 
+    // The same workspace with only the one translation unit, to analyze the code as that one compiles it.
+    [[nodiscard]] Workspace withOnlyTranslationUnit(const std::string &translationUnit) const;
+    // What parse() saw of each translation unit it parsed from the files on disk, by translation unit; copies of the
+    // workspace share it.
+    [[nodiscard]] const std::map<std::string, TranslationUnitFacts> &factsSeenWhenParsed() const { return *facts_; }
+    void recordFactsSeenWhenParsed(const std::string &translationUnit, TranslationUnitFacts facts) const {
+        (*facts_)[translationUnit] = std::move(facts);
+    }
+
   private:
     std::string root_;
     std::shared_ptr<clang::tooling::CompilationDatabase> database_;
     std::vector<std::string> translationUnits_;
+    std::shared_ptr<std::map<std::string, TranslationUnitFacts>> facts_ =
+        std::make_shared<std::map<std::string, TranslationUnitFacts>>();
 };
 
 struct ParsedWorkspace {

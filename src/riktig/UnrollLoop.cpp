@@ -174,7 +174,8 @@ struct VariableUses : RecursiveASTVisitor<VariableUses> {
 
 } // namespace
 
-RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest &request) {
+static RefactoringResult unrollLoopAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                const UnrollLoopRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -449,6 +450,15 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest &request) {
+    if (request.naive) {
+        return unrollLoopAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return unrollLoopAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

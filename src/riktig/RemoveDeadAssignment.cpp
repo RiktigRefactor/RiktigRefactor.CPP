@@ -514,7 +514,8 @@ class UnitAnalysis {
 
 } // namespace
 
-RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveDeadAssignmentRequest &request) {
+static RefactoringResult removeDeadAssignmentAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                          const RemoveDeadAssignmentRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -599,6 +600,15 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
         }
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveDeadAssignmentRequest &request) {
+    if (request.naive) {
+        return removeDeadAssignmentAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return removeDeadAssignmentAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

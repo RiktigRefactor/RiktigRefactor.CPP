@@ -274,7 +274,8 @@ bool surroundingSyntaxDelimits(ASTContext &context, const DeclRefExpr *use, cons
 
 } // namespace
 
-RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariableRequest &request) {
+static RefactoringResult inlineVariableAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                    const InlineVariableRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -686,6 +687,15 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         }
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariableRequest &request) {
+    if (request.naive) {
+        return inlineVariableAnalyzedInOneTranslationUnit(workspace, request);
+    }
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return inlineVariableAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig

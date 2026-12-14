@@ -1,6 +1,7 @@
 #include "ExtractIife.h"
 
 #include "RefusalCodes.h"
+#include "Support.h"
 #include "Verification.h"
 
 #include "clang/AST/ASTContext.h"
@@ -188,7 +189,8 @@ std::optional<RefusalReason> IifePlanner::verify() {
     return std::nullopt;
 }
 
-RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeRequest &request) {
+static RefactoringResult extractIifeAnalyzedInOneTranslationUnit(const Workspace &workspace,
+                                                                 const ExtractIifeRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     IifePlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -208,6 +210,12 @@ RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeReque
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.edits()));
+}
+
+RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeRequest &request) {
+    return sameInEveryTranslationUnit(workspace, request.file, [&](const Workspace &each) {
+        return extractIifeAnalyzedInOneTranslationUnit(each, request);
+    });
 }
 
 } // namespace riktig
