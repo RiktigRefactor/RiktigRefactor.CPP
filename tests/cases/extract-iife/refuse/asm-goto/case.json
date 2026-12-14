@@ -1,0 +1,9 @@
+{
+  "refuse": "non-local-control-flow",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.asm]",
+    "C++ [stmt.goto]"
+  ],
+  "notes": "`asm goto` jumps to a label of the enclosing function, which the lambda does not have."
+}
