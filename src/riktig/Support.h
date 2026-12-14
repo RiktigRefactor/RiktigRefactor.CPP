@@ -54,6 +54,13 @@ bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expressi
 // only to be read or discarded, so that nothing binds a reference to it or takes its address.
 bool isWriteWhoseResultIsOnlyReadOrDiscarded(clang::ASTContext &context, const clang::Expr *write);
 
+// `__builtin_constant_p` and the object-size builtins answer what the compiler can prove about their argument where
+// they are evaluated: the answer differs for a call, a variable, or the expression written out.
+bool asksWhatTheCompilerKnowsAboutItsArgument(const clang::CallExpr *call);
+
+// The expression is in an argument of a builtin that asksWhatTheCompilerKnowsAboutItsArgument.
+bool isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(clang::ASTContext &context, const clang::Expr *expression);
+
 // The expression is, or is an operand of, a value that list-initialization converts by a conversion it allows only
 // because the value is a constant that the target type can represent.
 bool isNarrowedByListInitialization(clang::ASTContext &context, const clang::Expr *expression);

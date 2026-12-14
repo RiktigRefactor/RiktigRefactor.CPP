@@ -309,19 +309,6 @@ bool dependsOnTheStackFrameItIsCalledIn(const CallExpr *call) {
     return callee->getIdentifier() && names.contains(callee->getName().str());
 }
 
-// These builtins answer what the compiler can prove about their argument where they are evaluated: a local constant
-// there is a parameter it knows nothing about in a new function.
-bool dependsOnWhatTheCompilerKnowsWhereItIsCalled(const CallExpr *call) {
-    switch (call->getBuiltinCallee()) {
-    case Builtin::BI__builtin_constant_p:
-    case Builtin::BI__builtin_object_size:
-    case Builtin::BI__builtin_dynamic_object_size:
-        return true;
-    default:
-        return false;
-    }
-}
-
 // The variables and members that a glvalue expression can refer to as a whole: itself, the operands of a conditional
 // expression, the right operand of a comma, the object of a member access and the array of a subscript.
 void collectPotentialResults(const Expr *expression, std::vector<const Expr *> &results) {
@@ -712,8 +699,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            planner_.callable() + ".",
                                        location);
         }
-        if (const auto *call = dyn_cast<CallExpr>(statement);
-            call && dependsOnWhatTheCompilerKnowsWhereItIsCalled(call)) {
+        if (const auto *call = dyn_cast<CallExpr>(statement); call && asksWhatTheCompilerKnowsAboutItsArgument(call)) {
             planner_.breakPrecondition(codes::UnsupportedContext,
                                        "The selection calls `" + call->getDirectCallee()->getNameAsString() +
                                            "`, whose result depends on what the compiler knows about its argument "
@@ -1034,6 +1020,13 @@ void SelectionAnalysis::checkContext() {
             if (isa<CoroutineBodyStmt>(statement)) {
                 breakPrecondition(codes::ContainsCoroutineKeyword, "The selection is in a coroutine.");
                 return;
+            }
+            if (const auto *call = dyn_cast<CallExpr>(statement);
+                call && asksWhatTheCompilerKnowsAboutItsArgument(call)) {
+                refuseContext("The selection is in an argument of `__builtin_constant_p` or an object-size builtin, "
+                              "which answers what the compiler can prove about the argument there; it can prove less "
+                              "about a call of the new " +
+                              callable_ + ".");
             }
             node = parent;
             continue;

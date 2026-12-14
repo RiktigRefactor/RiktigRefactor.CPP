@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "`__builtin_object_size` answers how much the compiler knows is left of the object its argument points to: -1 for a variable it does not follow without optimizing, and 8 for `buffer + 2` written out."
+}

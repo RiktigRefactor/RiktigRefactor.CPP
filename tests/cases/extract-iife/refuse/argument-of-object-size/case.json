@@ -1,0 +1,8 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "`__builtin_object_size` answers how much the compiler knows is left of the object its argument points to: 8 for `buffer + 2`. Extract Method and Extract IIFE share the refusal; clang evaluates the call of a lambda that is implicitly constexpr here too, so this case is not an edge case for the naive implementation, as Extract Method's is."
+}

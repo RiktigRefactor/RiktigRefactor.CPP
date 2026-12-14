@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [dcl.fct.def.general]"
+  ],
+  "notes": "`__builtin_constant_p` answers whether the compiler can work out its argument: 0 for a call of a function that is not constexpr, and 1 for `3 + 4` written out."
+}

@@ -166,6 +166,15 @@ std::optional<Refusal> contextProblemOfUse(ASTContext &context, const DeclRefExp
                     .message = "A use is in an unevaluated operand such as sizeof.",
                 };
             }
+            if (const auto *call = dyn_cast<CallExpr>(expression);
+                call && asksWhatTheCompilerKnowsAboutItsArgument(call)) {
+                return Refusal{
+                    .code = codes::UnsupportedContext,
+                    .message = "A use is in an argument of `__builtin_constant_p` or an object-size builtin, which "
+                               "answers what the compiler can prove about it there; it can prove more about the value "
+                               "written out than about the variable.",
+                };
+            }
         }
         if (parent.get<FunctionDecl>() || parent.get<TranslationUnitDecl>()) {
             return Refusal{
