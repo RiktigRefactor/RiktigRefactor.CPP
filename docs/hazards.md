@@ -81,10 +81,10 @@ Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-
 
 ## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-11-copies-of-values): Copies of values
 
-**Preserved**: only scalars that the selection only reads and nothing aliases are copied; every other variable is passed by reference, and a variable that the result refers to always is.
+**Preserved**: only scalars that the selection only reads, that are initialized where they are declared, and that nothing aliases are copied; every other variable is passed by reference, and a variable that the result refers to always is, so a variable that may have no value yet is not read by the call.
 **Refused**: a `throw` that moves from a variable that would become a parameter, which, as a reference, it would copy.
 A class prvalue is returned without a copy.
-Cases: `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`, `selection/thrown-variable-moved-from`.
+Cases: `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `expression/uninitialized-variable-passed-by-reference`, `statements/several-writes`, `selection/thrown-variable-moved-from`.
 
 ## [H-12](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-12-identity-of-objects-and-functions): Identity of objects and functions
 

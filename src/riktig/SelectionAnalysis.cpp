@@ -764,9 +764,13 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     int switchDepth_ = 0;
 };
 
+// A local declared without an initializer may have no value where the selection is; copying it would read it, which
+// the selection may not do.
 bool isScalarPassedByValueSafely(const VarDecl *variable) {
     auto type = variable->getType();
-    return !type->isReferenceType() && type->isScalarType() && !type.isVolatileQualified();
+    bool hasValueFromItsDeclaration = isa<ParmVarDecl>(variable) || variable->hasInit();
+    return !type->isReferenceType() && type->isScalarType() && !type.isVolatileQualified() &&
+           hasValueFromItsDeclaration;
 }
 
 bool isAliasDeclaredInTemplateSpecialization(QualType type) {
