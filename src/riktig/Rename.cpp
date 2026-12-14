@@ -4,6 +4,7 @@
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
+#include "Support.h"
 #include "Verification.h"
 
 #include "clang/AST/ASTContext.h"
@@ -430,7 +431,7 @@ std::optional<RefusalReason> RenamePlanner::collectEdits(bool refuseUnsafeTokens
     return std::nullopt;
 }
 
-RefactoringResult rename(const Workspace &workspace, const RenameRequest &request) {
+static RefactoringResult renameInAnyLanguage(const Workspace &workspace, const RenameRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!isValidIdentifier(request.newName)) {
         return refuse(*validateNewName("", request.newName));
@@ -515,6 +516,10 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         return refuse(reason);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult rename(const Workspace &workspace, const RenameRequest &request) {
+    return onlyInCPlusPlus(workspace, request.file, renameInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

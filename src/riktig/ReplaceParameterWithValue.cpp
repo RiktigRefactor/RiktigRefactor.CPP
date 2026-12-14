@@ -77,8 +77,8 @@ bool spanIsOnlyItemAndCommas(const std::string &text, const OffsetRange &span, c
 
 } // namespace
 
-RefactoringResult replaceParameterWithValue(const Workspace &workspace,
-                                            const ReplaceParameterWithValueRequest &request) {
+static RefactoringResult replaceParameterWithValueInAnyLanguage(const Workspace &workspace,
+                                                                const ReplaceParameterWithValueRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -459,6 +459,14 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         }
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult replaceParameterWithValue(const Workspace &workspace,
+                                            const ReplaceParameterWithValueRequest &request) {
+    if (request.naive) {
+        return replaceParameterWithValueInAnyLanguage(workspace, request);
+    }
+    return onlyInCPlusPlus(workspace, request.file, replaceParameterWithValueInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

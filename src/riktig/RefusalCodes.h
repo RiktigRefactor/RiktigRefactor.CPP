@@ -16,6 +16,7 @@ inline constexpr const char *MacroInvolved = "macro-involved";
 inline constexpr const char *PreprocessorRegion = "preprocessor-region";
 inline constexpr const char *UnsupportedReference = "unsupported-reference";
 inline constexpr const char *ReferenceOutsideWorkspace = "reference-outside-workspace";
+inline constexpr const char *UnsupportedLanguage = "unsupported-language";
 inline constexpr const char *TranslationUnitsDiffer = "translation-units-differ";
 
 inline constexpr const char *InvalidSelection = "invalid-selection";

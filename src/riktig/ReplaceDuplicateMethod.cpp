@@ -211,7 +211,8 @@ struct Hazards : RecursiveASTVisitor<Hazards> {
 
 } // namespace
 
-RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const ReplaceDuplicateMethodRequest &request) {
+static RefactoringResult replaceDuplicateMethodInAnyLanguage(const Workspace &workspace,
+                                                             const ReplaceDuplicateMethodRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -464,6 +465,13 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         });
     }
     return result;
+}
+
+RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const ReplaceDuplicateMethodRequest &request) {
+    if (request.naive) {
+        return replaceDuplicateMethodInAnyLanguage(workspace, request);
+    }
+    return onlyInCPlusPlus(workspace, request.file, replaceDuplicateMethodInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

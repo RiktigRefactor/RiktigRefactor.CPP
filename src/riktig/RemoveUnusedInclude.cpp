@@ -536,7 +536,8 @@ bool laterTextShiftsWithLineNumbers(ASTUnit &unit, const std::string &laterText)
 
 } // namespace
 
-RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUnusedIncludeRequest &request) {
+static RefactoringResult removeUnusedIncludeInAnyLanguage(const Workspace &workspace,
+                                                          const RemoveUnusedIncludeRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     auto file = workspace.absolutePath(request.file);
     auto textOrError = workspace.read(file);
@@ -709,6 +710,13 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
                         rangeOf(workspace, edits.unmap(difference->location))));
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+}
+
+RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUnusedIncludeRequest &request) {
+    if (request.naive) {
+        return removeUnusedIncludeInAnyLanguage(workspace, request);
+    }
+    return onlyInCPlusPlus(workspace, request.file, removeUnusedIncludeInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

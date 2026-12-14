@@ -6,6 +6,7 @@
 #include "NameChecks.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "Support.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclCXX.h"
@@ -625,8 +626,8 @@ std::optional<RefusalReason> ExtractObjectPlanner::verify() {
     return verifyEditPlan(workspace_, loaded_, plan_, intended, "extracting the object");
 }
 
-RefactoringResult extractObjectFromArguments(const Workspace &workspace,
-                                             const ExtractObjectFromArgumentsRequest &request) {
+static RefactoringResult extractObjectFromArgumentsInAnyLanguage(const Workspace &workspace,
+                                                                 const ExtractObjectFromArgumentsRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     ExtractObjectPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -646,6 +647,11 @@ RefactoringResult extractObjectFromArguments(const Workspace &workspace,
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+}
+
+RefactoringResult extractObjectFromArguments(const Workspace &workspace,
+                                             const ExtractObjectFromArgumentsRequest &request) {
+    return onlyInCPlusPlus(workspace, request.file, extractObjectFromArgumentsInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

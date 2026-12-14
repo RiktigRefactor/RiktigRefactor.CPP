@@ -4,6 +4,7 @@
 #include "NameChecks.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "Support.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/ExprCXX.h"
@@ -647,7 +648,8 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::verify() {
     return verifyEditPlan(workspace_, loaded_, plan_, intended, "making the method static");
 }
 
-RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodStaticRequest &request) {
+static RefactoringResult makeMethodStaticInAnyLanguage(const Workspace &workspace,
+                                                       const MakeMethodStaticRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     MakeMethodStaticPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -667,6 +669,10 @@ RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodS
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+}
+
+RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodStaticRequest &request) {
+    return onlyInCPlusPlus(workspace, request.file, makeMethodStaticInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

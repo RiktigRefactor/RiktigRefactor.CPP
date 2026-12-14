@@ -18,6 +18,7 @@ using FileOverlay = std::map<std::string, std::string>;
 // What parsing a translation unit from the files on disk showed.
 struct TranslationUnitFacts {
     std::set<std::string> filesRead; // absolute, normalized, the main file too
+    bool compiledAsCPlusPlus = true;
 };
 
 class Workspace {

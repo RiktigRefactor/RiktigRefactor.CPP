@@ -2,6 +2,7 @@
 
 #include "NameChecks.h"
 #include "RefusalCodes.h"
+#include "Support.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclTemplate.h"
@@ -690,7 +691,8 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::verify() {
     return verifyEditPlan(workspace_, loaded_, plan_, {}, "moving the member");
 }
 
-RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticMemberRequest &request) {
+static RefactoringResult moveStaticMemberInAnyLanguage(const Workspace &workspace,
+                                                       const MoveStaticMemberRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     MoveStaticMemberPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -710,6 +712,10 @@ RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticM
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+}
+
+RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticMemberRequest &request) {
+    return onlyInCPlusPlus(workspace, request.file, moveStaticMemberInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

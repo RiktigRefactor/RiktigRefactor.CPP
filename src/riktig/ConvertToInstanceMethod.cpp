@@ -4,6 +4,7 @@
 #include "NameChecks.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "Support.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclTemplate.h"
@@ -583,7 +584,8 @@ std::optional<RefusalReason> ConvertToInstanceMethodPlanner::verify() {
     return verifyEditPlan(workspace_, loaded_, plan_, {}, "making the method an instance method");
 }
 
-RefactoringResult convertToInstanceMethod(const Workspace &workspace, const ConvertToInstanceMethodRequest &request) {
+static RefactoringResult convertToInstanceMethodInAnyLanguage(const Workspace &workspace,
+                                                              const ConvertToInstanceMethodRequest &request) {
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     ConvertToInstanceMethodPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -603,6 +605,10 @@ RefactoringResult convertToInstanceMethod(const Workspace &workspace, const Conv
         return refuse(*refusal);
     }
     return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+}
+
+RefactoringResult convertToInstanceMethod(const Workspace &workspace, const ConvertToInstanceMethodRequest &request) {
+    return onlyInCPlusPlus(workspace, request.file, convertToInstanceMethodInAnyLanguage(workspace, request));
 }
 
 } // namespace riktig

@@ -38,6 +38,15 @@ bool unitCovers(const TranslationUnitBindings &unit, const std::string &file) {
 
 namespace {
 
+std::set<std::string> fileAndEditedFiles(const Workspace &workspace, const std::string &file,
+                                         const RefactoringResult &result) {
+    std::set<std::string> files{workspace.absolutePath(file)};
+    for (const auto &edit : result.edits) {
+        files.insert(workspace.absolutePath(edit.file));
+    }
+    return files;
+}
+
 // The translation units that read one of the files, as far as parsing the files on disk showed.
 std::vector<std::string> translationUnitsThatRead(const Workspace &workspace, const std::set<std::string> &files) {
     std::vector<std::string> result;
@@ -61,9 +70,24 @@ bool sameEdits(const RefactoringResult &first, const RefactoringResult &second) 
 
 } // namespace
 
+RefactoringResult onlyInCPlusPlus(const Workspace &workspace, const std::string &file, RefactoringResult result) {
+    for (const auto &translationUnit :
+         translationUnitsThatRead(workspace, fileAndEditedFiles(workspace, file, result))) {
+        if (!workspace.factsSeenWhenParsed().at(translationUnit).compiledAsCPlusPlus) {
+            return RefactoringResult::refused(
+                workspace.root(),
+                makeRefusal(codes::UnsupportedLanguage,
+                            "The translation unit of " + workspace.displayPath(translationUnit) +
+                                " compiles the code as C. The tool refactors C++ only; C differs, such as in the "
+                                "lifetime of a compound literal and the type of an operation on a bit-field."));
+        }
+    }
+    return result;
+}
+
 RefactoringResult sameInEveryTranslationUnit(const Workspace &workspace, const std::string &file,
                                              const std::function<RefactoringResult(const Workspace &)> &refactor) {
-    auto result = refactor(workspace);
+    auto result = onlyInCPlusPlus(workspace, file, refactor(workspace));
     // The check of the tool's own result can fail when translation units disagree; then telling that is better.
     bool verificationFailed = !result.succeeded && !result.reasons.empty() &&
                               result.reasons.front().code == codes::InternalVerificationFailed;

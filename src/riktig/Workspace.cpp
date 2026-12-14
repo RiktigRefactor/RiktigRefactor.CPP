@@ -178,6 +178,7 @@ class ErrorCollector : public clang::DiagnosticConsumer {
 
 TranslationUnitFacts factsOf(const Workspace &workspace, clang::ASTUnit &unit) {
     TranslationUnitFacts facts;
+    facts.compiledAsCPlusPlus = unit.getLangOpts().CPlusPlus;
     facts.filesRead.insert(normalizedAbsolutePath(unit.getMainFileName(), workspace.root()));
     auto &sourceManager = unit.getSourceManager();
     for (auto it = sourceManager.fileinfo_begin(); it != sourceManager.fileinfo_end(); ++it) {
