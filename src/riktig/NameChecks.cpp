@@ -24,7 +24,10 @@ bool isValidIdentifier(llvm::StringRef name) {
 
 std::optional<RefusalReason> validateNewName(const std::string &oldName, const std::string &newName) {
     if (!isValidIdentifier(newName)) {
-        return makeRefusal(codes::InvalidIdentifier, "`" + newName + "` is not a valid C++ identifier.");
+        return makeRefusal(codes::InvalidIdentifier,
+                           "`" + newName +
+                               "` is not an identifier the tool supports: it takes ASCII letters, digits and "
+                               "underscores, not starting with a digit.");
     }
     if (isCppKeyword(newName)) {
         return makeRefusal(codes::InvalidIdentifier, "`" + newName + "` is a C++ keyword.");
