@@ -942,6 +942,17 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                           "selection, so the compiler's state, or the code another configuration compiles, could "
                           "differ at the new function.");
     }
+    for (const auto &unit : translationUnits_) {
+        auto pragmas = unit.pragmaOperatorOffsets.find(file_);
+        if (pragmas != unit.pragmaOperatorOffsets.end() && llvm::any_of(pragmas->second, [&](unsigned offset) {
+                return functionBegin_ <= offset && offset < start_;
+            })) {
+            breakPrecondition(codes::DirectiveInTheWay,
+                              "A `_Pragma` operator, or a macro that can expand to one, is written between the start "
+                              "of the enclosing function and the selection, so the compiler's state could differ at "
+                              "the new function.");
+        }
+    }
     if (auto location =
             blockScopeUsingBefore(function_->getBody(), sourceManager,
                                   expression_ ? expression_->getBeginLoc() : statements_.front()->getBeginLoc());

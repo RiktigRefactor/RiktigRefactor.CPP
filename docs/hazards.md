@@ -75,9 +75,9 @@ Cases: `context/constexpr-used-in-constant-initializer`, `context/constexpr-call
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-10-arithmetic-context): Arithmetic context
 
 **Preserved**: parameter and return types are the types of the variables and of the selection, so nothing is converted, and `verify` compares the types.
-A `#pragma` that could set the floating-point mode differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts and signs.
+A `#pragma` or `_Pragma` operator that could set the floating-point mode or the packing differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts and signs.
 **Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression in other ways may do so differently across the call; the standard allows either result.
-Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
+Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `refuse/pragma-operator-before-selection`, `refuse/pragma-operator-in-macro-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
 
 ## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-11-copies-of-values): Copies of values
 
@@ -130,7 +130,7 @@ Cases: `refuse/attribute-the-tool-does-not-know`, `refuse/pragma-before-function
 
 ## [H-19](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-19-code-the-tool-does-not-see-in-this-configuration): Code the tool does not see in this configuration
 
-**Refused**: a new name that is written in code that conditional compilation skips, a macro in the selection, a directive between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
+**Refused**: a new name that is written in code that conditional compilation skips, a macro in the selection, a directive or `_Pragma` operator between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
 The new function returns `auto` where the type of the selection is `long`, `long long` or their unsigned types with no alias, as arithmetic on `std::size_t` or `std::int64_t` can give here, and another target makes narrower or a different type.
 **Limitation**: code that only another `compile_commands.json` compiles.
 Cases: `expression/product-of-sizeof-and-size-t`, `name/in-conditionally-excluded-code`, `selection/macro-in-selection`, `refuse/pragma-before-selection`, `refuse/class-with-directive-in-body`.
