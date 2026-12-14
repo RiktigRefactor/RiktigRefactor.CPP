@@ -50,6 +50,7 @@ A call right after a keyword or a name, as in `return(a + b)`, is written after 
 It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 
 - the name is not an identifier, is a keyword or a macro, or has a role by convention, such as `main`, `begin`, `swap` or `serialize`;
+- a keyword that the tool writes, such as `private`, `static` or `return`, is the name of a macro;
 - the name is already written in a file of the workspace that the edited files' translation units read, so that it could come to mean the new function, or the new function could hide or overload what it means; for a `static` function, when the name appears anywhere in the translation unit, including the headers of libraries; for a member, when a macro makes the name, by pasting tokens or in a definition outside the workspace;
 - a base class has a member with the name;
 - the selection is not in a function body: a member initializer, a default argument, a default member initializer;

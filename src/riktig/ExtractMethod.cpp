@@ -1013,6 +1013,16 @@ std::optional<RefusalReason> MethodPlanner::checkName() {
             return makeRefusal(codes::MacroInvolved, "`" + newName_ + "` is the name of a macro.", selectionRange(),
                                "Choose another name.");
         }
+        for (const char *keyword : {"private", "protected", "public", "static", "inline", "constexpr", "consteval",
+                                    "auto", "decltype", "return", "void", "const", "volatile"}) {
+            if (unit->macroNames.contains(keyword)) {
+                return makeRefusal(codes::MacroInvolved,
+                                   std::string("`") + keyword +
+                                       "` is the name of a macro, so the declaration the tool writes would not mean "
+                                       "what it says.",
+                                   selectionRange());
+            }
+        }
     }
     for (const auto &file : files) {
         auto text = workspace_.read(file);
