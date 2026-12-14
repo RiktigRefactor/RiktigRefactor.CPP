@@ -610,6 +610,8 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
             breakControlFlow("`return`", location);
         } else if (isa<GotoStmt, IndirectGotoStmt>(statement)) {
             breakControlFlow("`goto`", location);
+        } else if (const auto *assembly = dyn_cast<GCCAsmStmt>(statement); assembly && assembly->isAsmGoto()) {
+            breakControlFlow("`asm goto`", location);
         } else if (isa<LabelStmt, AddrLabelExpr>(statement)) {
             breakControlFlow("a label", location);
         } else if (isa<BreakStmt>(statement) && loopDepth_ == 0 && switchDepth_ == 0) {
