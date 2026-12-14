@@ -75,9 +75,9 @@ Cases: `context/constexpr-used-in-constant-initializer`, `context/constexpr-call
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-10-arithmetic-context): Arithmetic context
 
 **Preserved**: parameter and return types are the types of the variables and of the selection, so nothing is converted, and `verify` compares the types.
-A `#pragma` or `_Pragma` operator that could set the floating-point mode or the packing differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts and signs.
+A `#pragma` or `_Pragma` operator that could set the floating-point mode or the packing differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts, signs, the right operand of a comma and the branches of a conditional expression.
 **Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression in other ways may do so differently across the call; the standard allows either result.
-Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `refuse/pragma-operator-before-selection`, `refuse/pragma-operator-in-macro-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
+Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `refuse/pragma-operator-before-selection`, `refuse/pragma-operator-in-macro-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-comma`, `selection/multiplication-contracted-through-a-conditional`.
 
 ## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-11-copies-of-values): Copies of values
 
