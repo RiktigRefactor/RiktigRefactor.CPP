@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "three"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.init.list]",
+    "C++ [expr.const]"
+  ],
+  "notes": "Braces allow converting an `int` to `char` only for a constant whose value fits; a call of a function that is not constexpr is not a constant."
+}

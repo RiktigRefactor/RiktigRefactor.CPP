@@ -47,6 +47,10 @@ bool isFloatingPointMultiplication(const clang::Expr *expression);
 // once; a call or a variable between them keeps them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);
 
+// The expression is converted, under parentheses and other implicit conversions, by a conversion that
+// list-initialization allows only because the value is a constant that the target type can represent.
+bool isNarrowedByListInitialization(clang::ASTContext &context, const clang::Expr *expression);
+
 // True when the stmt or declaration is inside a function template, a member of a class template, or a generic lambda.
 bool isInTemplate(clang::ASTContext &context, const clang::DynTypedNode &node);
 

@@ -52,7 +52,7 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the selection uses something declared in the enclosing function that is not a variable passed as a parameter: a static local, a local type or enumerator, a local `using`, or a function declared after the place of the new function;
 - the selection uses a member that the enclosing function may only use as a friend;
 - a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection, in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
-- the selection initializes a constant, and the new function is not `constexpr`;
+- the selection initializes a constant, or is a constant that list-initialization narrows, and the new function is not `constexpr`;
 - the selection is in a lambda that captures `*this` by copy.
 
 After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), that the call reaches the new function and has the selection's type and value category, that the new function has internal linkage or is a private, non-virtual member that overrides nothing, and that no other name binds to it.

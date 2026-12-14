@@ -952,6 +952,11 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                           "function would not have it.",
                           location);
     }
+    if (expression_ && constexprKeyword_.empty() && isNarrowedByListInitialization(*context_, expression_)) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection is a constant that list-initialization narrows, which it allows only for a "
+                          "constant; the call of the new function, which is not constexpr, would not be one.");
+    }
     if (expression_ && constexprKeyword_.empty()) {
         // A constant initialized by the selection would stop being one when the selection is a call of a function
         // that is not constexpr.
