@@ -39,6 +39,7 @@ A member function is `static` when the selection does not use `this`, and otherw
 The new function is `constexpr` or `consteval` when the enclosing function, or the lambda the selection is in, is; `constexpr` is left out when the new function could never be evaluated at compile time, such as when the selection always calls a function that is not `constexpr`.
 It is never `noexcept`, so an exception leaves it as it left the selection.
 Comments directly before the enclosing function stay with it.
+A call right after a keyword or a name, as in `return(a + b)`, is written after a space.
 
 ## Refusals
 

@@ -14,6 +14,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/Basic/CharInfo.h"
 #include "clang/Basic/PartialDiagnostic.h"
 #include "clang/Basic/SourceManager.h"
 #include "clang/Lex/Lexer.h"
@@ -1233,7 +1234,10 @@ std::optional<RefusalReason> MethodPlanner::writeEdits() {
     copyLength_ = copy.size();
     definitionText_ += copy + afterCopy + functionIndentation_ + "}\n\n" + textAfterDefinition_;
 
-    callText_ = newName_ + "(" + arguments + ")" + (expression_ ? "" : ";");
+    // A call right after a keyword or a name, as in `return(a + b)`, would join it.
+    bool followsAnIdentifier =
+        start_ > 0 && (isAsciiIdentifierContinue(text_[start_ - 1]) || !isASCII(text_[start_ - 1]));
+    callText_ = (followsAnIdentifier ? " " : "") + newName_ + "(" + arguments + ")" + (expression_ ? "" : ";");
 
     bool added =
         plan_->insert(file_, insertAt_, definitionText_) && plan_->replace(file_, start_, end_ - start_, callText_);
@@ -1329,7 +1333,7 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         finder.sourceManager = &unit.unit->getSourceManager();
         finder.file = file_;
         finder.nameOffset = definitionBegin + nameOffsetInDefinition_;
-        finder.callOffset = callBegin;
+        finder.callOffset = callBegin + (llvm::StringRef(callText_).starts_with(" ") ? 1 : 0);
         finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
         const auto *definition = finder.definition;
         if (!definition) {
