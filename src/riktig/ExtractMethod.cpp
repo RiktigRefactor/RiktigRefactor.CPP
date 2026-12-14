@@ -530,6 +530,10 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
     const auto *method = dyn_cast<CXXMethodDecl>(function_);
     bool definedInClassBody = function_->getLexicalDeclContext()->isRecord();
     if (!method) {
+        if (isa<LinkageSpecDecl>(function_->getLexicalDeclContext())) {
+            return cannotPlace("The enclosing function is in a linkage specification, such as `extern \"C\"`, "
+                               "which the new function before it would be in too.");
+        }
         if (!function_->getLexicalDeclContext()->isFileContext()) {
             return cannotPlace("The enclosing function is a friend defined in a class, where a function declared "
                                "before it would become a member.");
