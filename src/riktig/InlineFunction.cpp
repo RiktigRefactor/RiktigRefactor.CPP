@@ -287,6 +287,12 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                                                   "have other code around it in another configuration.");
     }
     if (!request.naive) {
+        if (isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(context, call)) {
+            return problem(codes::UnsupportedContext,
+                           "The call is in an argument of `__builtin_constant_p` or an object-size builtin, which "
+                           "answers what the compiler can prove about it there; it can prove more about the returned "
+                           "expression written out.");
+        }
         IndependenceAnalysis independence(context, caller);
         for (const Expr *earlier : placement.evaluatedBefore) {
             for (const Expr *argument : arguments) {

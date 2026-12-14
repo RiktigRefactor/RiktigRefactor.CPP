@@ -7,6 +7,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/StmtCXX.h"
+#include "clang/Basic/Builtins.h"
 #include "clang/Lex/MacroInfo.h"
 #include "clang/Lex/Preprocessor.h"
 
@@ -217,6 +218,31 @@ bool isWriteWhoseResultIsOnlyReadOrDiscarded(ASTContext &context, const Expr *wr
         // A statement that holds the expression discards its value, except one that returns it or binds a reference.
         const auto *statement = parent.get<Stmt>();
         return statement && !isa<Expr, ReturnStmt, CoreturnStmt, CXXForRangeStmt, AsmStmt>(statement);
+    }
+}
+
+bool asksWhatTheCompilerKnowsAboutItsArgument(const CallExpr *call) {
+    switch (call->getBuiltinCallee()) {
+    case Builtin::BI__builtin_constant_p:
+    case Builtin::BI__builtin_object_size:
+    case Builtin::BI__builtin_dynamic_object_size:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1 || !parents[0].get<Expr>()) {
+            return false;
+        }
+        if (const auto *call = parents[0].get<CallExpr>(); call && asksWhatTheCompilerKnowsAboutItsArgument(call)) {
+            return true;
+        }
+        node = parents[0];
     }
 }
 

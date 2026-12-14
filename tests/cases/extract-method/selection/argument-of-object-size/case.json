@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "third"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [dcl.fct.def.general]"
+  ],
+  "notes": "`__builtin_object_size` answers how much the compiler knows is left of the object its argument points to: 8 for `buffer + 2`, and -1 for a call, whose result it does not follow."
+}

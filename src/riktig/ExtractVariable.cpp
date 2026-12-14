@@ -130,6 +130,12 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         if (placement.refusal) {
             return problem(placement.refusal->code, placement.refusal->message);
         }
+        if (isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(context, selected)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression is in an argument of `__builtin_constant_p` or an object-size builtin, "
+                           "which answers what the compiler can prove about it there; it can prove less about a "
+                           "variable.");
+        }
         if (functionAroundHasDirective(context, DynTypedNode::create(*selected), text)) {
             return problem(
                 codes::PreprocessorRegion,

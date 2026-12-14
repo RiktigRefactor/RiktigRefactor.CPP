@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "sum"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.call]",
+    "C++ [dcl.init]"
+  ],
+  "notes": "`__builtin_constant_p` answers whether the compiler can work out its argument: 1 for `3 + 4`, and 0 for a variable that is not const."
+}
