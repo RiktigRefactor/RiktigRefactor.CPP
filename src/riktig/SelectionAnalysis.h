@@ -64,6 +64,8 @@ class SelectionAnalysis {
     std::vector<const clang::Stmt *> statements_;
     bool selectionEndsBlock_ = false;
     const clang::Stmt *enclosingBody_ = nullptr;
+    // The function, or the lambda's call operator, whose body holds the selection.
+    const clang::FunctionDecl *enclosingFunction_ = nullptr;
     bool needsThis_ = false;
     std::vector<const clang::VarDecl *> passedVariables_;
     std::vector<ExtractedParameter> parameters_;
@@ -75,6 +77,7 @@ class SelectionAnalysis {
     void analyzeVariables();
     void checkStatementSelection();
     void checkExpressionSelection();
+    void checkUnwindingInFunctionThatDoesNotThrow();
     void checkPreprocessor();
     std::optional<std::string> typeForParameter(const clang::VarDecl *variable, bool byReference);
 };

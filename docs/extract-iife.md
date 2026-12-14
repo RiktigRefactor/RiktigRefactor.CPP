@@ -21,6 +21,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 
 - the selection contains `return`, `break` or `continue` leaving it, `[[fallthrough]]` to a `case` label outside it, `goto`, `asm goto`, a label, or `co_await`;
 - the expression creates a temporary that the lambda would destroy earlier while something could still refer to it (also one that a call in it could keep the address of, unless the expression is a whole full-expression, and a class object whose constructor or member function sees `this`), or constructs, by code that could keep its address, an object of a type that can be returned in registers as a copy, or a selected statement declares a variable whose destructor would run, or that a pointer or reference (also one its constructor keeps) could still refer to when its lifetime ends, before the rest of its block;
+- the enclosing function does not throw (`noexcept`, `throw()` or `__attribute__((nothrow))`) and the selection has an object with a destructor, which an exception would destroy while leaving the lambda, where before the program ended without destroying it;
 - `throw` moves from a variable that would become a parameter, which, as a reference, it would copy instead;
 - a selected statement declares the name of a variable that the selection uses before it, which would redeclare its parameter;
 - something declared in the selected statements, also an enumerator of an unscoped enumeration, is used after them, or a selected `using` declaration or directive does not end its block;
