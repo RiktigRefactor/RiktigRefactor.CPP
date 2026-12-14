@@ -555,6 +555,13 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            "of the variable; the parameter's type could differ from the variable's.",
                                        reference->getLocation());
         }
+        if (isMovedFromByReturnOrThrow(context_, reference)) {
+            planner_.breakPrecondition(codes::TargetTypedExpression,
+                                       "`throw` moves from `" + variable->getNameAsString() + "`; in the new " +
+                                           planner_.callable() +
+                                           " it would be a reference parameter, which `throw` copies instead.",
+                                       reference->getLocation());
+        }
         if (std::ranges::find(variables, variable) == variables.end()) {
             variables.push_back(variable);
         }

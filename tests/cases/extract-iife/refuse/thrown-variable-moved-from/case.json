@@ -1,0 +1,9 @@
+{
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.copy.elision]",
+    "C++ [expr.throw]"
+  ],
+  "notes": "`throw` moves from a local variable it names; the parameter of the lambda is a reference, which `throw` copies instead."
+}
