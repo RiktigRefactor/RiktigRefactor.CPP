@@ -1037,6 +1037,14 @@ void SelectionAnalysis::checkContext() {
                               "could stop being constant.");
                 return;
             }
+            if (isFoldedByTheCompiler(*context_, variable)) {
+                refuseContext("The selection initializes `" + variable->getNameAsString() +
+                              "`, whose type is const and whose value the compiler can work out, so it uses `" +
+                              variable->getNameAsString() +
+                              "` as a constant, as in an array bound or `__builtin_constant_p`; it may not work out "
+                              "a call of the new " +
+                              callable_ + ".");
+            }
             node = parent;
             continue;
         }

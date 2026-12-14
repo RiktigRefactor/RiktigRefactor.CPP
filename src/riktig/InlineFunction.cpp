@@ -246,6 +246,14 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                            "answers what the compiler can prove about it there; it can prove more about the returned "
                            "expression written out.");
         }
+        if (const auto *initialized = variableInitializedBy(context, call);
+            initialized && initialized->getType().isConstQualified()) {
+            return problem(codes::UnsupportedContext,
+                           "The call initializes `" + initialized->getNameAsString() +
+                               "`, whose type is const: with the returned expression written out, the compiler could "
+                               "work out its value and use it as a constant, as in an array bound or "
+                               "`__builtin_constant_p`.");
+        }
         IndependenceAnalysis independence(context, caller);
         for (const Expr *earlier : placement.evaluatedBefore) {
             for (const Expr *argument : arguments) {

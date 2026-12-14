@@ -500,6 +500,15 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                                  "the variable rounds the product before it is added.",
                                  useRanges[index].begin);
             }
+            if (const auto *initialized = variableInitializedBy(context, uses[index]);
+                initialized && initialized->getType().isConstQualified() && initializerValue->isEvaluatable(context)) {
+                return problemAt(codes::UnsupportedContext,
+                                 "A use initializes `" + initialized->getNameAsString() +
+                                     "`, whose type is const: with the value written out, the compiler could work "
+                                     "out its value and use it as a constant, as in an array bound or "
+                                     "`__builtin_constant_p`.",
+                                 useRanges[index].begin);
+            }
             if (classifyUse(context, uses[index]) != UseKind::Read) {
                 return problemAt(codes::NotAssignedOnce,
                                  "The variable is assigned, incremented, has its address taken or is bound to a "

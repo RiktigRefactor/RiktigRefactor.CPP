@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "address"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [basic.type.qualifier]",
+    "C++ [expr.unary.op]"
+  ],
+  "notes": "clang works out the value of `pointer`, a const pointer initialized by `&global`, so `__builtin_constant_p(pointer == &global)` is 1; initialized by a call, it is 0."
+}

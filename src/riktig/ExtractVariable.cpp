@@ -132,6 +132,14 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                            "which answers what the compiler can prove about it there; it can prove less about a "
                            "variable.");
         }
+        if (const auto *initialized = variableInitializedBy(context, selected);
+            initialized && isFoldedByTheCompiler(context, initialized)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression initializes `" + initialized->getNameAsString() +
+                               "`, whose type is const and whose value the compiler can work out, so it uses it as a "
+                               "constant, as in an array bound or `__builtin_constant_p`; it can't work out a "
+                               "variable that is not const.");
+        }
         if (hasPreprocessorDirective(selectedText)) {
             return problem(codes::PreprocessorRegion, "The selection contains a preprocessor directive.");
         }
