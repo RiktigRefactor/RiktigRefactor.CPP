@@ -135,8 +135,9 @@ Otherwise **Cannot arise**: the same code runs on the same thread, on the same o
 
 **Preserved**: a selection that uses `this` or a non-public member becomes a private member of the same class, which has the same access.
 **Refused** by `MethodPlanner::findNewHome`: access that the enclosing function has only as a friend, anything declared in the enclosing function that is not passed (a static local, a local type, enumerator or `using`), a function declared after the new function's place, and a `static` function in a header.
+A type that a declaration around the new function hides where the selection names it from the global namespace, such as `::T` in a namespace or class that declares another `T`, is written from the global namespace, also in a definition outside the class.
 `verify` checks the linkage and access of the new function, and the compiler the rest.
-Cases: `member/uses-private-static-member`, `member/private-alias-in-a-parameter-type`, `member/no-members-used-becomes-free-function`, `refuse/friend-uses-private-member`, `refuse/friend-defined-in-class`, `refuse/uses-static-local`, `refuse/uses-local-enumerator`, `refuse/local-type`, `refuse/using-directive-in-function`, `refuse/calls-enclosing-function-declared-later`, `refuse/free-function-in-header`, `refuse/member-of-local-class`.
+Cases: `name/parameter-type-hidden-in-the-namespace`, `name/enumeration-hidden-in-the-namespace`, `member/return-type-hidden-in-the-class`, `member/uses-private-static-member`, `member/private-alias-in-a-parameter-type`, `member/no-members-used-becomes-free-function`, `refuse/friend-uses-private-member`, `refuse/friend-defined-in-class`, `refuse/uses-static-local`, `refuse/uses-local-enumerator`, `refuse/local-type`, `refuse/using-directive-in-function`, `refuse/calls-enclosing-function-declared-later`, `refuse/free-function-in-header`, `refuse/member-of-local-class`.
 
 ## [H-18](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-18-attributes-and-markers-tied-to-a-declaration): Attributes and markers tied to a declaration
 
