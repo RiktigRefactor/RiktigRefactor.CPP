@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [lex.pptoken]",
+    "C++ [lex.key]",
+    "C++ [stmt.return]"
+  ],
+  "notes": "The selection follows `return` with nothing between them; the call is written after a space, so that it does not join the keyword into another name."
+}

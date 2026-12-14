@@ -43,6 +43,7 @@ So `int s = f(1);` at namespace scope is still initialized at compile time when 
 The keyword is left out when every path through the selection reaches something that is never evaluated at compile time, such as a `throw` or a call of a function that is not `constexpr`: compilers reject a `constexpr` function like that, and the enclosing function is a constant only when it does not reach the selection.
 It is never `noexcept`, so an exception leaves it as it left the selection.
 Comments directly before the enclosing function stay with it.
+A call right after a keyword or a name, as in `return(a + b)`, is written after a space.
 
 ## Refusals
 

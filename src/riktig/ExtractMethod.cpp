@@ -15,6 +15,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/Basic/CharInfo.h"
 #include "clang/Basic/PartialDiagnostic.h"
 #include "clang/Basic/SourceManager.h"
 #include "clang/Lex/Lexer.h"
@@ -1138,7 +1139,10 @@ std::optional<RefusalReason> MethodPlanner::writeEdits() {
     copyLength_ = copy.size();
     definitionText_ += copy + afterCopy + functionIndentation_ + "}\n\n" + textAfterDefinition_;
 
-    std::string beforeCall = callIsReturned() ? "return " : "";
+    // A call right after a keyword or a name, as in `return(a + b)`, would join it.
+    bool followsAnIdentifier =
+        start_ > 0 && (isAsciiIdentifierContinue(text_[start_ - 1]) || !isASCII(text_[start_ - 1]));
+    std::string beforeCall = std::string(followsAnIdentifier ? " " : "") + (callIsReturned() ? "return " : "");
     callOffsetInCallText_ = beforeCall.size();
     callText_ = beforeCall + newName_ + "(" + arguments + ")" + (expression_ ? "" : ";");
 
