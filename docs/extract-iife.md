@@ -31,6 +31,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the selection uses a local constant, which as a parameter would not be one, so code that used it at compile time would run at run time, or need it where a constant expression does, such as in a template argument, an argument of a `consteval` function, or a value that braces narrow;
 - a variable that would become a parameter has a type that can't be written out, such as a lambda's, a local class, or a variable-length array;
 - the selection uses `__func__`, `__PRETTY_FUNCTION__` or `std::source_location::current()`, also in a lambda, a local class, a default argument or a default member initializer, a macro, or a variable inside `decltype` or a `static_assert`;
+- the selection has floating-point arithmetic that the compiler may fuse or rearrange with arithmetic in other statements, as `-ffp-contract=fast`, `-ffast-math` and its parts, or their `#pragma`s allow;
 - several translation units compile the file, such as a header, and the tool would change it differently as one of them compiles it, such as with another overload, macro, constant or type;
 - a translation unit compiles the file as C;
 - the selection has inline assembly, which can read the stack pointer, the frame or registers;

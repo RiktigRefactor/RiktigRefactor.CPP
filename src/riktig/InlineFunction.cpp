@@ -215,6 +215,34 @@ static RefactoringResult inlineFunctionAnalyzedInOneTranslationUnit(const Worksp
                            "subtracted, which the compiler could then fuse into one operation, rounded once; the call "
                            "rounds the product before it is added.");
         }
+        struct FloatingPointOptions : RecursiveASTVisitor<FloatingPointOptions> {
+            const ASTContext *context = nullptr;
+            FPOptions atTheCall;
+            bool differ = false;
+            bool VisitStmt(Stmt *statement) {
+                if (isFloatingPointOperationRewrittenAcrossStatements(*context, statement)) {
+                    differ = true;
+                }
+                const auto *operation = dyn_cast<Expr>(statement);
+                if (isa<BinaryOperator, UnaryOperator>(statement) &&
+                    operation->getType()->hasFloatingRepresentation()) {
+                    auto options = isa<BinaryOperator>(operation)
+                                       ? cast<BinaryOperator>(operation)->getFPFeaturesInEffect(context->getLangOpts())
+                                       : cast<UnaryOperator>(operation)->getFPFeaturesInEffect(context->getLangOpts());
+                    differ = differ || options.getAsOpaqueInt() != atTheCall.getAsOpaqueInt();
+                }
+                return true;
+            }
+        } floatingPoint;
+        floatingPoint.context = &context;
+        floatingPoint.atTheCall = call->getFPFeaturesInEffect(context.getLangOpts());
+        floatingPoint.TraverseStmt(const_cast<Expr *>(value));
+        if (floatingPoint.differ) {
+            return problem(codes::UnsupportedContext,
+                           "The returned expression has floating-point arithmetic whose options, such as from a "
+                           "`#pragma` or `-ffp-contract=fast` or `-ffast-math`, differ where the call is, or let the "
+                           "compiler fuse or rearrange it with arithmetic in other statements.");
+        }
         for (const auto *parameter : definition->parameters()) {
             auto type = parameter->getType();
             if (type->isReferenceType() || !type->isScalarType() || type->isMemberPointerType() ||

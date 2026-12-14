@@ -32,6 +32,28 @@ std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const Ed
     return std::nullopt;
 }
 
+bool isFloatingPointOperationRewrittenAcrossStatements(const ASTContext &context, const Stmt *statement) {
+    FPOptions options;
+    if (const auto *binary = dyn_cast<BinaryOperator>(statement)) {
+        if (!binary->getLHS()->getType()->hasFloatingRepresentation() &&
+            !binary->getRHS()->getType()->hasFloatingRepresentation()) {
+            return false;
+        }
+        options = binary->getFPFeaturesInEffect(context.getLangOpts());
+    } else if (const auto *unary = dyn_cast<UnaryOperator>(statement)) {
+        if (!unary->getSubExpr()->getType()->hasFloatingRepresentation()) {
+            return false;
+        }
+        options = unary->getFPFeaturesInEffect(context.getLangOpts());
+    } else {
+        return false;
+    }
+    return options.getFPContractMode() == LangOptions::FPM_Fast ||
+           options.getFPContractMode() == LangOptions::FPM_FastHonorPragmas || options.getAllowFPReassociate() ||
+           options.getAllowReciprocal() || options.getAllowApproxFunc() || options.getNoHonorNaNs() ||
+           options.getNoHonorInfs() || options.getNoSignedZero();
+}
+
 bool unitCovers(const TranslationUnitBindings &unit, const std::string &file) {
     return unit.workspaceFiles.contains(file) || unit.mainFile == file;
 }
