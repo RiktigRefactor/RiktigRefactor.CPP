@@ -246,6 +246,12 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                            "answers what the compiler can prove about it there; it can prove more about the returned "
                            "expression written out.");
         }
+        if (isInConditionThatDecidesAFusion(context, call)) {
+            return problem(codes::UnsupportedContext,
+                           "The call is in the condition of a conditional expression whose floating-point "
+                           "multiplication the addition or subtraction around it can fuse with, rounded once, when the "
+                           "compiler works out the condition, as it may with the returned expression written out.");
+        }
         if (const auto *initialized = variableInitializedBy(context, call);
             initialized && initialized->getType().isConstQualified()) {
             return problem(codes::UnsupportedContext,

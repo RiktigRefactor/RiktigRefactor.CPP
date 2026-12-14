@@ -1110,6 +1110,12 @@ void SelectionAnalysis::checkExpressionSelection() {
                           "it can fuse with it into one operation, rounded once; the result of a call is rounded "
                           "before it is added.");
     }
+    if (isInConditionThatDecidesAFusion(*context_, expression)) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection is in the condition of a conditional expression whose floating-point "
+                          "multiplication the addition or subtraction around it can fuse with, rounded once, when the "
+                          "compiler works out the condition; it does not work out a call.");
+    }
     if (isa<CXXThrowExpr>(ignoringParens(expression)) &&
         isa_and_nonnull<AbstractConditionalOperator>(parentIgnoringParens(*context_, expression))) {
         breakPrecondition(codes::TargetTypedExpression,
