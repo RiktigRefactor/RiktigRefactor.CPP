@@ -663,6 +663,12 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
             breakControlFlow("`goto`", location);
         } else if (const auto *assembly = dyn_cast<GCCAsmStmt>(statement); assembly && assembly->isAsmGoto()) {
             breakControlFlow("`asm goto`", location);
+        } else if (isa<AsmStmt>(statement)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "The selection has inline assembly, which can read the stack pointer, the "
+                                       "frame or registers, which differ in the new " +
+                                           planner_.callable() + ".",
+                                       location);
         } else if (isa<LabelStmt, AddrLabelExpr>(statement)) {
             breakControlFlow("a label", location);
         } else if (isa<BreakStmt>(statement) && loopDepth_ == 0 && switchDepth_ == 0) {

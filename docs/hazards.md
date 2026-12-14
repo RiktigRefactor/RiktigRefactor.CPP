@@ -137,6 +137,6 @@ Cases: `expression/product-of-sizeof-and-size-t`, `name/in-conditionally-exclude
 
 ## [H-20](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md#h-20-where-code-runs-seen-from-inside): Where code runs, seen from inside
 
-**Refused** by `SelectionAnalysis`: `__func__`, `std::source_location::current()`, and calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`.
+**Refused** by `SelectionAnalysis`: `__func__`, `std::source_location::current()`, calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`, and inline assembly, which can read the stack pointer or the frame.
 **Limitation**: stack traces, debuggers and profilers show one more function.
-Cases: `selection/function-name`, `selection/alloca`.
+Cases: `selection/function-name`, `selection/alloca`, `selection/inline-assembly`.
