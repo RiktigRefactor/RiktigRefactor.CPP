@@ -58,7 +58,8 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the selection, or a variable it uses, has another type in another translation unit that compiles the file, such as a header after other declarations or with other macro definitions, where a new function declared with the types of one would convert the values of the other;
 - a `#pragma` or another directive is written directly before the enclosing function, a directive or a `_Pragma` operator, also from a macro, is written between its start and the selection, in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
 - the selection initializes a constant, or is, or is an operand of, a constant that list-initialization narrows, and the new function is not `constexpr`;
-- the selection is in a lambda that captures `*this` by copy.
+- the selection is in a lambda that captures `*this` by copy;
+- the new function's return type would be `auto` or `decltype(auto)`, and the code is C++11 or earlier.
 
 After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), that the call reaches the new function and has the selection's type and value category, that the new function has internal linkage or is a private, non-virtual member that overrides nothing, and that no other name binds to it.
 

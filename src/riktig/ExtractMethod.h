@@ -46,6 +46,8 @@ class MethodPlanner : public SelectionAnalysis {
     std::optional<RefusalReason> placeDefinition();
     std::optional<RefusalReason> placeMemberDeclaration();
     void decideReturnType();
+    // `auto` and `decltype(auto)` return types need C++14.
+    void checkReturnTypeCanBeDeduced();
     [[nodiscard]] std::string returnTypeBeforeName() const {
         return returnType_ + (returnType_.ends_with('*') || returnType_.ends_with('&') ? "" : " ");
     }

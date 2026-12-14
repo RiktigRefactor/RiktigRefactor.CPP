@@ -705,6 +705,7 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
         }
     }
     decideReturnType();
+    checkReturnTypeCanBeDeduced();
     checkNewPlaceKeepsMeaning();
     return std::nullopt;
 }
@@ -910,6 +911,14 @@ void MethodPlanner::decideReturnType() {
         return;
     }
     returnType_ = type->isNullPtrType() || isWrittenAroundTheName(type) ? "auto" : *written;
+}
+
+void MethodPlanner::checkReturnTypeCanBeDeduced() {
+    if ((returnType_ == "auto" || returnType_ == "decltype(auto)") && !context_->getLangOpts().CPlusPlus14) {
+        breakPrecondition(codes::TypeNotNameable, "The new function's return type would be `" + returnType_ +
+                                                      "`, which needs C++14, and the code is compiled as an earlier "
+                                                      "C++.");
+    }
 }
 
 void MethodPlanner::checkNewPlaceKeepsMeaning() {
