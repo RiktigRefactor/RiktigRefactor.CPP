@@ -25,6 +25,10 @@ add_test(NAME cli/help
     COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;--help"
         "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/help.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
 
+add_test(NAME cli/duplicate-compile-commands
+    COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:riktig-cpp>" "-DWORK_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/DuplicateCompileCommands.cmake)
+
 # Tries the extractions at every place of the cases' programs; it takes hours, so it runs only with
 # RIKTIG_EVERY_PLACE=1 and is otherwise reported as skipped.
 add_executable(riktig-cpp-every-place runner/CaseFiles.cpp runner/EveryPlace.cpp)

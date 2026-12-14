@@ -1045,10 +1045,8 @@ bool SelectionAnalysis::isInSelection(SourceLocation location) const {
 
 std::optional<RefusalReason> SelectionAnalysis::parseAndCollect() {
     parsed_ = parse(workspace_, {});
-    if (!parsed_.parsedEveryTranslationUnit || !parsed_.errors.empty()) {
-        std::string firstError = parsed_.errors.empty() ? "a translation unit could not be parsed" : parsed_.errors[0];
-        return makeRefusal(codes::WorkspaceDoesNotCompile,
-                           "The workspace must compile before it can be refactored; " + firstError + ".");
+    if (auto why = whyWorkspaceDidNotParse(workspace_, parsed_)) {
+        return makeRefusal(codes::WorkspaceDoesNotCompile, *why);
     }
     translationUnits_ = collectBindings(workspace_, parsed_);
     return std::nullopt;

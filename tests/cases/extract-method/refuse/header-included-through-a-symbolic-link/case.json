@@ -1,0 +1,17 @@
+{
+  "options": {
+    "newName": "scaledConstant"
+  },
+  "refuse": "file-read-under-another-name",
+  "naiveShouldFail": true,
+  "symbolicLinks": {
+    "include": "src"
+  },
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [basic.def.odr]",
+    "C++ [namespace.unnamed]",
+    "C++ [conv.integral]"
+  ],
+  "notes": "`include` is a symbolic link to `src`, so large.cpp reads src/scale.h as include/scale.h, with another `K`. Matching files by name, the tool saw only small.cpp compile the header and wrote an `int` parameter, which truncates large.cpp's constant."
+}

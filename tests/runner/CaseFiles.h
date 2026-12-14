@@ -34,6 +34,10 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
 // The arguments that compile the files of a case: `compileArguments` in its case.json, such as `["-std=c++14"]` or
 // `["-x", "c", "-std=c17"]`, or else `-std=c++20`.
 std::vector<std::string> compileArgumentsOf(const std::string &caseDirectory);
+// Creates the links that case.json asks for: `symbolicLinks` and `hardLinks` each map the path of a link to what it
+// links to, such as `{"include": "src"}`. A symbolic link's target is relative to the link's directory, as `ln -s`
+// takes it; a hard link's is relative to the workspace.
+void createLinks(const std::string &caseDirectory, const std::string &workspaceDirectory);
 void writeCompileCommands(const std::string &workspaceDirectory, const std::vector<std::string> &compileArguments);
 
 struct ProgramOutcome {

@@ -170,6 +170,7 @@ void tryEveryPlace(const std::string &caseDirectory, llvm::StringRef refactoring
     auto trialDirectory = scratch + "/trial";
     fs::remove_directories(workspaceDirectory);
     copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
+    createLinks(caseDirectory, workspaceDirectory);
     auto compileArguments = compileArgumentsOf(caseDirectory);
     writeCompileCommands(workspaceDirectory, compileArguments);
     if (!buildAndRun(workspaceDirectory, compileArguments).passed) {

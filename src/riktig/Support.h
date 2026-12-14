@@ -27,14 +27,16 @@ std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const Ed
 bool unitCovers(const TranslationUnitBindings &unit, const std::string &file);
 
 // Refuses when a translation unit compiles the file, or a file the result edits, as C: the tool refactors C++, and C
-// differs, such as in the lifetime of a compound literal and the type of an operation on a bit-field.
+// differs, such as in the lifetime of a compound literal and the type of an operation on a bit-field. Also refuses when
+// a translation unit reads one of those files by another name, through a symbolic link, a hard link, or another case
+// of the name: the tool tells files apart by name.
 RefactoringResult checkedAgainstEveryTranslationUnit(const Workspace &workspace, const std::string &file,
                                                      RefactoringResult result);
 
 // For a refactoring that analyzes the code at the request in one translation unit: a header that several translation
 // units compile can mean something else in each, such as another overload, macro, constant or type. When several
 // compile the file, the refactoring runs again in a workspace of each of them alone, and is refused unless each run
-// makes the same edits. Also refuses C, as checkedAgainstEveryTranslationUnit does.
+// makes the same edits. Also refuses what checkedAgainstEveryTranslationUnit does.
 RefactoringResult sameInEveryTranslationUnit(const Workspace &workspace, const std::string &file,
                                              const std::function<RefactoringResult(const Workspace &)> &refactor);
 

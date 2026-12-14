@@ -269,6 +269,7 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
     auto definition = readCase(caseDirectory);
     auto workspaceDirectory = temporaryDirectory + "/workspace";
     auto markers = copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
+    createLinks(caseDirectory, workspaceDirectory);
     auto compileArguments = compileArgumentsOf(caseDirectory);
     writeCompileCommands(workspaceDirectory, compileArguments);
 
@@ -279,6 +280,7 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
 
     auto naiveDirectory = temporaryDirectory + "/naive";
     copyInputWithoutMarkers(caseDirectory + "/input", naiveDirectory);
+    createLinks(caseDirectory, naiveDirectory);
     writeCompileCommands(naiveDirectory, compileArguments);
 
     auto result = runRefactoring(definition, markers, workspaceDirectory, /*naive=*/false);

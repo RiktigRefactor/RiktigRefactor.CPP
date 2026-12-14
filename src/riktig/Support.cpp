@@ -69,17 +69,69 @@ std::set<std::string> fileAndEditedFiles(const Workspace &workspace, const std::
     return files;
 }
 
-// The translation units that read one of the files, as far as parsing the files on disk showed.
+bool reads(const TranslationUnitFacts &facts, const std::string &file) {
+    auto identity = identityOfFile(file);
+    return facts.filesRead.contains(file) || (identity && facts.namesByIdentity.contains(*identity));
+}
+
+// The translation units that read one of the files, under any name, as far as parsing the files on disk showed.
 std::vector<std::string> translationUnitsThatRead(const Workspace &workspace, const std::set<std::string> &files) {
     std::vector<std::string> result;
     for (const auto &translationUnit : workspace.translationUnits()) {
         auto facts = workspace.factsSeenWhenParsed().find(translationUnit);
         if (facts != workspace.factsSeenWhenParsed().end() &&
-            llvm::any_of(files, [&](const std::string &file) { return facts->second.filesRead.contains(file); })) {
+            llvm::any_of(files, [&](const std::string &file) { return reads(facts->second, file); })) {
             result.push_back(translationUnit);
         }
     }
     return result;
+}
+
+// The tool tells files apart by their names: it analyzes a file by the name each translation unit reads it by, and
+// edits it by one name. A file that a translation unit reads by another name, through a symbolic link, a hard link, or
+// another case of the name on a file system that ignores case, would escape the checks of that translation unit.
+std::optional<RefusalReason> problemWithFileReadUnderAnotherName(const Workspace &workspace,
+                                                                 const std::set<std::string> &files) {
+    for (const auto &translationUnit : workspace.translationUnits()) {
+        auto facts = workspace.factsSeenWhenParsed().find(translationUnit);
+        if (facts == workspace.factsSeenWhenParsed().end()) {
+            continue;
+        }
+        if (facts->second.fileOfUnknownIdentity) {
+            return makeRefusal(codes::FileReadUnderAnotherName,
+                               "The tool cannot tell which file on disk " +
+                                   workspace.displayPath(*facts->second.fileOfUnknownIdentity) +
+                                   " is, which the translation unit of " + workspace.displayPath(translationUnit) +
+                                   " reads, so it cannot tell whether that is a file the refactoring changes.");
+        }
+        for (const auto &file : files) {
+            auto identity = identityOfFile(file);
+            if (!identity) {
+                if (llvm::sys::fs::exists(file)) {
+                    return makeRefusal(codes::FileReadUnderAnotherName,
+                                       "The tool cannot tell which file on disk " + workspace.displayPath(file) +
+                                           " is, so it cannot tell which translation units read it.");
+                }
+                continue;
+            }
+            auto names = facts->second.namesByIdentity.find(*identity);
+            if (names == facts->second.namesByIdentity.end()) {
+                continue;
+            }
+            for (const auto &name : names->second) {
+                if (name != file) {
+                    return makeRefusal(
+                        codes::FileReadUnderAnotherName,
+                        "The translation unit of " + workspace.displayPath(translationUnit) + " reads " +
+                            workspace.displayPath(file) + " by another name, " + workspace.displayPath(name) +
+                            ", through a symbolic link, a hard link, or another case of the name. The tool tells "
+                            "files apart by name, so it cannot check the file as that translation unit compiles it; "
+                            "use one name for the file in every #include, -I and compile command.");
+                }
+            }
+        }
+    }
+    return std::nullopt;
 }
 
 bool sameEdits(const RefactoringResult &first, const RefactoringResult &second) {
@@ -94,8 +146,11 @@ bool sameEdits(const RefactoringResult &first, const RefactoringResult &second) 
 
 RefactoringResult checkedAgainstEveryTranslationUnit(const Workspace &workspace, const std::string &file,
                                                      RefactoringResult result) {
-    for (const auto &translationUnit :
-         translationUnitsThatRead(workspace, fileAndEditedFiles(workspace, file, result))) {
+    auto files = fileAndEditedFiles(workspace, file, result);
+    if (auto problem = problemWithFileReadUnderAnotherName(workspace, files)) {
+        return RefactoringResult::refused(workspace.root(), std::move(*problem));
+    }
+    for (const auto &translationUnit : translationUnitsThatRead(workspace, files)) {
         if (!workspace.factsSeenWhenParsed().at(translationUnit).compiledAsCPlusPlus) {
             return RefactoringResult::refused(
                 workspace.root(),

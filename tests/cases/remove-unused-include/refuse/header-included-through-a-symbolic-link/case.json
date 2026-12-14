@@ -1,0 +1,13 @@
+{
+  "refuse": "file-read-under-another-name",
+  "naiveShouldFail": true,
+  "symbolicLinks": {
+    "include": "src"
+  },
+  "spec": [
+    "C++ [cpp.include]",
+    "C++ [over.match.best]",
+    "C++ [conv.integral]"
+  ],
+  "notes": "`include` is a symbolic link to `src`, so large.cpp reads src/doubling.h as include/doubling.h, and its `twice` call needs the `long long` overload that the include provides. Matching files by name, the tool saw only small.cpp, which uses nothing from it, process the directive."
+}

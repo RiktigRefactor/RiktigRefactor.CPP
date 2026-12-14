@@ -41,7 +41,45 @@ std::string clangResourceDirectory() {
     return RIKTIG_CLANG_RESOURCE_DIR;
 }
 
+std::vector<std::string> argumentsApartFromOutput(const std::vector<std::string> &commandLine) {
+    std::vector<std::string> arguments;
+    for (size_t index = 0; index < commandLine.size(); ++index) {
+        if (commandLine[index] == "-o") {
+            ++index;
+        } else {
+            arguments.push_back(commandLine[index]);
+        }
+    }
+    return arguments;
+}
+
+bool sameApartFromOutput(const clang::tooling::CompileCommand &one, const clang::tooling::CompileCommand &other) {
+    return one.Directory == other.Directory &&
+           argumentsApartFromOutput(one.CommandLine) == argumentsApartFromOutput(other.CommandLine);
+}
+
+// Gives the one command for whatever file it is asked about.
+class OneCommandDatabase : public clang::tooling::CompilationDatabase {
+  public:
+    explicit OneCommandDatabase(clang::tooling::CompileCommand command) : command_(std::move(command)) {}
+
+    std::vector<clang::tooling::CompileCommand> getCompileCommands(llvm::StringRef /*FilePath*/) const override {
+        return {command_};
+    }
+
+  private:
+    clang::tooling::CompileCommand command_;
+};
+
 } // namespace
+
+std::optional<llvm::sys::fs::UniqueID> identityOfFile(const std::string &absolutePath) {
+    llvm::sys::fs::UniqueID identity;
+    if (llvm::sys::fs::getUniqueID(absolutePath, identity)) {
+        return std::nullopt;
+    }
+    return identity;
+}
 
 std::string normalizedAbsolutePath(llvm::StringRef path, llvm::StringRef baseDirectory) {
     llvm::SmallString<256> result(path);
@@ -101,6 +139,10 @@ llvm::Expected<Workspace> Workspace::load(llvm::StringRef compileCommandsPath) {
         auto file = normalizedAbsolutePath(command.Filename, command.Directory);
         if (std::ranges::find(workspace.translationUnits_, file) == workspace.translationUnits_.end()) {
             workspace.translationUnits_.push_back(file);
+        }
+        auto &commands = (*workspace.commands_)[file];
+        if (std::ranges::none_of(commands, [&](const auto &other) { return sameApartFromOutput(other, command); })) {
+            commands.push_back(command);
         }
         root = commonDirectory(root, llvm::sys::path::parent_path(file));
     }
@@ -181,11 +223,30 @@ TranslationUnitFacts factsOf(const Workspace &workspace, clang::ASTUnit &unit) {
     facts.compiledAsCPlusPlus = unit.getLangOpts().CPlusPlus;
     facts.filesRead.insert(normalizedAbsolutePath(unit.getMainFileName(), workspace.root()));
     auto &sourceManager = unit.getSourceManager();
-    for (auto it = sourceManager.fileinfo_begin(); it != sourceManager.fileinfo_end(); ++it) {
-        llvm::SmallString<256> path(it->first.getName());
+    auto addRead = [&](llvm::StringRef name) {
+        llvm::SmallString<256> path(name);
         sourceManager.getFileManager().makeAbsolutePath(path);
         llvm::sys::path::remove_dots(path, true);
         facts.filesRead.insert(std::string(path));
+    };
+    for (auto it = sourceManager.fileinfo_begin(); it != sourceManager.fileinfo_end(); ++it) {
+        addRead(it->first.getName());
+    }
+    // The file manager keeps one entry for the names of one file; each inclusion keeps the name it was included by.
+    for (unsigned index = 0; index < sourceManager.local_sloc_entry_size(); ++index) {
+        const auto &entry = sourceManager.getLocalSLocEntry(index);
+        if (entry.isFile()) {
+            if (auto file = entry.getFile().getContentCache().OrigEntry) {
+                addRead(file->getName());
+            }
+        }
+    }
+    for (const auto &path : facts.filesRead) {
+        if (auto identity = identityOfFile(path)) {
+            facts.namesByIdentity[*identity].insert(path);
+        } else if (!facts.fileOfUnknownIdentity) {
+            facts.fileOfUnknownIdentity = path;
+        }
     }
     return facts;
 }
@@ -204,14 +265,18 @@ ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
         }
         auto fileSystem = llvm::makeIntrusiveRefCnt<llvm::vfs::OverlayFileSystem>(llvm::vfs::getRealFileSystem());
         fileSystem->pushOverlay(memory);
-        clang::FileSystemOptions options;
-        auto commands = workspace.compilationDatabase().getCompileCommands(translationUnit);
-        if (!commands.empty()) {
-            options.WorkingDir = commands.front().Directory;
+        const auto &commands = workspace.commandsOf(translationUnit);
+        if (commands.size() != 1) {
+            parsed.parsedEveryTranslationUnit = false;
+            parsed.translationUnitsWithSeveralCommands.push_back(translationUnit);
+            continue;
         }
+        OneCommandDatabase database(commands.front());
+        clang::FileSystemOptions options;
+        options.WorkingDir = commands.front().Directory;
         auto files = llvm::makeIntrusiveRefCnt<clang::FileManager>(options, fileSystem);
-        clang::tooling::ClangTool tool(workspace.compilationDatabase(), {translationUnit},
-                                       std::make_shared<clang::PCHContainerOperations>(), fileSystem, files);
+        clang::tooling::ClangTool tool(database, {translationUnit}, std::make_shared<clang::PCHContainerOperations>(),
+                                       fileSystem, files);
         tool.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
             {"-resource-dir=" + clangResourceDirectory(), "-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
             clang::tooling::ArgumentInsertPosition::END));
@@ -229,6 +294,21 @@ ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
         }
     }
     return parsed;
+}
+
+std::optional<std::string> whyWorkspaceDidNotParse(const Workspace &workspace, const ParsedWorkspace &parsed) {
+    if (!parsed.translationUnitsWithSeveralCommands.empty()) {
+        const auto &translationUnit = parsed.translationUnitsWithSeveralCommands.front();
+        return "compile_commands.json gives " + workspace.displayPath(translationUnit) + " " +
+               std::to_string(workspace.commandsOf(translationUnit).size()) +
+               " different commands, and the tool parses each file with one command only; list the file once, or "
+               "with the same command each time.";
+    }
+    if (!parsed.parsedEveryTranslationUnit || !parsed.errors.empty()) {
+        return "The workspace must compile before it can be refactored; " +
+               (parsed.errors.empty() ? std::string("a translation unit could not be parsed") : parsed.errors[0]) + ".";
+    }
+    return std::nullopt;
 }
 
 } // namespace riktig

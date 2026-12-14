@@ -27,11 +27,8 @@ namespace codes = refusal_codes;
 
 std::optional<RefusalReason> loadWorkspace(const Workspace &workspace, LoadedWorkspace &loaded) {
     loaded.parsed = parse(workspace, {});
-    if (!loaded.parsed.parsedEveryTranslationUnit || !loaded.parsed.errors.empty()) {
-        std::string firstError =
-            loaded.parsed.errors.empty() ? "a translation unit could not be parsed" : loaded.parsed.errors[0];
-        return makeRefusal(codes::WorkspaceDoesNotCompile,
-                           "The workspace must compile before it can be refactored; " + firstError + ".");
+    if (auto why = whyWorkspaceDidNotParse(workspace, loaded.parsed)) {
+        return makeRefusal(codes::WorkspaceDoesNotCompile, *why);
     }
     loaded.units = collectBindings(workspace, loaded.parsed);
     return std::nullopt;

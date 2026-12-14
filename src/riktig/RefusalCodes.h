@@ -18,6 +18,7 @@ inline constexpr const char *UnsupportedReference = "unsupported-reference";
 inline constexpr const char *ReferenceOutsideWorkspace = "reference-outside-workspace";
 inline constexpr const char *UnsupportedLanguage = "unsupported-language";
 inline constexpr const char *TranslationUnitsDiffer = "translation-units-differ";
+inline constexpr const char *FileReadUnderAnotherName = "file-read-under-another-name";
 
 inline constexpr const char *InvalidSelection = "invalid-selection";
 inline constexpr const char *UnsupportedContext = "unsupported-context";

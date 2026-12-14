@@ -116,6 +116,33 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
     return markers;
 }
 
+void createLinks(const std::string &caseDirectory, const std::string &workspaceDirectory) {
+    auto parsed = llvm::json::parse(readFile(caseDirectory + "/case.json"));
+    if (!parsed) {
+        throw Failure{"case.json is not valid JSON: " + llvm::toString(parsed.takeError())};
+    }
+    const auto *object = parsed->getAsObject();
+    for (bool symbolic : {true, false}) {
+        const auto *links = object ? object->getObject(symbolic ? "symbolicLinks" : "hardLinks") : nullptr;
+        if (!links) {
+            continue;
+        }
+        for (const auto &[link, target] : *links) {
+            auto targetPath = target.getAsString();
+            if (!targetPath) {
+                throw Failure{"The links in case.json must map a path to a string"};
+            }
+            auto linkPath = workspaceDirectory + "/" + link.str();
+            fs::create_directories(path::parent_path(linkPath));
+            auto error = symbolic ? fs::create_link(*targetPath, linkPath)
+                                  : fs::create_hard_link(workspaceDirectory + "/" + targetPath->str(), linkPath);
+            if (error) {
+                throw Failure{"Cannot create the link " + link.str() + ": " + error.message()};
+            }
+        }
+    }
+}
+
 void writeCompileCommands(const std::string &workspaceDirectory, const std::vector<std::string> &compileArguments) {
     llvm::json::Array commands;
     for (const auto &file : listFiles(workspaceDirectory)) {
