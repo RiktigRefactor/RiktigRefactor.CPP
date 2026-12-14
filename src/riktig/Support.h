@@ -54,6 +54,12 @@ bool isFloatingPointMultiplication(const clang::Expr *expression);
 // them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);
 
+// A floating-point operation whose options let the compiler change its value by what is around it in other
+// statements: fuse it with them into one operation, rounded once (`-ffp-contract=fast`), or reassociate it, use
+// reciprocals, or assume no NaN, infinity or signed zero (`-ffast-math` and its parts, or their `#pragma`s). The
+// result can then differ when the operation is in another function than what is around it.
+bool isFloatingPointOperationRewrittenAcrossStatements(const clang::ASTContext &context, const clang::Stmt *statement);
+
 // The expression is in the condition of a conditional expression that gives a floating-point multiplication to an
 // addition or subtraction. Clang emits only the chosen branch when it can work out the condition, and then may fuse the
 // multiplication with the addition; a call or a variable in the condition, or a value written out there, changes that.

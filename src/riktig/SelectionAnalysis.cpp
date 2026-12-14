@@ -603,6 +603,14 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
         if (nestedFunctionDepth_ > 0) {
             return true;
         }
+        if (isFloatingPointOperationRewrittenAcrossStatements(context_, statement)) {
+            planner_.breakPrecondition(codes::UnsupportedContext,
+                                       "The selection has floating-point arithmetic that the compiler may fuse with "
+                                       "or rearrange together with arithmetic in other statements, as with "
+                                       "`-ffp-contract=fast` or `-ffast-math`; in the new " +
+                                           planner_.callable() + " the result could be rounded differently.",
+                                       location);
+        }
         if (isa<CoreturnStmt>(statement) ||
             (isa<ReturnStmt>(statement) && !returnsOfTheCall.contains(cast<ReturnStmt>(statement)))) {
             breakControlFlow("`return`", location);
