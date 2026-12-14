@@ -8,5 +8,5 @@
     "C++ [class.temporary]",
     "C++ [stmt.return]"
   ],
-  "notes": "`Registered` is trivially copyable, so a function may return it in registers, through a temporary ([class.temporary]); the address the constructor keeps would then be the temporary's, not `registered`'s."
+  "notes": "`Registered` is trivially copyable and has no user-provided constructor, so a function may return it in registers, through a temporary ([class.temporary]), on the MSVC ABI too; the address its default member initializer keeps would then be the temporary's, not `registered`'s."
 }

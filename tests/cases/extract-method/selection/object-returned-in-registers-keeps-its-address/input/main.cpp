@@ -1,9 +1,13 @@
 struct Registered;
 Registered *last = nullptr;
 
+int remember(Registered *registered) {
+    last = registered;
+    return 5;
+}
+
 struct Registered {
-    int value = 5;
-    Registered() { last = this; }
+    int value = remember(this);
 };
 
 int main() {

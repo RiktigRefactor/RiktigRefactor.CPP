@@ -693,8 +693,7 @@ bool isAliasDeclaredInTemplateSpecialization(QualType type) {
     return false;
 }
 
-// Fully qualified printing drops the template arguments of the class template that declares an alias,
-// as in `std::vector::size_type`, so the type that the alias stands for is written instead.
+// The type that aliases declared in class templates or their specializations stand for.
 QualType withoutAliasesDeclaredInTemplateSpecializations(ASTContext &context, QualType type) {
     auto qualifiers = type.getLocalQualifiers();
     QualType step = type.getLocalUnqualifiedType();
@@ -713,6 +712,60 @@ QualType withoutAliasesDeclaredInTemplateSpecializations(ASTContext &context, Qu
         step = next.getLocalUnqualifiedType();
     }
     return found ? context.getQualifiedType(step, qualifiers) : type;
+}
+
+// The alias that the type is written as, with the qualifiers around it, when a class template specialization or a class
+// in one declares it, as `size_type` in `std::vector<int>::size_type`.
+const TypedefNameDecl *aliasDeclaredInTemplateSpecialization(ASTContext &context, QualType type,
+                                                             Qualifiers &qualifiers) {
+    qualifiers = type.getLocalQualifiers();
+    QualType step = type.getLocalUnqualifiedType();
+    while (true) {
+        if (const auto *alias = dyn_cast<TypedefType>(step.getTypePtr())) {
+            return isAliasDeclaredInTemplateSpecialization(step) ? alias->getDecl() : nullptr;
+        }
+        auto next = step.getSingleStepDesugaredType(context);
+        if (next == step) {
+            return nullptr;
+        }
+        qualifiers += next.getLocalQualifiers();
+        step = next.getLocalUnqualifiedType();
+    }
+}
+
+// The specialization as a program writes it, such as `std::vector<int>`: its template's qualified name and its template
+// arguments up to the defaults that follow them, each fully qualified. Printing the specialization's type instead
+// writes a default as the template declares it, such as `std::allocator<_Tp>`.
+std::optional<std::string> nameOfSpecialization(ASTContext &context,
+                                                const ClassTemplateSpecializationDecl *specialization,
+                                                const PrintingPolicy &policy) {
+    if (!specialization->getDeclContext()->isFileContext()) {
+        return std::nullopt;
+    }
+    auto arguments = specialization->getTemplateArgs().asArray();
+    while (!arguments.empty() && arguments.back().getIsDefaulted()) {
+        arguments = arguments.drop_back();
+    }
+    std::string written;
+    llvm::raw_string_ostream out(written);
+    specialization->getSpecializedTemplate()->printQualifiedName(out, policy);
+    out << '<';
+    for (size_t index = 0; index < arguments.size(); ++index) {
+        const auto &argument = arguments[index];
+        if (index > 0) {
+            out << ", ";
+        }
+        if (argument.getKind() == TemplateArgument::Type) {
+            out << TypeName::getFullyQualifiedType(argument.getAsType(), context, /*WithGlobalNsPrefix=*/false)
+                       .getAsString(policy);
+        } else if (argument.getKind() == TemplateArgument::Integral) {
+            argument.print(policy, out, /*IncludeType=*/true);
+        } else {
+            return std::nullopt;
+        }
+    }
+    out << '>';
+    return written;
 }
 
 bool containsUnnameableType(QualType type) {
@@ -1102,11 +1155,32 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
         return std::nullopt;
     }
     bool isReference = type->isLValueReferenceType();
-    type = withoutAliasesDeclaredInTemplateSpecializations(*context_, type.getNonReferenceType());
+    type = type.getNonReferenceType();
     auto policy = context_->getPrintingPolicy();
     policy.SuppressScope = false;
     policy.FullyQualifiedName = true;
     policy.SuppressUnwrittenScope = true;
+    // Fully qualified printing drops the template arguments of the class template that declares an alias, as in
+    // `std::vector::size_type`. An alias that a specialization declares, as it does where the alias depends on the
+    // template arguments, is written after the specialization; the type it stands for is often an implementation's
+    // internal name, or a different alias on each standard library. An alias that does not depend on them stays the
+    // template's own, and is written as the type it stands for, the same for every specialization.
+    Qualifiers qualifiers;
+    const auto *alias = aliasDeclaredInTemplateSpecialization(*context_, type, qualifiers);
+    const auto *specialization = alias ? dyn_cast<ClassTemplateSpecializationDecl>(alias->getDeclContext()) : nullptr;
+    if (auto written = specialization ? nameOfSpecialization(*context_, specialization, policy) : std::nullopt) {
+        std::string declaration = qualifiers.empty() ? "" : qualifiers.getAsString(policy) + " ";
+        declaration += *written + "::" + alias->getNameAsString();
+        if (isReference) {
+            declaration += " &";
+        } else if (!name.empty()) {
+            declaration += ' ';
+        }
+        return declaration + name.str();
+    }
+    if (alias) {
+        type = withoutAliasesDeclaredInTemplateSpecializations(*context_, type);
+    }
     auto qualified = TypeName::getFullyQualifiedType(type, *context_, /*WithGlobalNsPrefix=*/false);
     auto printed = qualified.getAsString(policy);
     if (llvm::StringRef(printed).contains("auto") || llvm::StringRef(printed).contains("decltype") ||

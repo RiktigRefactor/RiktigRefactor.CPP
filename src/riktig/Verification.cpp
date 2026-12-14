@@ -73,6 +73,9 @@ static std::optional<BindingDifference> compareTranslationUnit(const Translation
         }
         expected.erase(found);
     }
+    if (expectations.mayDisappear) {
+        std::erase_if(expected, [&](const auto &entry) { return expectations.mayDisappear(entry.first); });
+    }
     if (!expected.empty()) {
         const auto &[key, identities] = *expected.begin();
         return BindingDifference{

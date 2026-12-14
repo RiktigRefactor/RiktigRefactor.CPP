@@ -7,5 +7,5 @@
     "C++ [support.types.layout]",
     "C++ [dcl.spec.auto]"
   ],
-  "notes": "The product of `sizeof` and a `std::size_t` has the type `unsigned long` on this target, but where `long` has 32 bits `std::size_t` is `unsigned long long`; the new function returns `auto`, so that it returns the product as it is on every target."
+  "notes": "The product of `sizeof` and a `size_t` has the type `unsigned long` where `long` has 64 bits, but `unsigned long long` where it has 32; the new function returns `auto`, so that it returns the product as it is on every target. The parameter keeps the alias `size_t` as written."
 }

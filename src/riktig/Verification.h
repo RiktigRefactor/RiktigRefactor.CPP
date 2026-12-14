@@ -25,6 +25,8 @@ struct BindingExpectations {
     std::function<bool(const BindingKey &afterKey, const std::set<DeclIdentity> &identities)> isExpectedNew;
     // Bindings before the edits that are not expected after them, such as implicit declarations that change.
     std::function<bool(const BindingKey &beforeKey, const DeclIdentity &before)> isDropped;
+    // Bindings before the edits that may be missing after them, though if they are there they must not change.
+    std::function<bool(const BindingKey &movedKey)> mayDisappear;
     // Where text that the edits copied to another place ends up, for a location in it; by default the location is
     // mapped through the edits.
     std::function<std::optional<FileOffset>(const FileOffset &before)> relocate;

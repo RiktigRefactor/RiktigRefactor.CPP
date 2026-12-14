@@ -75,6 +75,10 @@ std::string approvable(const Machine &machine, std::string text) {
             character = '/';
         }
     }
+    // JSON writes a Windows path's backslash escaped, as two.
+    for (size_t at = text.find("\\\\"); at != std::string::npos; at = text.find("\\\\", at)) {
+        text.replace(at, 2, "/");
+    }
     for (char &character : text) {
         if (character == '\\') {
             character = '/';

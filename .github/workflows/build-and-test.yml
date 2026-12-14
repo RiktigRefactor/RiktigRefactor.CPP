@@ -16,3 +16,27 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       - run: ./build-and-test
         shell: bash
+
+  static-llvm:
+    # The release archives' build, on the platforms whose ABI and standard library differ most from Linux's,
+    # so that a case that holds only on Linux fails here rather than in the release.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            os: windows
+            arch: x64
+          - runner: macos-latest
+            os: macos
+            arch: arm64
+    name: build-and-test ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-and-test-with-static-llvm
+        with:
+          os: ${{ matrix.os }}
+          arch: ${{ matrix.arch }}
+          # Building LLVM takes hours; the Release workflow on main keeps the cache that this restores.
+          build-llvm-on-cache-miss: false

@@ -695,6 +695,13 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     expectations.isDropped = [&](const BindingKey &key, const DeclIdentity &) {
         return droppedFiles.contains(key.location.file);
     };
+    // Outside the workspace, bindings are recorded only in template instantiations. One in a header that the include
+    // reaches, which the checks above know to be harmless, may be instantiated only for the code the include brings,
+    // and then disappear with it, though another include keeps the header itself, as standard libraries' internal
+    // headers are kept.
+    expectations.mayDisappear = [&](const BindingKey &key) {
+        return !workspace.contains(key.location.file) && filesIncluded.contains(key.location.file);
+    };
     if (auto difference = compareBindings(loaded.units, after, edits, expectations)) {
         return refuse(
             makeRefusal(codes::BindingWouldChange,
