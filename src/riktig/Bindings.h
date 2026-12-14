@@ -60,6 +60,9 @@ struct TranslationUnitBindings {
     std::map<std::string, std::vector<std::vector<std::pair<unsigned, unsigned>>>> inclusions;
     // Macro invocations written in workspace files, including their arguments.
     std::map<std::string, std::vector<std::pair<unsigned, unsigned>>> macroExpansionRanges;
+    // Where `_Pragma` operators are written in workspace files, also by a macro written there, and with Microsoft
+    // extensions, where any macro is, since one can hide `__pragma`.
+    std::map<std::string, std::vector<unsigned>> pragmaOperatorOffsets;
     std::set<std::string> macroNames;
     // Text in workspace files that names symbols the way the linker does: assembler labels, aliases and `asm` code.
     std::map<FileOffset, std::string> linkerTexts;
