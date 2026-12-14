@@ -31,7 +31,10 @@ bool isSourceFile(llvm::StringRef file);
 
 // Copies the input files, removing the cursor or selection markers.
 Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::string &workspaceDirectory);
-void writeCompileCommands(const std::string &workspaceDirectory);
+// The arguments that compile the files of a case: `compileArguments` in its case.json, such as `["-std=c++14"]` or
+// `["-x", "c", "-std=c17"]`, or else `-std=c++20`.
+std::vector<std::string> compileArgumentsOf(const std::string &caseDirectory);
+void writeCompileCommands(const std::string &workspaceDirectory, const std::vector<std::string> &compileArguments);
 
 struct ProgramOutcome {
     bool compiled = false;
@@ -39,7 +42,7 @@ struct ProgramOutcome {
     std::string log;
 };
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory);
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::vector<std::string> &compileArguments);
 
 void applyResult(const RefactoringResult &result, const std::string &workspaceDirectory);
 std::string describeRefusal(const RefactoringResult &result);

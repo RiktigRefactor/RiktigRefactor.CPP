@@ -269,16 +269,17 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
     auto definition = readCase(caseDirectory);
     auto workspaceDirectory = temporaryDirectory + "/workspace";
     auto markers = copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
-    writeCompileCommands(workspaceDirectory);
+    auto compileArguments = compileArgumentsOf(caseDirectory);
+    writeCompileCommands(workspaceDirectory, compileArguments);
 
-    auto input = buildAndRun(workspaceDirectory);
+    auto input = buildAndRun(workspaceDirectory, compileArguments);
     if (!input.passed) {
         throw Failure{"The input program does not pass its own assertion, so the test is wrong:\n" + input.log};
     }
 
     auto naiveDirectory = temporaryDirectory + "/naive";
     copyInputWithoutMarkers(caseDirectory + "/input", naiveDirectory);
-    writeCompileCommands(naiveDirectory);
+    writeCompileCommands(naiveDirectory, compileArguments);
 
     auto result = runRefactoring(definition, markers, workspaceDirectory, /*naive=*/false);
     if (definition.refuse) {
@@ -297,7 +298,7 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
         }
         applyResult(result, workspaceDirectory);
         compareWithExpected(workspaceDirectory, caseDirectory + "/expected");
-        auto output = buildAndRun(workspaceDirectory);
+        auto output = buildAndRun(workspaceDirectory, compileArguments);
         if (!output.passed) {
             throw Failure{"CORRECTNESS BUG: the refactored program does not pass its assertion:\n" + output.log};
         }
@@ -311,7 +312,7 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
                           describeRefusal(naiveResult)};
         }
         applyResult(naiveResult, naiveDirectory);
-        auto naive = buildAndRun(naiveDirectory);
+        auto naive = buildAndRun(naiveDirectory, compileArguments);
         if (naive.passed) {
             throw Failure{"The naive implementation passes this edge case, so its assertion cannot detect the "
                           "problem"};

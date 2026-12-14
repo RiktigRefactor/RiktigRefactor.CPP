@@ -13,6 +13,7 @@ See [UPDATING_DEPENDENCIES.md](../UPDATING_DEPENDENCIES.md) for moving to a newe
 
 Test cases live in `tests/cases`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md).
 Every input and expected program is compiled and run, and edge cases must fail under a deliberately naive implementation.
+The files of a case are compiled with `-std=c++20`, unless its `case.json` gives other arguments in `compileArguments`, such as `["-std=c++14"]`, or `["-x", "c", "-std=c17"]` for `.c` files compiled as C.
 
 The every-place tests try Extract Method and Extract Non-capturing Lambda / IIFE at every expression and every run of up to three statements in the programs of their cases, where features meet that no single case combines, and check that every program the refactoring accepts to change still passes its own assertion.
 They take hours, so they run only when `RIKTIG_EVERY_PLACE=1` is set, and are reported as skipped otherwise:

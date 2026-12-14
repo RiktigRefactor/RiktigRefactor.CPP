@@ -51,7 +51,32 @@ std::vector<std::string> listFiles(const std::string &directory) {
     return files;
 }
 
-bool isSourceFile(llvm::StringRef file) { return file.ends_with(".cpp") || file.ends_with(".h"); }
+bool isSourceFile(llvm::StringRef file) {
+    return file.ends_with(".cpp") || file.ends_with(".c") || file.ends_with(".h");
+}
+
+static bool isTranslationUnit(llvm::StringRef file) { return file.ends_with(".cpp") || file.ends_with(".c"); }
+
+std::vector<std::string> compileArgumentsOf(const std::string &caseDirectory) {
+    auto parsed = llvm::json::parse(readFile(caseDirectory + "/case.json"));
+    if (!parsed) {
+        throw Failure{"case.json is not valid JSON: " + llvm::toString(parsed.takeError())};
+    }
+    const auto *object = parsed->getAsObject();
+    const auto *arguments = object ? object->getArray("compileArguments") : nullptr;
+    if (!arguments) {
+        return {"-std=c++20"};
+    }
+    std::vector<std::string> result;
+    for (const auto &argument : *arguments) {
+        auto text = argument.getAsString();
+        if (!text) {
+            throw Failure{"compileArguments in case.json must be strings"};
+        }
+        result.push_back(text->str());
+    }
+    return result;
+}
 
 Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::string &workspaceDirectory) {
     Markers markers;
@@ -91,14 +116,19 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
     return markers;
 }
 
-void writeCompileCommands(const std::string &workspaceDirectory) {
+void writeCompileCommands(const std::string &workspaceDirectory, const std::vector<std::string> &compileArguments) {
     llvm::json::Array commands;
     for (const auto &file : listFiles(workspaceDirectory)) {
-        if (llvm::StringRef(file).ends_with(".cpp")) {
+        if (isTranslationUnit(file)) {
+            llvm::json::Array arguments{RIKTIG_TEST_CXX};
+            for (const auto &argument : compileArguments) {
+                arguments.push_back(argument);
+            }
+            for (const std::string &argument : {std::string("-c"), file, std::string("-o"), std::string("/dev/null")}) {
+                arguments.push_back(argument);
+            }
             commands.push_back(llvm::json::Object{
-                {"directory", workspaceDirectory},
-                {"arguments", llvm::json::Array{RIKTIG_TEST_CXX, "-std=c++20", "-c", file, "-o", "/dev/null"}},
-                {"file", file}});
+                {"directory", workspaceDirectory}, {"arguments", std::move(arguments)}, {"file", file}});
         }
     }
     std::string text;
@@ -107,13 +137,15 @@ void writeCompileCommands(const std::string &workspaceDirectory) {
     writeFile(workspaceDirectory + "/compile_commands.json", out.str());
 }
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory) {
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::vector<std::string> &compileArguments) {
     ProgramOutcome outcome;
     std::string executable = workspaceDirectory + ".program";
     std::string logFile = workspaceDirectory + ".log";
-    std::vector<std::string> arguments{RIKTIG_TEST_CXX, "-std=c++20", "-w", "-o", executable};
+    std::vector<std::string> arguments{RIKTIG_TEST_CXX};
+    arguments.insert(arguments.end(), compileArguments.begin(), compileArguments.end());
+    arguments.insert(arguments.end(), {"-w", "-o", executable});
     for (const auto &file : listFiles(workspaceDirectory)) {
-        if (llvm::StringRef(file).ends_with(".cpp")) {
+        if (isTranslationUnit(file)) {
             arguments.push_back(workspaceDirectory + "/" + file);
         }
     }
