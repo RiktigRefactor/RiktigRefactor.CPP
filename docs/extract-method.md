@@ -50,7 +50,7 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the name is already written in a file of the workspace that the edited files' translation units read, so that it could come to mean the new function, or the new function could hide or overload what it means; for a `static` function, when the name appears anywhere in the translation unit, including the headers of libraries; for a member, when a macro makes the name, by pasting tokens or in a definition outside the workspace;
 - a base class has a member with the name;
 - the selection is not in a function body: a member initializer, a default argument, a default member initializer;
-- the enclosing function is a template or a member of a class template, is defined by a macro, is a friend defined in a class, is a member of a local class, or has an attribute the tool does not know to leave the body alone;
+- the enclosing function is a template or a member of a class template, is defined by a macro, is a friend defined in a class, is in a linkage specification such as `extern "C"`, is a member of a local class, or has an attribute the tool does not know to leave the body alone;
 - the new function would be a `static` function in a header, where every translation unit would get its own copy;
 - the selection uses something declared in the enclosing function that is not a variable passed as a parameter: a static local, a local type or enumerator, a local `using`, or a function declared after the place of the new function;
 - the selection uses a member that the enclosing function may only use as a friend;
