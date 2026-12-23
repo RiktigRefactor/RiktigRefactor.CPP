@@ -57,7 +57,9 @@ Cases: `name/is-a-macro`.
 
 **Preserved**: the selection runs once, where it was.
 The arguments are names of variables, so evaluating them does nothing; a by-value parameter copies a scalar that the selection only reads and nothing aliases.
-Cases: `expression/evaluation-order`, `statements/loop-with-break`.
+A selection that returns ends the function, and so does the call that replaces it, because every path through the selection returns, throws or never ends, and nothing follows the call.
+**Refused** by `SelectionAnalysis::checkReturns`: a selection that returns and is not the end of the function's body, or that can run off its end in a function that returns a value.
+Cases: `expression/evaluation-order`, `statements/loop-with-break`, `selection/return-in-statements`, `tail-return/guard-and-last-return`, `tail-return/paths-that-throw-or-never-end`, `tail-return/void-function-runs-off-the-end`, `tail-return/constructor-and-its-members`, `tail-return/last-in-a-nested-block`, `tail-return/main-runs-off-its-end`, `tail-return/switch-over-every-enumerator`, `tail-return/condition-is-a-local-constant`.
 
 ## [H-8](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-8-arguments-that-are-not-always-evaluated): Arguments that are not always evaluated
 
@@ -69,21 +71,25 @@ Cases: `selection/unevaluated-operand`.
 
 **Preserved**: the new function is `constexpr` or `consteval` when the enclosing function or lambda is, so the call is a constant wherever the selection was.
 **Refused**: a selection that must be a constant expression (a `case` label, an array bound), the initializer of a constant when the new function is not `constexpr`, a constant that the selection names without needing its definition, and `__builtin_constant_p` and the object-size builtins, which answer whether the compiler knows a local constant where they are called.
+A new function that returns from a `constexpr` function stays `constexpr` also when it calls a function that is not.
+A constant in a returned braced list, which could be narrowed only as a constant, is **Refused**.
 The compiler rejects whatever else stops being a constant.
-Cases: `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.
+Cases: `tail-return/constant-in-returned-braces`, `tail-return/constexpr-function-with-a-call-that-is-not`, `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.
 
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-10-arithmetic-context): Arithmetic context
 
 **Preserved**: parameter and return types are the types of the variables and of the selection, so nothing is converted, and `verify` compares the types.
+A selection that returns converts its operands to the enclosing function's return type, which the new function has too; a deduced type that depends on the target is **Refused**.
 A `#pragma` that could set the floating-point mode differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts and signs.
 **Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression in other ways may do so differently across the call; the standard allows either result.
-Cases: `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
+Cases: `tail-return/converted-to-the-return-type`, `tail-return/deduced-type-depends-on-the-target`, `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
 
 ## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-11-copies-of-values): Copies of values
 
 **Preserved**: only scalars that the selection only reads and nothing aliases are copied; every other variable is passed by reference, and a variable that the result refers to always is.
 A class prvalue is returned without a copy.
-Cases: `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`.
+**Refused** in a selection that returns: `return x;` or `throw x;` of a variable passed by reference, which the enclosing function moved from or built in place; a class returned before C++17; and a returned local whose moves could be observed, when an earlier `return` can keep the compiler from building it in place.
+Cases: `tail-return/returned-outer-variable-is-moved`, `tail-return/thrown-outer-variable-is-moved`, `tail-return/returned-scalar-chooses-a-move-constructor`, `tail-return/earlier-return-keeps-a-move`, `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`.
 
 ## [H-12](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-12-identity-of-objects-and-functions): Identity of objects and functions
 
@@ -95,7 +101,9 @@ Cases: `expression/lvalue-assigned`, `member/uses-this`.
 ## [H-13](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-13-lifetime): Lifetime
 
 **Refused** by `SelectionAnalysis`: a temporary that would be destroyed when the function returns while the rest of its full-expression could still refer to it, a variable declared in the selection that needs destruction or has a cleanup attribute, a declaration used after the selection, and `alloca`.
-Cases: `selection/temporary-destroyed-early`, `selection/temporary-address-kept-by-a-call`, `selection/destructor-runs-early`, `selection/cleanup-attribute`, `selection/declaration-used-after`, `selection/alloca`, `statements/local-declarations-stay-inside`.
+In a selection that returns, also a variable or returned object whose address could be kept and read by the destructor of an object declared before the selection, and an object whose destructor can throw after a class result is built.
+The other variables of the selection are destroyed before those of the enclosing function, as they were.
+Cases: `tail-return/selected-local-returned-in-place`, `tail-return/outer-destructor-reads-selected-local`, `tail-return/outer-destructor-reads-returned-object`, `tail-return/destructor-throws-after-the-result`, `tail-return/address-kept-beside-a-string`, `selection/temporary-destroyed-early`, `selection/temporary-address-kept-by-a-call`, `selection/destructor-runs-early`, `selection/cleanup-attribute`, `selection/declaration-used-after`, `selection/alloca`, `statements/local-declarations-stay-inside`.
 
 ## [H-14](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-14-initialization-of-the-types-or-modules-involved): Initialization of the types or modules involved
 

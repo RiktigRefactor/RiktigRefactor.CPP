@@ -25,6 +25,8 @@ Local variables used in the selection become parameters with the same names, by 
 An lvalue or xvalue expression returns `decltype(auto)`; another expression returns its type, written out, or `auto` for the type of `sizeof` or of a pointer difference, which the compiler names with a name no program can spell, and for `long`, `long long` and their unsigned types with no alias, as arithmetic on `std::size_t` or `std::int64_t` can give on this target, and which another target makes narrower or a different type.
 A member alias of a class template that depends on the template arguments, such as `std::vector<int>::size_type` in some standard libraries, is written as a member of the specialization, without its default template arguments, since each standard library spells the type it stands for differently; one that does not depend on them is written as the type it stands for.
 
+Selected statements at the end of the enclosing function may `return` from it, [as in Extract Non-capturing Lambda / IIFE](extract-iife.md#a-selection-that-returns): the new function has the enclosing function's return type, and the call is returned, except in a constructor or destructor.
+
 ## Where the new function goes
 
 - A selection that uses no `this` and no non-public member becomes a `static` function, directly before the enclosing function, in a source file.
@@ -35,7 +37,7 @@ A member alias of a class template that depends on the template arguments, such 
   The new function is `inline` when the enclosing one is.
 
 A member function is `static` when the selection does not use `this`, and otherwise has the `const` and `volatile` qualifiers of the enclosing function.
-The new function is `constexpr` or `consteval` when the enclosing function, or the lambda the selection is in, is; `constexpr` is left out when the selection calls a function that is not `constexpr`.
+The new function is `constexpr` or `consteval` when the enclosing function, or the lambda the selection is in, is; `constexpr` is left out when the selection calls a function that is not `constexpr`, unless the selection returns from a `constexpr` function.
 It is never `noexcept`, so an exception leaves it as it left the selection.
 Comments directly before the enclosing function stay with it.
 
@@ -53,7 +55,8 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the selection uses a member that the enclosing function may only use as a friend;
 - a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection, in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
 - the selection initializes a constant, and the new function is not `constexpr`;
-- the selection is in a lambda that captures `*this` by copy.
+- the selection is in a lambda that captures `*this` by copy;
+- the selection uses the enclosing function, and its return type is deduced.
 
 After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), that the call reaches the new function and has the selection's type and value category, that the new function has internal linkage or is a private, non-virtual member that overrides nothing, and that no other name binds to it.
 

@@ -85,6 +85,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/IntroduceGuardClause.cpp
     src/riktig/SelectionAnalysis.cpp
     src/riktig/SourceText.cpp
+    src/riktig/TailReturn.cpp
     src/riktig/Verification.cpp
     src/riktig/ReportIssue.cpp
     src/riktig/Workspace.cpp
@@ -102,7 +103,7 @@ if(LLVM_ENABLE_SHARED_LIBS OR CLANG_LINK_CLANG_DYLIB OR LLVM_LINK_LLVM_DYLIB)
     message(FATAL_ERROR "riktig-cpp links LLVM and clang statically; point it at a static LLVM and clang build.")
 endif()
 target_link_libraries(riktigrefactor-cpp PUBLIC
-    clangTooling clangFrontend clangUnifiedSymbolResolution clangAST clangLex clangBasic)
+    clangTooling clangFrontend clangAnalysis clangUnifiedSymbolResolution clangAST clangLex clangBasic)
 else()
     target_link_libraries(riktigrefactor-cpp PUBLIC clang-cpp)
     # Distro packages ship libLLVM as a shared library; the release tarballs fold LLVM into libclang-cpp instead.

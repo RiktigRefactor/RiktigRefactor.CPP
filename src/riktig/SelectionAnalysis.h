@@ -14,6 +14,10 @@
 
 namespace riktig {
 
+// Constructing an object runs code that can keep its address: a constructor that is not trivial, a default member
+// initializer, or a function whose result initializes it.
+bool constructionCanKeepItsAddress(const clang::Expr *initializer);
+
 struct ExtractedParameter {
     const clang::VarDecl *variable = nullptr;
     bool byReference = true;
@@ -46,6 +50,14 @@ class SelectionAnalysis {
     // program can spell those names, and the type they stand for depends on the target.
     static bool mentionsTypeNamedByTheCompiler(clang::QualType type);
 
+    // Whether the selection is the end of the enclosing function's body and holds a `return` of that function, so that
+    // the call ends the function too.
+    [[nodiscard]] bool returnsFromTheEnclosingFunction() const { return !returns_.empty(); }
+    // Whether the call is written `return f(...);`: always, but for constructors and destructors, which can't.
+    [[nodiscard]] bool callIsReturned() const;
+    // Checks the return type and the paths of the new callable, as parsed from the result.
+    std::optional<RefusalReason> verifyReturns(const clang::FunctionDecl *newCallable) const;
+
     const Workspace &workspace_;
     std::string requestedFile_; // relative to the workspace root, or absolute
     Position from_;
@@ -64,6 +76,10 @@ class SelectionAnalysis {
     std::vector<const clang::Stmt *> statements_;
     bool selectionEndsBlock_ = false;
     const clang::Stmt *enclosingBody_ = nullptr;
+    const clang::FunctionDecl *enclosingFunction_ = nullptr; // for a lambda, its call operator
+    std::vector<const clang::ReturnStmt *> returns_;
+    clang::QualType returnedType_; // set when there are returns
+    std::string returnedTypeAsWritten_;
     bool needsThis_ = false;
     std::vector<const clang::VarDecl *> passedVariables_;
     std::vector<ExtractedParameter> parameters_;
@@ -76,6 +92,14 @@ class SelectionAnalysis {
     void checkStatementSelection();
     void checkExpressionSelection();
     void checkPreprocessor();
+    void findReturns();
+    void checkReturns();
+    void checkReturnType();
+    void checkReturnedVariables();
+    void checkBracedConstants(const clang::ReturnStmt *statement);
+    void checkCopyElision();
+    void checkDestructionAroundReturn();
+    bool addressCanBeKept(const clang::VarDecl *variable);
     std::optional<std::string> typeForParameter(const clang::VarDecl *variable, bool byReference);
 };
 

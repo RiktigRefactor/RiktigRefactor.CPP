@@ -28,6 +28,7 @@ class IifePlanner : public SelectionAnalysis {
   private:
     EditMap edits_;
     unsigned headerLength_ = 0;
+    unsigned lambdaOffsetInHeader_ = 0;
     unsigned footerLength_ = 0;
     // After `[`, as in a subscript, the lambda's `[` would begin an attribute, so the call is parenthesized.
     bool parenthesized_ = false;

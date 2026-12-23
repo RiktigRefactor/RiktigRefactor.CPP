@@ -602,6 +602,16 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
             access.use(tag);
         }
     }
+    if (returnsFromTheEnclosingFunction()) {
+        if (const auto *tag = returnedType_.getNonReferenceType()->getBaseElementTypeUnsafe()->getAsTagDecl()) {
+            access.use(tag);
+        }
+        if (const auto *written = enclosingFunction_->getTypeSourceInfo()) {
+            if (auto functionType = written->getTypeLoc().getAsAdjusted<FunctionTypeLoc>()) {
+                access.TraverseTypeLoc(functionType.getReturnLoc());
+            }
+        }
+    }
     if (expression_) {
         if (const auto *tag = expression_->getType()->getBaseElementTypeUnsafe()->getAsTagDecl()) {
             access.use(tag);
@@ -846,6 +856,12 @@ std::optional<RefusalReason> MethodPlanner::placeMemberDeclaration() {
 }
 
 void MethodPlanner::decideReturnType() {
+    if (returnsFromTheEnclosingFunction()) {
+        bool isTrailing = isWrittenAroundTheName(returnedType_);
+        returnType_ = isTrailing ? "auto" : returnedTypeAsWritten_;
+        trailingReturnType_ = isTrailing ? " -> " + returnedTypeAsWritten_ : "";
+        return;
+    }
     if (!expression_) {
         returnType_ = "void";
         return;
@@ -982,12 +998,14 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
             }
             auto where = rangeOf(workspace_, key.location);
             if (identity == ownIdentity) {
-                if (form_ == Form::FreeFunction && !declaredBeforeItsDefinition && !brokenPrecondition_) {
+                bool returnTypeIsDeduced = function_->getDeclaredReturnType()->getContainedAutoType() != nullptr;
+                if (((form_ == Form::FreeFunction && !declaredBeforeItsDefinition) || returnTypeIsDeduced) &&
+                    !brokenPrecondition_) {
                     brokenPrecondition_ =
                         makeRefusal(codes::UsesLocalDeclaration,
                                     "The selection uses the enclosing function, which is not declared before the "
-                                    "place of the new function.",
-                                    where, "Declare the enclosing function earlier in the file.");
+                                    "place of the new function, or whose deduced return type is not known there.",
+                                    where, "Declare the enclosing function, with its return type, earlier.");
                 }
                 continue;
             }
@@ -1190,19 +1208,21 @@ std::optional<RefusalReason> MethodPlanner::writeEdits() {
     for (size_t index = 0; index < parameters_.size(); ++index) {
         parameters_[index].nameOffsetInHeader = definitionText_.size() + nameOffsetsInParameters[index];
     }
-    definitionText_ += parameters + ")" + memberQualifiers + " {\n" + beforeCopy;
+    definitionText_ += parameters + ")" + memberQualifiers + trailingReturnType_ + " {\n" + beforeCopy;
     copyOffsetInDefinition_ = definitionText_.size();
     copyLength_ = copy.size();
     definitionText_ += copy + afterCopy + functionIndentation_ + "}\n\n" + textAfterDefinition_;
 
-    callText_ = newName_ + "(" + arguments + ")" + (expression_ ? "" : ";");
+    std::string beforeCall = callIsReturned() ? "return " : "";
+    callOffsetInCallText_ = beforeCall.size();
+    callText_ = beforeCall + newName_ + "(" + arguments + ")" + (expression_ ? "" : ";");
 
     bool added =
         plan_->insert(file_, insertAt_, definitionText_) && plan_->replace(file_, start_, end_ - start_, callText_);
     if (form_ == Form::MemberDefinedOutOfClass) {
         declarationText_ = textBeforeDeclaration_ + declarationIndentation_ + (isStatic_ ? "static " : "") +
                            constexprKeyword_ + returnTypeBeforeName() + newName_ + "(" + parameters + ")" +
-                           memberQualifiers + ";\n";
+                           memberQualifiers + trailingReturnType_ + ";\n";
         added = added && plan_->insert(declarationFile_, declarationAt_, declarationText_);
     }
     if (!added) {
@@ -1261,7 +1281,7 @@ std::optional<RefusalReason> MethodPlanner::verify() {
     }
     auto after = collectBindings(workspace_, parsedAfter);
     unsigned definitionBegin = plan_->afterOffset(file_, insertAt_, 0, 0);
-    unsigned callBegin = plan_->afterOffset(file_, start_, end_ - start_, 0);
+    unsigned callBegin = plan_->afterOffset(file_, start_, end_ - start_, 0) + callOffsetInCallText_;
     std::map<DeclIdentity, DeclIdentity> parameterOf;
     for (const auto &parameter : parameters_) {
         parameterOf[identityOf(parameter.variable)] = DeclIdentity{
@@ -1309,8 +1329,11 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         }
         if (constexprKeyword_ == "constexpr ") {
             llvm::SmallVector<PartialDiagnosticAt, 4> notes;
+            // The enclosing function was accepted as constexpr with the same calls in it, and its calls that return
+            // through the selection must stay constants.
+            bool mustStayConstexpr = returnsFromTheEnclosingFunction() && enclosingLambdas_.empty();
             if (!definition->isConstexpr() || !Expr::isPotentialConstantExpr(definition, notes) ||
-                callsFunctionThatIsNotConstexpr(definition->getBody())) {
+                (!mustStayConstexpr && callsFunctionThatIsNotConstexpr(definition->getBody()))) {
                 // The selection could not be evaluated at compile time where it was either, so the new function
                 // need not be constexpr, and some compilers reject a constexpr function that never can be.
                 lastFailureWasConstexprNeverConstant_ = true;
@@ -1343,6 +1366,11 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         }
         if (definition->getExceptionSpecType() != EST_None) {
             return failed("The new function has an exception specification.");
+        }
+        if (returnsFromTheEnclosingFunction()) {
+            if (auto refusal = verifyReturns(definition)) {
+                return refusal;
+            }
         }
         if (expression_ && unit.mainFile == unit_->mainFile) {
             auto beforeType = expression_->getType().getCanonicalType().getAsString();

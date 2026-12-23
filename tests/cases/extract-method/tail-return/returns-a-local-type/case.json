@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "type-not-nameable",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.local]"
+  ],
+  "notes": "The return type is local to the enclosing function; where a deduced type would stand for it, each path would still have to give the same type."
+}

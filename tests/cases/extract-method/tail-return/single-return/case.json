@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]"
+  ],
+  "notes": "A single `return` is a tail too."
+}

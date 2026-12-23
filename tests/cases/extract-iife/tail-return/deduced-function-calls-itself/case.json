@@ -1,0 +1,9 @@
+{
+  "refuse": "uses-local-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "The deduced type is known after the first `return`, which is after the place of the new callable, or in it."
+}

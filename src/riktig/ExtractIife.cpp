@@ -28,7 +28,8 @@ void IifePlanner::checkResultType() {
 
 std::optional<RefusalReason> IifePlanner::writeEdits() {
     parenthesized_ = expression_ && llvm::StringRef(text_).substr(0, start_).rtrim().ends_with("[");
-    std::string header = parenthesized_ ? "([" : "[";
+    std::string header = parenthesized_ ? "([" : callIsReturned() ? "return [" : "[";
+    lambdaOffsetInHeader_ = header.size() - 1;
     if (needsThis_) {
         header += "this";
     }
@@ -67,7 +68,8 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
                                rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}));
         }
         std::string indentUnit = llvm::StringRef(indentation).contains('\t') ? "\t" : "    ";
-        header += " {\n" + indentation + indentUnit;
+        header += (returnsFromTheEnclosingFunction() ? " -> " + returnedTypeAsWritten_ : "") + " {\n" + indentation +
+                  indentUnit;
         for (unsigned offset = start_; offset < end_; ++offset) {
             if (text_[offset] == '\n' && offset + 1 < end_ && text_[offset + 1] != '\n') {
                 edits_.add(file_, Replacement{.offset = offset + 1, .length = 0, .newText = indentUnit});
@@ -128,7 +130,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
     if (auto difference = compareBindings(translationUnits_, after, edits_, expectations)) {
         return failed("A reference would bind differently: " + difference->description + ".");
     }
-    if (expression_) {
+    if (expression_ || returnsFromTheEnclosingFunction()) {
         for (auto &unit : after) {
             if (unit.mainFile != unit_->mainFile) {
                 continue;
@@ -137,7 +139,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
                 const SourceManager *sourceManager;
                 std::string file;
                 unsigned offset;
-                const Expr *call = nullptr;
+                const CXXOperatorCallExpr *call = nullptr;
                 bool VisitCXXOperatorCallExpr(CXXOperatorCallExpr *expression) {
                     auto begin = fileOffsetOf(*sourceManager, expression->getBeginLoc());
                     if (!call && begin && begin->file == file && begin->offset == offset &&
@@ -149,10 +151,16 @@ std::optional<RefusalReason> IifePlanner::verify() {
             } finder;
             finder.sourceManager = &unit.unit->getSourceManager();
             finder.file = file_;
-            finder.offset = headerBegin + (parenthesized_ ? 1 : 0);
+            finder.offset = headerBegin + lambdaOffsetInHeader_;
             finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
             if (!finder.call) {
                 return failed("The new lambda call was not found.");
+            }
+            if (returnsFromTheEnclosingFunction()) {
+                if (auto refusal = verifyReturns(finder.call->getDirectCallee())) {
+                    return refusal;
+                }
+                continue;
             }
             auto beforeType = expression_->getType().getCanonicalType().getAsString();
             auto afterType = finder.call->getType().getCanonicalType().getAsString();

@@ -30,6 +30,8 @@ inline constexpr const char *CapturedVariable = "captured-variable";
 inline constexpr const char *FunctionNameObserved = "function-name-observed";
 inline constexpr const char *UnevaluatedOperand = "unevaluated-operand";
 inline constexpr const char *BitField = "bit-field";
+inline constexpr const char *MissingReturn = "missing-return";
+inline constexpr const char *CopyElision = "copy-elision";
 
 inline constexpr const char *NotAnInstanceMethod = "not-an-instance-method";
 inline constexpr const char *VirtualDispatch = "virtual-dispatch";

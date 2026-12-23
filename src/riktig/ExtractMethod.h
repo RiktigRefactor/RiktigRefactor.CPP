@@ -63,6 +63,7 @@ class MethodPlanner : public SelectionAnalysis {
     std::string qualifiers_;            // such as " const"
     std::string qualifierInDefinition_; // such as "Order::"
     std::string returnType_;
+    std::string trailingReturnType_; // such as " -> int (&)[3]", when returnType_ is "auto"
 
     unsigned functionBegin_ = 0;
     unsigned insertAt_ = 0;
@@ -79,6 +80,7 @@ class MethodPlanner : public SelectionAnalysis {
     std::string definitionText_;
     std::string declarationText_;
     std::string callText_;
+    unsigned callOffsetInCallText_ = 0;
     unsigned nameOffsetInDefinition_ = 0;
     unsigned copyOffsetInDefinition_ = 0;
     unsigned copyLength_ = 0;
