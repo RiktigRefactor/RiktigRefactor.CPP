@@ -1,6 +1,6 @@
-# Make method static
+# Make Method Static
 
-Make method static turns an instance member function into a static one on the same class, with the receiver as its first parameter:
+Make Method Static turns an instance member function into a static one on the same class, with the receiver as its first parameter:
 
 ```cpp
 // Before

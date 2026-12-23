@@ -1,6 +1,6 @@
-# Extract object from arguments
+# Extract Object from Arguments
 
-Extract object from arguments groups adjacent parameters of a function into a new aggregate type, and updates the declaration, the definition, every call and the uses in the body:
+Extract Object from Arguments groups adjacent parameters of a function into a new aggregate type, and updates the declaration, the definition, every call and the uses in the body:
 
 ```cpp
 // Before

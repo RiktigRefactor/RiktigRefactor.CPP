@@ -15,8 +15,8 @@
 #include <string>
 #include <vector>
 
-// Support shared by the refactorings that change a function and every call to it: Make method static, Move static
-// member, Convert static method to instance method, and Extract object from arguments.
+// Support shared by the refactorings that change a function and every call to it: Make Method Static, Move Static
+// Member, Convert Static Method to Instance Method, and Extract Object from Arguments.
 namespace riktig {
 
 struct LoadedWorkspace {

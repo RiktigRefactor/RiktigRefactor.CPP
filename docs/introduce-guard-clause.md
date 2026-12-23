@@ -1,6 +1,6 @@
-# Introduce guard clause
+# Introduce Guard Clause
 
-Introduce guard clause inverts an `if` that has no `else` and is the last statement of a body, so it leaves early, and un-nests what was its body.
+Introduce Guard Clause inverts an `if` that has no `else` and is the last statement of a body, so it leaves early, and un-nests what was its body.
 
 ```cpp
 // Before
