@@ -15,7 +15,7 @@
 #include "llvm/ADT/SmallPtrSet.h"
 
 #include <algorithm>
-#include <set>
+#include <map>
 
 namespace riktig {
 
@@ -52,20 +52,43 @@ std::vector<QualType> typesOfExtendedTemporaries(const VarDecl *variable) {
     return finder.types;
 }
 
+// Whether the type is the named template of the standard library, not specialized by the program.
+bool isStandard(QualType type, llvm::StringRef name) {
+    const auto *specialization = dyn_cast_or_null<ClassTemplateSpecializationDecl>(type->getAsCXXRecordDecl());
+    return specialization && specialization->isInStdNamespace() && specialization->getIdentifier() &&
+           specialization->getName() == name && specialization->getSpecializationKind() != TSK_ExplicitSpecialization;
+}
+
 // Whether destroying an object of the type only frees what the object itself owns, so that it reads nothing that a
 // pointer kept elsewhere refers to.
 bool isDestroyedWithoutReadingOtherObjects(QualType type) {
-    static const std::set<std::string> ownersOfTheirElements{
-        "basic_string",   "vector",
-        "deque",          "list",
-        "forward_list",   "array",
-        "pair",           "tuple",
-        "optional",       "map",
-        "multimap",       "set",
-        "multiset",       "unordered_map",
-        "unordered_set",  "unique_ptr",
-        "default_delete", "unordered_multimap",
-        "allocator",      "unordered_multiset",
+    // Each with the position of the template argument whose code runs to free what the object owns, and the one
+    // type that it is known to be harmless for. A program's own deleter or allocator can read anything.
+    struct Freer {
+        unsigned position;
+        llvm::StringRef name;
+    };
+    static const std::map<std::string, std::optional<Freer>> ownersOfTheirElements{
+        {"basic_string", Freer{2, "allocator"}},
+        {"vector", Freer{1, "allocator"}},
+        {"deque", Freer{1, "allocator"}},
+        {"list", Freer{1, "allocator"}},
+        {"forward_list", Freer{1, "allocator"}},
+        {"set", Freer{2, "allocator"}},
+        {"multiset", Freer{2, "allocator"}},
+        {"map", Freer{3, "allocator"}},
+        {"multimap", Freer{3, "allocator"}},
+        {"unordered_set", Freer{3, "allocator"}},
+        {"unordered_multiset", Freer{3, "allocator"}},
+        {"unordered_map", Freer{4, "allocator"}},
+        {"unordered_multimap", Freer{4, "allocator"}},
+        {"unique_ptr", Freer{1, "default_delete"}},
+        {"array", std::nullopt},
+        {"pair", std::nullopt},
+        {"tuple", std::nullopt},
+        {"optional", std::nullopt},
+        {"default_delete", std::nullopt},
+        {"allocator", std::nullopt},
     };
     const auto *record = type->getBaseElementTypeUnsafe()->getAsCXXRecordDecl();
     if (!record || (record->hasDefinition() && record->hasTrivialDestructor())) {
@@ -73,8 +96,18 @@ bool isDestroyedWithoutReadingOtherObjects(QualType type) {
     }
     const auto *specialization = dyn_cast<ClassTemplateSpecializationDecl>(record);
     if (!specialization || !record->isInStdNamespace() || !record->getIdentifier() ||
-        !ownersOfTheirElements.contains(record->getName().str()) ||
         specialization->getSpecializationKind() == TSK_ExplicitSpecialization) {
+        return false;
+    }
+    auto owner = ownersOfTheirElements.find(record->getName().str());
+    if (owner == ownersOfTheirElements.end()) {
+        return false;
+    }
+    auto arguments = specialization->getTemplateArgs().asArray();
+    if (const auto &freer = owner->second;
+        freer &&
+        (freer->position >= arguments.size() || arguments[freer->position].getKind() != TemplateArgument::Type ||
+         !isStandard(arguments[freer->position].getAsType(), freer->name))) {
         return false;
     }
     auto isHarmless = [](const TemplateArgument &argument) {
@@ -82,7 +115,7 @@ bool isDestroyedWithoutReadingOtherObjects(QualType type) {
                (argument.getKind() == TemplateArgument::Type &&
                 isDestroyedWithoutReadingOtherObjects(argument.getAsType()));
     };
-    return llvm::all_of(specialization->getTemplateArgs().asArray(), [&](const TemplateArgument &argument) {
+    return llvm::all_of(arguments, [&](const TemplateArgument &argument) {
         return argument.getKind() == TemplateArgument::Pack ? llvm::all_of(argument.pack_elements(), isHarmless)
                                                             : isHarmless(argument);
     });

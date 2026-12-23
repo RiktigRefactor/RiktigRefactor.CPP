@@ -54,7 +54,7 @@ It refuses such a selection when:
 - it returns or throws by name a variable declared before it that is passed by reference, unless only a scalar's value is read: the function moved from the variable, and the lambda would copy it;
 - it returns a braced list that uses a constant declared before it, which would become a parameter and could no longer be narrowed;
 - the function returns a class, and the language version is older than C++17, or the function has a `return` before the selection and the selection returns a variable whose moves could be observed;
-- the address of a variable in the selection, or of a returned object that could be in registers, could be kept, and an object declared before the selection has a destructor that could read it (the containers, strings and `unique_ptr` of the standard library, with harmless elements, can't);
+- the address of a variable in the selection, or of a returned object that could be in registers, could be kept, and an object declared before the selection has a destructor that could read it (the containers, strings and `unique_ptr` of the standard library, with harmless elements and the standard allocator and deleter, can't);
 - an object in the selection has a destructor that can throw, and the function returns a class with a destructor;
 - the return type is deduced, and the selection names the function, or the type can't be written out the same for every target;
 - it has a `[[clang::musttail]]` call.
