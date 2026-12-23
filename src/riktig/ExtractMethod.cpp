@@ -989,13 +989,6 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
             continue;
         }
         for (const auto &identity : identities) {
-            if (identity.location.file != file_ || identity.location.offset < functionRange->begin ||
-                identity.location.offset >= functionRange->end) {
-                continue;
-            }
-            if ((start_ <= identity.location.offset && identity.location.offset < end_) || passed.contains(identity)) {
-                continue;
-            }
             auto where = rangeOf(workspace_, key.location);
             if (identity == ownIdentity) {
                 bool returnTypeIsDeduced = function_->getDeclaredReturnType()->getContainedAutoType() != nullptr;
@@ -1007,6 +1000,13 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                                     "place of the new function, or whose deduced return type is not known there.",
                                     where, "Declare the enclosing function, with its return type, earlier.");
                 }
+                continue;
+            }
+            if (identity.location.file != file_ || identity.location.offset < functionRange->begin ||
+                identity.location.offset >= functionRange->end) {
+                continue;
+            }
+            if ((start_ <= identity.location.offset && identity.location.offset < end_) || passed.contains(identity)) {
                 continue;
             }
             if (!brokenPrecondition_) {
