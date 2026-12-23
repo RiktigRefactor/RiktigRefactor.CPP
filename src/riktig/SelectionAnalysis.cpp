@@ -1222,6 +1222,12 @@ void SelectionAnalysis::analyzeVariables() {
     if (enclosingBody_) {
         aliases.TraverseStmt(const_cast<Stmt *>(enclosingBody_));
     }
+    // A member initializer of a constructor can keep the address of a parameter, or bind a member to it.
+    if (const auto *constructor = dyn_cast_or_null<CXXConstructorDecl>(enclosingFunction_)) {
+        for (const auto *initializer : constructor->inits()) {
+            aliases.TraverseStmt(initializer->getInit());
+        }
+    }
     // A variable that the selected expression refers to as a whole is returned by reference, so it can't be a copy.
     std::set<const VarDecl *> referredToByTheResult;
     if (expression_ && expression_->isGLValue()) {

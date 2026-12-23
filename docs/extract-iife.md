@@ -11,7 +11,7 @@ auto total = [](double price, int qty) { return price * qty; }(price, qty);
 ```
 
 Local variables used in the selection become parameters with the same names.
-A variable is passed by value only when it is a scalar that the selection only reads and that the function never aliases (no address taken, no reference bound to it, no lambda capturing it by reference); otherwise it is passed by reference, so writes and object identity are kept.
+A variable is passed by value only when it is a scalar that the selection only reads and that the function never aliases (no address taken, no reference bound to it, no lambda capturing it by reference, also in a constructor's member initializers); otherwise it is passed by reference, so writes and object identity are kept.
 Members are reached through `[this]`.
 An lvalue or xvalue expression returns `decltype(auto)`, so assigning to the result or taking its address works as before.
 Selected statements are re-indented one level inside the lambda's braces.
