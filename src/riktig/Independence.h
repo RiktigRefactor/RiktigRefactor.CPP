@@ -8,8 +8,9 @@
 
 namespace riktig {
 
-// Decides whether two expressions are independent in the sense of the specification's correctness-and-refusal-principles.md: evaluating
-// them in either order gives the same behavior. When it can't prove that, it says they are dependent.
+// Decides whether two expressions are independent in the sense of the specification's
+// correctness-and-refusal-principles.md: evaluating them in either order gives the same behavior. When it can't prove
+// that, it says they are dependent.
 class IndependenceAnalysis {
   public:
     // `enclosingFunction` holds both expressions; its locals that nothing aliases can only change by a direct write.
