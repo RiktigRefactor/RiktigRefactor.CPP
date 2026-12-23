@@ -1,10 +1,9 @@
 {
   "refuse": "destructor-timing",
-  "naiveShouldFail": true,
   "spec": [
     "C++ [stmt.return]",
     "C++ [class.temporary]",
     "C++ [stmt.return]"
   ],
-  "notes": "`Registered` can be returned in registers, so the address its constructor keeps is in the frame of the function that builds it."
+  "notes": "`Registered` can be returned in registers, so the address its constructor keeps is in the frame of the function that builds it. Not marked `naiveShouldFail`: on Windows the naive result passes too."
 }
