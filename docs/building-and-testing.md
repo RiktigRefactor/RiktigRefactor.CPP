@@ -11,7 +11,7 @@ Install [mise](https://mise.jdx.dev/); it provides clang/LLVM, cmake and ninja:
 Run `./tidy-code` to format the code.
 See [UPDATING_DEPENDENCIES.md](../UPDATING_DEPENDENCIES.md) for moving to a newer clang.
 
-Test cases live in `tests/cases`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md).
+Test cases live in `tests/cases`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
 Every input and expected program is compiled and run, and edge cases must fail under a deliberately naive implementation.
 
 The every-place tests try Extract Method and Extract Non-capturing Lambda / IIFE at every expression and every run of up to three statements in the programs of their cases, where features meet that no single case combines, and check that every program the refactoring accepts to change still passes its own assertion.

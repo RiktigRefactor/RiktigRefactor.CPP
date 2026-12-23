@@ -1,4 +1,4 @@
-// Runs one test case in the format of the specification's test-format.md.
+// Runs one test case in the format of the specification's test-case-format.md.
 // Usage: riktig-cpp-case-runner <case directory>
 // RIKTIG_WRITE_EXPECTED=1 writes the expected/ directory from the output instead of comparing with it.
 // RIKTIG_KEEP_TEMP=1 keeps the temporary directory for inspection.
