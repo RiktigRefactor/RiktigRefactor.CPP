@@ -427,22 +427,27 @@ bool contextTreatsValueByValue(ASTContext &context, const Expr *selected, const 
     }
 }
 
-static bool macroUsesLineOrCounter(Preprocessor &preprocessor, const IdentifierInfo *name,
-                                   std::set<const IdentifierInfo *> &visited) {
+// Whether the name is one of `sought`, or a macro that any of its definitions in the translation unit expands to one.
+static bool nameReaches(Preprocessor &preprocessor, const IdentifierInfo *name, const std::set<std::string> &sought,
+                        std::set<const IdentifierInfo *> &visited) {
     if (!visited.insert(name).second) {
         return false;
     }
-    if (name->getName() == "__LINE__" || name->getName() == "__COUNTER__") {
+    if (sought.contains(name->getName().str())) {
         return true;
     }
-    auto *info = preprocessor.getMacroInfo(const_cast<IdentifierInfo *>(name));
-    if (!info) {
+    if (!name->hadMacroDefinition()) {
         return false;
     }
-    for (const auto &token : info->tokens()) {
-        if (token.is(tok::identifier) || token.getIdentifierInfo()) {
-            if (auto *identifier = token.getIdentifierInfo();
-                identifier && macroUsesLineOrCounter(preprocessor, identifier, visited)) {
+    for (auto *directive = preprocessor.getLocalMacroDirectiveHistory(name); directive;
+         directive = directive->getPrevious()) {
+        const auto *definition = dyn_cast<DefMacroDirective>(directive);
+        if (!definition) {
+            continue;
+        }
+        for (const auto &token : definition->getInfo()->tokens()) {
+            if (const auto *identifier = token.getIdentifierInfo();
+                identifier && nameReaches(preprocessor, identifier, sought, visited)) {
                 return true;
             }
         }
@@ -450,16 +455,20 @@ static bool macroUsesLineOrCounter(Preprocessor &preprocessor, const IdentifierI
     return false;
 }
 
-bool textUsesLineOrCounterMacros(Preprocessor &preprocessor, const std::string &text) {
-    bool uses = false;
+bool codeReachesNames(Preprocessor &preprocessor, const std::string &text, const std::set<std::string> &sought) {
+    bool reaches = false;
     std::set<const IdentifierInfo *> visited;
     forEachRawIdentifier(text, [&](const RawIdentifier &identifier) {
-        auto &info = preprocessor.getIdentifierTable().get(identifier.text);
-        if (macroUsesLineOrCounter(preprocessor, &info, visited)) {
-            uses = true;
+        if (!reaches && identifier.directive.empty()) {
+            reaches =
+                nameReaches(preprocessor, &preprocessor.getIdentifierTable().get(identifier.text), sought, visited);
         }
     });
-    return uses;
+    return reaches;
+}
+
+bool textUsesLineOrCounterMacros(Preprocessor &preprocessor, const std::string &text) {
+    return codeReachesNames(preprocessor, text, {"__LINE__", "__COUNTER__"});
 }
 
 } // namespace riktig

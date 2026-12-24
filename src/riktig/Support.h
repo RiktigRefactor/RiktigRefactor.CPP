@@ -11,6 +11,7 @@
 #include "clang/AST/Stmt.h"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -78,6 +79,10 @@ std::optional<std::string> whyNameIsTaken(clang::ASTContext &context, const Tran
 // same. False where a reference binds to it, a template deduces from it, or the use is not one this understands.
 bool contextTreatsValueByValue(clang::ASTContext &context, const clang::Expr *selected,
                                const clang::FunctionDecl *function, bool allowCaseLabel);
+
+// Code in `text`, outside its directives, uses one of the names, directly or through macros, in any definition the
+// macros have in the translation unit.
+bool codeReachesNames(clang::Preprocessor &preprocessor, const std::string &text, const std::set<std::string> &sought);
 
 // The macros reachable from the identifiers in `text` expand to use __LINE__ or __COUNTER__, which differ per copy.
 bool textUsesLineOrCounterMacros(clang::Preprocessor &preprocessor, const std::string &text);

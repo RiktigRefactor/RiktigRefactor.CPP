@@ -450,6 +450,17 @@ std::optional<Problem> problemWithSideEffectsOfWorkspaceFiles(const Workspace &w
                 .message = workspace.displayPath(file) + " cannot be read.",
             };
         }
+        // `_Pragma` is a directive in the form of an operator, which a macro can expand to.
+        bool usesPragmaOperator = llvm::any_of(loaded.units, [&](const TranslationUnitBindings &unit) {
+            return unitCovers(unit, file) &&
+                   codeReachesNames(unit.unit->getPreprocessor(), *text, {"_Pragma", "__pragma"});
+        });
+        if (usesPragmaOperator) {
+            return Problem{
+                .code = codes::IncludeHasSideEffects,
+                .message = workspace.displayPath(file) + " has a _Pragma.",
+            };
+        }
         if (auto effect = directiveWithGlobalEffect(*text)) {
             return Problem{
                 .code = codes::IncludeHasSideEffects,

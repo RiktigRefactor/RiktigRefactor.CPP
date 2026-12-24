@@ -1,0 +1,8 @@
+{
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.pragma.op]"
+  ],
+  "notes": "The operator changes the layout of the structures after it."
+}
