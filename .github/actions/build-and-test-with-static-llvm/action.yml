@@ -31,7 +31,7 @@ runs:
         printf '[tools]\n"conda:clangdev" = "system"\n"conda:clang-format" = "system"\n"conda:clang-tools" = "system"\n' > .mise.windows-arm64.toml
         echo "MISE_ENV=windows-arm64" >> "$GITHUB_ENV"
         echo "MISE_LOCKFILE=false" >> "$GITHUB_ENV"
-        echo "MISE_DISABLE_TOOLS=node,npm:markdownlint-cli2,dotnet" >> "$GITHUB_ENV"
+        echo "MISE_DISABLE_TOOLS=node,npm:markdownlint-cli2,dotnet,gh" >> "$GITHUB_ENV"
     - name: Oldest macOS to run on (macOS)
       if: inputs.os == 'macos'
       shell: bash

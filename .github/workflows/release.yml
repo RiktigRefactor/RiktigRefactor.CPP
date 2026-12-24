@@ -2,7 +2,7 @@ name: Release
 
 # Every push to main builds the archives, as workflow artifacts, and publishes nothing.
 # It also keeps the static LLVM cache that Build and Test restores.
-# Publishing is started by hand, on main: Actions > Release > Run workflow.
+# Publishing is started by hand, on main: ./release, or Actions > Release > Run workflow.
 # Without a version (or: gh workflow run release.yml), it publishes a GitHub prerelease: v<VERSION file>-main.<run number>.
 # With a version such as 1.2.3 (or: gh workflow run release.yml -f version=1.2.3), it tags v<version> and publishes a
 # non-prerelease.

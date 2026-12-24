@@ -29,6 +29,17 @@ It also lists the places that the tool refused only because its own final check 
 Every test case lists the sections of the C++ standard it covers in the `spec` field of its `case.json`, by stable name, written as `C++ [<name>]`, for example `C++ [over.match]`.
 Stable names follow the C++20 standard (ISO/IEC 14882:2020) as listed at [eel.is/c++draft](https://eel.is/c++draft/).
 
+## Publishing
+
+`./release` starts the publishing workflow on GitHub, which publishes what `main` on `origin` holds, not your local commits:
+
+```shell
+./release 1.2.3       # a release
+./release prerelease  # a prerelease, such as v0.1.0-main.9
+```
+
+It needs a GitHub login: run `mise exec -- gh auth login` once.
+
 ## Limitations
 
 See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as updating comments and strings.
