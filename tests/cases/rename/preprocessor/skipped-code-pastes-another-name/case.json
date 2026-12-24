@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "guests"
+  },
+  "spec": [
+    "C++ [cpp.concat]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The skipped code joins tokens, but no sequence of them makes the old or new name."
+}

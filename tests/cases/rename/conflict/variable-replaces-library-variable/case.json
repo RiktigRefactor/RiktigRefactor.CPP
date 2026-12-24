@@ -1,0 +1,11 @@
+{
+  "refuse": "linker-name",
+  "options": {
+    "newName": "quiet"
+  },
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [extern.names]"
+  ],
+  "notes": "The program's variable takes the place of the C library's, which getopt reads."
+}

@@ -464,6 +464,17 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         return refuse(*refusal);
     }
 
+    bool hasLinkage =
+        llvm::any_of(planner.targetDeclarations(), [](const NamedDecl *target) { return target->hasLinkage(); });
+    if (hasLinkage) {
+        if (auto refusal = checkNoLinkerTextNames(workspace, before, names)) {
+            return refuse(*refusal);
+        }
+        if (auto refusal = checkNoSymbolOfOtherCode(workspace, before, planner.targetDeclarations(), names)) {
+            return refuse(*refusal);
+        }
+    }
+
     const auto &edits = planner.edits();
     auto overlay = applyEdits(workspace, edits);
     auto parsedAfter = parse(workspace, overlay);

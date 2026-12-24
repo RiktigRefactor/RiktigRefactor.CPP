@@ -1,0 +1,8 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [cpp.concat]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "Another configuration makes the name by joining tokens."
+}

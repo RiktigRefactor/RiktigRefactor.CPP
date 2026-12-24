@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "puts"
+  },
+  "spec": [
+    "C++ [basic.link]"
+  ],
+  "notes": "The linker's name of a variable in a namespace holds the namespace, so it is not that of the function."
+}

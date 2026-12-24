@@ -1,0 +1,12 @@
+{
+  "refuse": "linker-name",
+  "naiveShouldFail": true,
+  "options": {
+    "newName": "puts"
+  },
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [extern.names]"
+  ],
+  "notes": "The linker knows a global variable by its plain name, so the call would jump into the variable."
+}

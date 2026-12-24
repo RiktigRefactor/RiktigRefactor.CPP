@@ -319,6 +319,9 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         if (auto refusal = checkEveryMentionIsUnderstood(workspace, loaded.units, {duplicateName}, {})) {
             return refuse(*refusal);
         }
+        if (auto refusal = checkNoLinkerTextNames(workspace, loaded.units, {duplicateName})) {
+            return refuse(*refusal);
+        }
         for (const auto &reference : references) {
             if (isInsideFunction(reference, duplicate)) {
                 continue;

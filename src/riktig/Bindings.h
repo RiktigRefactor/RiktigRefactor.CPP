@@ -55,6 +55,8 @@ struct TranslationUnitBindings {
     // Macro invocations written in workspace files, including their arguments.
     std::map<std::string, std::vector<std::pair<unsigned, unsigned>>> macroExpansionRanges;
     std::set<std::string> macroNames;
+    // Text in workspace files that names symbols the way the linker does: assembler labels, aliases and `asm` code.
+    std::map<FileOffset, std::string> linkerTexts;
 };
 
 DeclIdentity identityOf(const clang::NamedDecl *declaration);

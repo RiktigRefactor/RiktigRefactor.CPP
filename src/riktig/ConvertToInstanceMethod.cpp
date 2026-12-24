@@ -253,6 +253,9 @@ void ConvertToInstanceMethodPlanner::checkPreconditions() {
     if (auto refusal = checkEveryMentionIsUnderstood(workspace_, loaded_.units, {name}, {})) {
         brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
     }
+    if (auto refusal = checkNoLinkerTextNames(workspace_, loaded_.units, {name})) {
+        brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
+    }
     for (const auto &reference : references_) {
         const auto &referenceContext = *reference.context;
         auto at = reference.expression->getExprLoc();

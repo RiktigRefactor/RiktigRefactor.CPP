@@ -16,6 +16,7 @@ inline constexpr const char *MacroInvolved = "macro-involved";
 inline constexpr const char *PreprocessorRegion = "preprocessor-region";
 inline constexpr const char *UnsupportedReference = "unsupported-reference";
 inline constexpr const char *ReferenceOutsideWorkspace = "reference-outside-workspace";
+inline constexpr const char *LinkerName = "linker-name";
 
 inline constexpr const char *InvalidSelection = "invalid-selection";
 inline constexpr const char *UnsupportedContext = "unsupported-context";
@@ -52,6 +53,9 @@ inline constexpr const char *UnsupportedTarget = "unsupported-target";
 inline constexpr const char *DynamicInitialization = "dynamic-initialization";
 inline constexpr const char *UnsupportedMember = "unsupported-member";
 inline constexpr const char *DiscardedExpression = "discarded-expression";
+
+inline constexpr const char *LinkageWouldChange = "linkage-would-change";
+inline constexpr const char *UserDefinedConversion = "user-defined-conversion";
 
 inline constexpr const char *InvalidParameter = "invalid-parameter";
 inline constexpr const char *UnsupportedParameter = "unsupported-parameter";

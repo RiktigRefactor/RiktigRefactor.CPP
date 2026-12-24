@@ -259,6 +259,9 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         if (auto refusal = checkEveryMentionIsUnderstood(workspace, loaded.units, {functionName}, {})) {
             return refuse(*refusal);
         }
+        if (auto refusal = checkNoLinkerTextNames(workspace, loaded.units, {functionName})) {
+            return refuse(*refusal);
+        }
         if (references.empty()) {
             return problem(codes::NoCalls, "Nothing calls `" + functionName + "`, so there is no value to substitute.");
         }
