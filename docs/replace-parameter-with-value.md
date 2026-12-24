@@ -1,6 +1,6 @@
-# Replace parameter with value
+# Replace Parameter with Value
 
-Replace parameter with value removes a parameter that every caller sets to the same literal, and declares it as the first local variable of the function instead:
+Replace Parameter with Value removes a parameter that every caller sets to the same literal, and declares it as the first local variable of the function instead:
 
 ```cpp
 // Before
@@ -37,7 +37,7 @@ After the change, it re-parses the workspace and checks that the result compiles
 
 ## Command
 
-Preview a Replace parameter with value for the parameter whose name is at line 12, column 30 (or a use of it in the body):
+Preview a Replace Parameter with Value for the parameter whose name is at line 12, column 30 (or a use of it in the body):
 
 ```shell
 riktig-cpp replace-parameter-with-value --workspace build/compile_commands.json --file src/foo.cpp --at 12:30

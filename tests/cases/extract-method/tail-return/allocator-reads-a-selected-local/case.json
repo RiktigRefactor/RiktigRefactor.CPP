@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "destructor-timing",
+  "spec": [
+    "C++ [class.dtor]"
+  ],
+  "notes": "The allocator of an outer vector reads a selected local when the vector is destroyed."
+}

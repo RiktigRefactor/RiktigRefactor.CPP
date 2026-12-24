@@ -1,6 +1,6 @@
-# Convert static method to instance method
+# Convert Static Method to Instance Method
 
-Convert static method to instance method is the inverse of Make method static: a static member function's parameter that is a reference to its own class becomes the receiver:
+Convert Static Method to Instance Method is the inverse of Make Method Static: a static member function's parameter that is a reference to its own class becomes the receiver:
 
 ```cpp
 // Before
@@ -15,7 +15,7 @@ double t = order.total(3);
 A `const` reference parameter gives a `const` member function.
 `order.member` becomes `member`, and other uses of the parameter become `*this`.
 A call through a pointer, `Order::total(*p, 3)`, becomes `p->total(3)`, and a recursive call `total(*order.next, qty)` becomes `next->total(qty)`.
-To use a parameter of another class, first move the function into that class with Move static member.
+To use a parameter of another class, first move the function into that class with Move Static Member.
 
 It refuses when, for example:
 

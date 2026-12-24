@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "copy-elision",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]"
+  ],
+  "notes": "GCC moves `result` because an earlier `return` returns something else, and would build it in place in the new callable. Clang, which runs these tests, builds it in place either way."
+}

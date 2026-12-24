@@ -6,5 +6,5 @@
   "spec": [
     "C++ [class.mfct]"
   ],
-  "notes": "The function must be a static member of the receiver class; Move static member brings it there."
+  "notes": "The function must be a static member of the receiver class; Move Static Member brings it there."
 }

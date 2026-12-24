@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [class.base.init]"
+  ],
+  "notes": "A member initializer keeps the address of a parameter, so the new function must take it by reference."
+}

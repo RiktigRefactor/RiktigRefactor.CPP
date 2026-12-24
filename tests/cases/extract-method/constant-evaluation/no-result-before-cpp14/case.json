@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "constant-evaluation",
+  "languageStandard": "c++11",
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "Before C++14 a constexpr function has a result."
+}

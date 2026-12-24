@@ -6,6 +6,7 @@
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/Basic/PartialDiagnostic.h"
 #include "clang/Basic/SourceManager.h"
 
 namespace riktig {
@@ -26,9 +27,38 @@ void IifePlanner::checkResultType() {
     }
 }
 
+void IifePlanner::checkConstantEvaluation() {
+    if (!context_->getLangOpts().CPlusPlus17) {
+        if (enclosingFunction_ && enclosingFunction_->isConstexpr()) {
+            breakPrecondition(codes::ConstantEvaluation,
+                              "The selection is in a constexpr function, and before C++17 no lambda is evaluated at "
+                              "compile time.");
+        }
+        if (const auto *variable = constantInitializedByTheSelection()) {
+            breakPrecondition(codes::UnsupportedContext,
+                              "The selection initializes `" + variable->getNameAsString() +
+                                  "`, which is a constant; it would stop being one, because no lambda is constexpr "
+                                  "before C++17.",
+                              variable->getLocation());
+        }
+        return;
+    }
+    if (!enclosingFunction_ || !enclosingFunction_->isConstexpr()) {
+        return;
+    }
+    auto evaluation = constantEvaluationOfTheSelection(Surroundings::Lambda);
+    mustBeConstexpr_ = evaluation != ConstantEvaluation::Impossible;
+    if (evaluation == ConstantEvaluation::PossibleButCompilersMayDisagree) {
+        breakPrecondition(codes::ConstantEvaluation,
+                          "The selection could be evaluated at compile time where it is, and some compilers would see "
+                          "that the lambda never is a constant, and make it a lambda that is not constexpr.");
+    }
+}
+
 std::optional<RefusalReason> IifePlanner::writeEdits() {
     parenthesized_ = expression_ && llvm::StringRef(text_).substr(0, start_).rtrim().ends_with("[");
-    std::string header = parenthesized_ ? "([" : "[";
+    std::string header = parenthesized_ ? "([" : callIsReturned() ? "return [" : "[";
+    lambdaOffsetInHeader_ = header.size() - 1;
     if (needsThis_) {
         header += "this";
     }
@@ -67,7 +97,8 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
                                rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}));
         }
         std::string indentUnit = llvm::StringRef(indentation).contains('\t') ? "\t" : "    ";
-        header += " {\n" + indentation + indentUnit;
+        header += (returnsFromTheEnclosingFunction() ? " -> " + returnedTypeAsWritten_ : "") + " {\n" + indentation +
+                  indentUnit;
         for (unsigned offset = start_; offset < end_; ++offset) {
             if (text_[offset] == '\n' && offset + 1 < end_ && text_[offset + 1] != '\n') {
                 edits_.add(file_, Replacement{.offset = offset + 1, .length = 0, .newText = indentUnit});
@@ -83,13 +114,14 @@ std::optional<RefusalReason> IifePlanner::writeEdits() {
 }
 
 std::optional<RefusalReason> IifePlanner::verify() {
+    auto selected = rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_);
     auto overlay = applyEdits(workspace_, edits_);
     auto parsedAfter = parse(workspace_, overlay);
     auto failed = [&](const std::string &message) {
         return makeRefusal(codes::InternalVerificationFailed,
                            "The tool's check of its own result failed, which is a bug in the tool; please report it. " +
                                message,
-                           rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_));
+                           selected);
     };
     if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
         return failed("The result does not compile: " + (parsedAfter.errors.empty()
@@ -128,7 +160,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
     if (auto difference = compareBindings(translationUnits_, after, edits_, expectations)) {
         return failed("A reference would bind differently: " + difference->description + ".");
     }
-    if (expression_) {
+    if (expression_ || returnsFromTheEnclosingFunction() || mustBeConstexpr_) {
         for (auto &unit : after) {
             if (unit.mainFile != unit_->mainFile) {
                 continue;
@@ -137,7 +169,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
                 const SourceManager *sourceManager;
                 std::string file;
                 unsigned offset;
-                const Expr *call = nullptr;
+                const CXXOperatorCallExpr *call = nullptr;
                 bool VisitCXXOperatorCallExpr(CXXOperatorCallExpr *expression) {
                     auto begin = fileOffsetOf(*sourceManager, expression->getBeginLoc());
                     if (!call && begin && begin->file == file && begin->offset == offset &&
@@ -149,10 +181,30 @@ std::optional<RefusalReason> IifePlanner::verify() {
             } finder;
             finder.sourceManager = &unit.unit->getSourceManager();
             finder.file = file_;
-            finder.offset = headerBegin + (parenthesized_ ? 1 : 0);
+            finder.offset = headerBegin + lambdaOffsetInHeader_;
             finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
             if (!finder.call) {
                 return failed("The new lambda call was not found.");
+            }
+            // A compiler makes a lambda constexpr only when it sees nothing in it that never is a constant.
+            const auto *callOperator = finder.call->getDirectCallee();
+            llvm::SmallVector<PartialDiagnosticAt, 4> notes;
+            if (mustBeConstexpr_ &&
+                (!callOperator->isConstexpr() || !Expr::isPotentialConstantExpr(callOperator, notes)) &&
+                !alwaysUsesAMutableGlobalVariable(workspace_, callOperator)) {
+                return makeRefusal(codes::ConstantEvaluation,
+                                   "The selection could be evaluated at compile time where it is, and the lambda "
+                                   "could not, because compilers may find that it is not constexpr.",
+                                   selected);
+            }
+            if (returnsFromTheEnclosingFunction()) {
+                if (auto refusal = verifyReturns(finder.call->getDirectCallee())) {
+                    return refusal;
+                }
+                continue;
+            }
+            if (!expression_) {
+                continue;
             }
             auto beforeType = expression_->getType().getCanonicalType().getAsString();
             auto afterType = finder.call->getType().getCanonicalType().getAsString();
@@ -161,6 +213,11 @@ std::optional<RefusalReason> IifePlanner::verify() {
                               ") differs from the expression's (" + beforeType + ").");
             }
         }
+    }
+    if (auto variable = variableThatLostItsConstantInitialization(translationUnits_, after)) {
+        return makeRefusal(codes::ConstantEvaluation,
+                           "`" + *variable + "` is initialized at compile time, and would be initialized at run time.",
+                           selected);
     }
     return std::nullopt;
 }
@@ -175,6 +232,7 @@ RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeReque
         return refuse(*refusal);
     }
     planner.checkResultType();
+    planner.checkConstantEvaluation();
     if (planner.firstBrokenPrecondition()) {
         return refuse(*planner.firstBrokenPrecondition());
     }

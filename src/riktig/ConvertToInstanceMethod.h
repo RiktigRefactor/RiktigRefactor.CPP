@@ -22,7 +22,7 @@ struct ConvertToInstanceMethodRequest {
 
 RefactoringResult convertToInstanceMethod(const Workspace &workspace, const ConvertToInstanceMethodRequest &request);
 
-// The steps of Convert static method to instance method, exposed so the tests' deliberately naive implementation can
+// The steps of Convert Static Method to Instance Method, exposed so the tests' deliberately naive implementation can
 // skip the checks.
 class ConvertToInstanceMethodPlanner {
   public:

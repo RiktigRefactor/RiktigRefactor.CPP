@@ -21,7 +21,7 @@ Two kinds of initializer are accepted:
 - A stable one: something the compiler can evaluate as a constant (a literal, an enumerator, a constant global, `sizeof`, a `constexpr` call), or a read of a local or parameter of scalar type that nothing assigns, aliases or captures after the declaration.
   Each use gets a copy, however many there are.
 - Any other initializer, such as a call or a read of a global, when there is exactly one use, in the statement right after the declaration, and moving the evaluation there can't be observed.
-  The rules are those of Extract variable: it is evaluated exactly once, not after `&&`, `||` or in a `?:` branch, not in a loop condition, lambda or `else if`, and nothing the statement evaluates before it may depend on it.
+  The rules are those of Extract Variable: it is evaluated exactly once, not after `&&`, `||` or in a `?:` branch, not in a loop condition, lambda or `else if`, and nothing the statement evaluates before it may depend on it.
 
 After inlining, it re-parses the workspace and checks that the result compiles and that every name in the copied value still binds to the same declaration at each use.
 

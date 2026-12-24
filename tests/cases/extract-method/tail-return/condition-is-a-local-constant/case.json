@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "missing-return",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [expr.const]"
+  ],
+  "notes": "The compiler sees that the condition holds only while the variable is a constant, not a parameter. The result would still run, but `-Werror=return-type` rejects it."
+}

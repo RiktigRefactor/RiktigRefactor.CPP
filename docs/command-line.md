@@ -34,18 +34,18 @@ The newer-version check needs `curl`, and is skipped when `CI`, `NO_UPDATE_NOTIF
 - [Rename](rename.md): `rename`
 - [Extract Non-capturing Lambda / IIFE](extract-iife.md): `extract-iife`
 - [Extract Method](extract-method.md): `extract-method` (`--from`, `--to`, `--new-name`)
-- [Make method static](make-method-static.md): `make-method-static`
-- [Move static member](move-static-member.md): `move-static-member`
-- [Convert static method to instance method](convert-static-method-to-instance-method.md): `convert-to-instance-method`
-- [Extract object from arguments](extract-object-from-arguments.md): `extract-object-from-arguments`
-- [Extract constant](extract-constant.md): `extract-constant` (`--from`, `--to`, `--name`)
-- [Extract variable](extract-variable.md): `extract-variable` (`--from`, `--to`, `--new-name`)
-- [Inline function](inline-function.md): `inline-function`
-- [Replace duplicate method](replace-duplicate-method.md): `replace-duplicate-method` (`--at` the function to keep, `--duplicate-at` and optionally `--duplicate-file`)
-- [Replace parameter with value](replace-parameter-with-value.md): `replace-parameter-with-value`
-- [Return from each branch](return-from-each-branch.md): `return-from-each-branch`
-- [Unroll loop](unroll-loop.md): `unroll-loop`
-- [Remove dead assignment](remove-dead-assignment.md): `remove-dead-assignment`
-- [Inline variable](inline-variable.md): `inline-variable`
-- [Remove unused import (C++: `#include`)](remove-unused-include.md): `remove-unused-include`
-- [Introduce guard clause](introduce-guard-clause.md): `introduce-guard-clause`
+- [Make Method Static](make-method-static.md): `make-method-static`
+- [Move Static Member](move-static-member.md): `move-static-member`
+- [Convert Static Method to Instance Method](convert-static-method-to-instance-method.md): `convert-to-instance-method`
+- [Extract Object from Arguments](extract-object-from-arguments.md): `extract-object-from-arguments`
+- [Extract Constant](extract-constant.md): `extract-constant` (`--from`, `--to`, `--name`)
+- [Extract Variable](extract-variable.md): `extract-variable` (`--from`, `--to`, `--new-name`)
+- [Inline Function](inline-function.md): `inline-function`
+- [Replace Duplicate Method](replace-duplicate-method.md): `replace-duplicate-method` (`--at` the function to keep, `--duplicate-at` and optionally `--duplicate-file`)
+- [Replace Parameter with Value](replace-parameter-with-value.md): `replace-parameter-with-value`
+- [Return from Each Branch](return-from-each-branch.md): `return-from-each-branch`
+- [Unroll Loop](unroll-loop.md): `unroll-loop`
+- [Remove Dead Assignment](remove-dead-assignment.md): `remove-dead-assignment`
+- [Inline Variable](inline-variable.md): `inline-variable`
+- [Remove Unused Import (C++: `#include`)](remove-unused-include.md): `remove-unused-include`
+- [Introduce Guard Clause](introduce-guard-clause.md): `introduce-guard-clause`

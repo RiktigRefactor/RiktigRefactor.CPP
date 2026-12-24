@@ -1,0 +1,12 @@
+{
+  "refuse": "constant-evaluation",
+  "naiveShouldFail": true,
+  "languageStandard": "c++14",
+  "spec": [
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "Before C++17 no lambda is evaluated at compile time, so the variable would be initialized at run time."
+}

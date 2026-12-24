@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.constexpr]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "The enclosing function is still a constant for the arguments that were one before."
+}

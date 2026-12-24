@@ -91,14 +91,15 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
     return markers;
 }
 
-void writeCompileCommands(const std::string &workspaceDirectory) {
+void writeCompileCommands(const std::string &workspaceDirectory, const std::string &languageStandard) {
     llvm::json::Array commands;
     for (const auto &file : listFiles(workspaceDirectory)) {
         if (llvm::StringRef(file).ends_with(".cpp")) {
-            commands.push_back(llvm::json::Object{
-                {"directory", workspaceDirectory},
-                {"arguments", llvm::json::Array{RIKTIG_TEST_CXX, "-std=c++20", "-c", file, "-o", "/dev/null"}},
-                {"file", file}});
+            commands.push_back(
+                llvm::json::Object{{"directory", workspaceDirectory},
+                                   {"arguments", llvm::json::Array{RIKTIG_TEST_CXX, "-std=" + languageStandard, "-c",
+                                                                   file, "-o", "/dev/null"}},
+                                   {"file", file}});
         }
     }
     std::string text;
@@ -107,11 +108,11 @@ void writeCompileCommands(const std::string &workspaceDirectory) {
     writeFile(workspaceDirectory + "/compile_commands.json", out.str());
 }
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory) {
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard) {
     ProgramOutcome outcome;
     std::string executable = workspaceDirectory + ".program";
     std::string logFile = workspaceDirectory + ".log";
-    std::vector<std::string> arguments{RIKTIG_TEST_CXX, "-std=c++20", "-w", "-o", executable};
+    std::vector<std::string> arguments{RIKTIG_TEST_CXX, "-std=" + languageStandard, "-w", "-o", executable};
     for (const auto &file : listFiles(workspaceDirectory)) {
         if (llvm::StringRef(file).ends_with(".cpp")) {
             arguments.push_back(workspaceDirectory + "/" + file);

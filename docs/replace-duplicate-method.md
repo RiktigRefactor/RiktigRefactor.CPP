@@ -1,6 +1,6 @@
-# Replace duplicate method with call
+# Replace Duplicate Method with Call
 
-Replace duplicate method with call takes two functions that do the same thing, redirects every call of the duplicate to the function to keep, and deletes the duplicate:
+Replace Duplicate Method with Call takes two functions that do the same thing, redirects every call of the duplicate to the function to keep, and deletes the duplicate:
 
 ```cpp
 // Before

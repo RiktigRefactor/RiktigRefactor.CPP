@@ -21,7 +21,7 @@ struct MoveStaticMemberRequest {
 
 RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticMemberRequest &request);
 
-// The steps of Move static member, exposed so the tests' deliberately naive implementation can skip the checks.
+// The steps of Move Static Member, exposed so the tests' deliberately naive implementation can skip the checks.
 class MoveStaticMemberPlanner {
   public:
     MoveStaticMemberPlanner(const Workspace &workspace, MoveStaticMemberRequest request);

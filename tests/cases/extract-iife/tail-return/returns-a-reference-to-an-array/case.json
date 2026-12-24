@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.fct]",
+    "C++ [dcl.array]"
+  ],
+  "notes": "A type that is written around the name becomes a trailing return type."
+}

@@ -1,6 +1,6 @@
 This repo implements the C++ side of RiktigRefactor.
 The specification is the source of truth: <https://github.com/RiktigRefactor/riktigrefactor.spec>
-Read its `README.md`, `principles.md`, and the page for the refactoring you are changing before you change behavior.
+Read its `README.md`, `correctness-and-refusal-principles.md`, and the page for the refactoring you are changing before you change behavior.
 Soundness comes before completeness: refusing is always acceptable, and wrong output never is.
 
 When asked to "build" or "test", run `./build-and-test`.
@@ -16,10 +16,11 @@ See [UPDATING_DEPENDENCIES.md](UPDATING_DEPENDENCIES.md) for moving to a newer c
 
 ## Test cases
 
-Cases are directories under `tests/cases/<refactoring>/<group>/<case>/`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md).
+Cases are directories under `tests/cases/<refactoring>/<group>/<case>/`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
 Each holds a `case.json`, an `input/` directory of `.cpp` and `.h` files, and an `expected/` directory unless a refusal is expected.
 The runner writes a `compile_commands.json` for the case's `.cpp` files, compiles and runs the input, applies the refactoring, compares with `expected/`, and compiles and runs the output.
 Every input and expected file set is a complete program whose `main` returns non-zero if its behavior is wrong.
+A case is compiled as C++20 unless its `case.json` has a `languageStandard`, such as `"c++14"`.
 The cursor is marked with `/*|*/` and a selection with `/*[*/` and `/*]*/`.
 To create the `expected/` directory for a new case, run the case once with `RIKTIG_WRITE_EXPECTED=1`, then read the output and confirm it is correct and behavior-preserving before keeping it.
 Edge cases set `"naiveShouldFail": true` so the tests prove the assertion can detect the problem: the deliberately naive implementation must produce a program that fails to compile or fails its assertion.
