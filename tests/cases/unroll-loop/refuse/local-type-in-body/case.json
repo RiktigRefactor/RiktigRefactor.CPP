@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [class.local]"
+  ],
+  "notes": "Each copy would declare a type of its own."
+}

@@ -1,7 +1,8 @@
 {
+  "refuse": "unsupported-context",
   "spec": [
     "C++ [stmt.for]",
     "C++ [expr.prim.lambda.capture]"
   ],
-  "notes": "A by-value capture is fine; each copy has its own counter."
+  "notes": "Each copy of the lambda would have a type of its own."
 }

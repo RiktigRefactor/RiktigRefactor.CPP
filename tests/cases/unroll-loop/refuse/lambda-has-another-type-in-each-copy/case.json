@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.for]",
+    "C++ [expr.prim.lambda.closure]"
+  ],
+  "notes": "A lambda has one type however often it runs, and each copy of it has a type of its own, with its own instantiation of the template."
+}
