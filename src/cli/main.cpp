@@ -367,10 +367,13 @@ int run(int argc, char **argv) {
             return ExitError;
         }
         return report(*workspace,
-                      moveStaticMember(*workspace, MoveStaticMemberRequest{.file = file,
-                                                                           .at = *at,
-                                                                           .target = options["target"],
-                                                                           .experimental = experimental}),
+                      moveStaticMember(*workspace,
+                                       MoveStaticMemberRequest{
+                                           .file = file,
+                                           .at = *at,
+                                           .target = options["target"],
+                                           .experimental = experimental,
+                                       }),
                       json, apply);
     }
     if (command == "convert-to-instance-method") {
@@ -380,10 +383,13 @@ int run(int argc, char **argv) {
             return ExitError;
         }
         return report(*workspace,
-                      convertToInstanceMethod(
-                          *workspace,
-                          ConvertToInstanceMethodRequest{
-                              .file = file, .at = *at, .receiver = options["receiver"], .experimental = experimental}),
+                      convertToInstanceMethod(*workspace,
+                                              ConvertToInstanceMethodRequest{
+                                                  .file = file,
+                                                  .at = *at,
+                                                  .receiver = options["receiver"],
+                                                  .experimental = experimental,
+                                              }),
                       json, apply);
     }
     if (command == "extract-object-from-arguments") {
@@ -445,11 +451,14 @@ int run(int argc, char **argv) {
             return ExitError;
         }
         return report(*workspace,
-                      extractConstant(*workspace, ExtractConstantRequest{.file = file,
-                                                                         .from = *from,
-                                                                         .to = *to,
-                                                                         .newName = options["new-name"],
-                                                                         .experimental = experimental}),
+                      extractConstant(*workspace,
+                                      ExtractConstantRequest{
+                                          .file = file,
+                                          .from = *from,
+                                          .to = *to,
+                                          .newName = options["new-name"],
+                                          .experimental = experimental,
+                                      }),
                       json, apply);
     }
     if (command == "replace-parameter-with-value") {

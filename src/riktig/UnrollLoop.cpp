@@ -271,7 +271,7 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         }
         QualType counterType = variable->getType();
         if (!request.naive && counterType->getContainedDeducedType() &&
-            !context.hasSameUnqualifiedType(counterType, context.IntTy)) {
+            !clang::ASTContext::hasSameUnqualifiedType(counterType, context.IntTy)) {
             return problem(codes::NotAnUnrollableLoop,
                            "The counter's type is deduced from a literal with a suffix, which the copies would not "
                            "repeat.",
