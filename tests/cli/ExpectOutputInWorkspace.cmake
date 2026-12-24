@@ -13,6 +13,11 @@ execute_process(COMMAND ${COMMAND} WORKING_DIRECTORY ${WORKSPACE} RESULT_VARIABL
 file(READ ${EXPECTED} expected)
 set(actual "${output}${error}")
 string(REPLACE "\r\n" "\n" actual "${actual}")
+# The expected output names the workspace as <workspace>, however this system writes its path, in JSON too.
+file(TO_NATIVE_PATH "${WORKSPACE}" native_workspace)
+string(REPLACE "\\" "\\\\" json_workspace "${native_workspace}")
+string(REPLACE "${json_workspace}\\\\" "<workspace>/" actual "${actual}")
+string(REPLACE "${json_workspace}" "<workspace>" actual "${actual}")
 if(NOT exit_code EQUAL EXIT_CODE)
     message(FATAL_ERROR "Exit code ${exit_code}, expected ${EXIT_CODE}. Output:\n${actual}")
 endif()

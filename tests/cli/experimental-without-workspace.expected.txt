@@ -7,5 +7,5 @@
     }
   ],
   "status": "refused",
-  "workspaceRoot": "missing"
+  "workspaceRoot": "<workspace>/missing"
 }

@@ -517,6 +517,18 @@ RefactoringResult dispatch(const Workspace &workspace, llvm::StringRef name, con
     return introduceGuardClause(workspace, {.file = file, .at = at, .experimental = experimental});
 }
 
+// The root of a workspace that is not loaded, going by its path alone.
+std::string rootWithoutLoading(llvm::StringRef workspacePath) {
+    llvm::SmallString<256> root(workspacePath);
+    llvm::sys::fs::make_absolute(root);
+    llvm::sys::path::remove_dots(root, /*remove_dot_dot=*/true);
+    if (llvm::sys::path::extension(root) == ".json") {
+        llvm::sys::path::remove_filename(root);
+    }
+    llvm::sys::path::native(root);
+    return std::string(root);
+}
+
 bool isInside(llvm::StringRef path, llvm::StringRef directory) {
     if (!path.consume_front(directory)) {
         return false;
@@ -578,10 +590,8 @@ llvm::Expected<Outcome> runRequest(const Request &request) {
         return requestError("Unknown refactoring " + request.refactoring);
     }
     if (request.options.getBoolean(ExperimentalOption) != true) {
-        llvm::SmallString<256> root(request.workspace);
-        llvm::sys::fs::make_absolute(root);
         return Outcome{
-            .result = RefactoringResult::refused(std::string(root), experimentalRefusal()),
+            .result = RefactoringResult::refused(rootWithoutLoading(request.workspace), experimentalRefusal()),
             .workspace = std::nullopt,
         };
     }
