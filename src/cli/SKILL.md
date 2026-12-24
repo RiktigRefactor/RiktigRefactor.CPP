@@ -34,30 +34,75 @@ Review the diff, then build and run the tests after using one.
 | `return-from-each-branch` | cursor on the returned variable | Returns the value from each branch instead of assigning a variable that is then returned. |
 | `unroll-loop` | cursor on `for` | Replaces a small loop with a copy of its body per iteration. |
 
+## When to use which
+
+Refactor for a reason: to make the next change easy, to make code testable, or to understand it.
+Refactor first, then change behavior, in separate commits, in small steps.
+When the user asked only for a fix or a feature, make only the refactorings that it needs, and say which.
+
+| You want to | Use |
+| --- | --- |
+| Say what something is | `rename`, `extract-variable`, `extract-constant` |
+| Shorten a long function | `extract-method`, after `extract-iife` where it is refused |
+| Test one part of a function | `extract-method`, then `make-method-static` if it needs no object |
+| Put behavior where its data is | `make-method-static`, `move-static-member`, `convert-to-instance-method` |
+| Remove duplication | `replace-duplicate-method`, `extract-constant` |
+| Simplify a signature | `extract-object-from-arguments`, `replace-parameter-with-value` |
+| Untangle conditions | `introduce-guard-clause`, `return-from-each-branch` |
+| Specialize code for one case, then simplify it | `inline-function`, `unroll-loop` |
+| Remove a needless layer | `inline-function`, `inline-variable` |
+| Delete what is left over | `remove-dead-assignment`, `remove-unused-include` |
+
+See [when and why to refactor](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/refactorings/when-and-why.md).
+
 ## Locations
 
 ```shell
-riktig-cpp rename --workspace build/compile_commands.json --file src/order.cpp --at 12:5 --new-name total --experimental
-riktig-cpp extract-iife --workspace build/compile_commands.json --file src/order.cpp --from 12:19 --to 12:30 --experimental
+riktig-cpp rename --workspace build/compile_commands.json --file src/order.cpp --selection-pattern 'double (totl)\(' --new-name total --experimental
+riktig-cpp extract-iife --workspace build/compile_commands.json --file src/order.cpp --range 12:19-12:30 --selection-pattern 'price \* qty' --experimental
 ```
 
 `--workspace` is a `compile_commands.json` file, or the directory holding it.
 Without one the tool refuses to guess how to resolve includes and macros; CMake writes it with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
-A cursor command takes `--at LINE:COLUMN`; a range command takes `--from LINE:COLUMN --to LINE:COLUMN`.
+A cursor command takes `--at LINE:COLUMN`; a range command takes `--range LINE:COLUMN-LINE:COLUMN`, which ends just after the selection.
 Lines and columns are 1-based; columns count Unicode scalar values.
-`--to` is the position just after the selection.
-Line and column numbers are easy to get wrong, and a wrong location can still succeed, preserving behavior while changing the wrong code.
-Check the diff changes the code you meant before passing `--apply`.
+
+Always pass `--selection-pattern`.
+
+> It is important to specify accurately the thing to be refactored: serious mistakes have been made by getting this wrong.
+> A wrong location can still succeed, preserving behavior while changing the wrong code.
+> Line and column numbers are easy to get wrong.
+> In `selectionPattern`, give a regex for the code you intend to change: the whole identifier or keyword for a cursor, or the whole selection for a range.
+> Write it from what you mean to change, not by reading back what is at your line and column, or it checks nothing.
+> To say which occurrence you mean, include the surrounding code and put a group around the target, as in `var (count) = 0;`.
+> Prefer to leave out the line and column: with a group around the target, the tool finds it, and refuses unless the regex matches exactly one place in the file.
+> If you do give the line and column, they point at the target, not at the surrounding code.
+> Use only one capturing group; write any others as `(?:…)`.
+> Escape regex characters such as `(`, `.` and `[`.
+> If the call is refused for a mismatch, correct the line and column or leave them out; do not loosen the regex to something like `.*`.
+
+`.` also matches line breaks, `^` and `$` match at each line, `\A` and `\z` at the ends of the file, and there are no lookarounds, backreferences or named groups.
+A cursor just after a name is not in it.
+`replace-duplicate-method` takes `--keep-selection-pattern` for the function to keep, in the same way.
 
 ## Results
 
 By default the command prints a diff and writes nothing; `--apply` writes the files, and `--json` prints the result as JSON.
-The exit code is 0 on success, 1 on a refusal, and 2 on an error such as an unknown file.
+The exit code is 0 on success, 1 on a refusal, and 2 on a mistake in the request, such as an unknown file or option.
 
-A successful result can have warnings: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
+Read the warnings and tell the user: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
 A refusal has a code, a message, usually a location, and sometimes a suggestion.
-Change the selection or the code as it says, then retry.
+Change the selection or the code as it says, then retry; `riktig-cpp explain-refusal CODE` says more.
 Do not make the same change by hand to get around a refusal without telling the user that it is not verified.
+
+## MCP
+
+`riktig-cpp mcp` is a Model Context Protocol server with the same refactorings as tools, named with `_` for `-`.
+
+## Reporting a problem
+
+Report output that changes behavior or does not compile, a crash, or a refusal that looks wrong or whose next step did not help.
+Cut the case down to a small standalone program without the user's own code, fill in the draft that `riktig-cpp report-issue` prints, show the user exactly what would be sent, and file it only with their explicit consent each time.
 
 ## Commits
 

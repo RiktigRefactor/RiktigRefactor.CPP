@@ -33,6 +33,7 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
     * [Return from Each Branch](#return-from-each-branch)
     * [Unroll Loop](#unroll-loop)
   * [Using it](#using-it)
+    * [AI agents](#ai-agents)
   * [Reporting issues](#reporting-issues)
   * [Building and testing](#building-and-testing)<!-- endToc -->
 
@@ -522,10 +523,19 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count --experimental
 ```
 
+See [the command line](docs/command-line.md) for the options, exit codes and refusal codes.
+
+### AI agents
+
 `riktig-cpp install` prints instructions for your AI agent to install a `riktig-cpp` skill, so it knows to use the tool; give them to your agent.
 The skill runs `riktig-cpp skill`, which prints the instructions for AI agents (`SKILL.md`) that match the installed version.
 
-See [the command line](docs/command-line.md) for the options, exit codes and refusal codes.
+`riktig-cpp mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server.
+To set it up, add this to your MCP client's configuration, with the path of the binary; see [the MCP server](docs/mcp.md) for more.
+
+```json
+{ "mcpServers": { "riktig-cpp": { "command": "/path/to/riktig-cpp", "args": ["mcp"] } } }
+```
 
 ## Reporting issues
 
