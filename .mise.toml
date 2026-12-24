@@ -7,7 +7,7 @@ ninja = "latest"
 "conda:clangdev" = "23.1.7"
 "conda:clang-format" = "23.1.7"
 "conda:clang-tools" = "23.1.7"
-node = "24.22.3"
+node = "26.15.1"
 "npm:markdownlint-cli2" = "0.24.2"
 
 [env]
