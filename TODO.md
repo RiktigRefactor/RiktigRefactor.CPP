@@ -12,8 +12,6 @@
     `SelectionAnalysis::checkDestructionAroundReturn` refuses the same with a `return`.
   - `throw k;` as the end of a function that returns a value is accepted, but the call of the new `void` function then ends it, which `-Werror=return-type` rejects.
 - Refuse `/*[*/throw x;/*]*/` of an outer class object with a code of its own: it gives `internal-verification-failed`.
-- Extract Method leaves `constexpr` out of a new function that calls a function that is not `constexpr`, also when the enclosing function (or lambda) is a constant for some arguments: a static variable initialized with such a call silently gets dynamic initialization (seen with `int s = f(1);`).
-  Only a selection that returns from a `constexpr` function is handled.
 - Refuse Extract Non-capturing Lambda / IIFE in a `constexpr` function before C++17 with a code of its own: a lambda is not constant there, and it gives `internal-verification-failed`.
 - Accept a selection that returns, by name, an outer variable of a trivially copyable aggregate type, as the specification allows: the check of the result sees the copy constructor take the place of the move constructor.
 - Extract Method refuses a destructor that is defined in its class without `virtual` ("must start its line"), and gives `internal-verification-failed` for one defined outside: clang's source range of a destructor starts after the `~`.

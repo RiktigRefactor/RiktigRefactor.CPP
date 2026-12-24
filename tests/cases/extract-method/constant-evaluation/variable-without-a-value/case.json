@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]",
+    "C++ [basic.indet]"
+  ],
+  "notes": "A constant evaluation can't copy a variable that has no value, so it is passed by reference."
+}

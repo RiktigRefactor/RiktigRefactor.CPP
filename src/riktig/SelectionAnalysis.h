@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Bindings.h"
+#include "ConstantEvaluation.h"
 #include "Protocol.h"
 #include "Results.h"
 #include "Workspace.h"
@@ -57,6 +58,11 @@ class SelectionAnalysis {
     [[nodiscard]] bool callIsReturned() const;
     // Checks the return type and the paths of the new callable, as parsed from the result.
     std::optional<RefusalReason> verifyReturns(const clang::FunctionDecl *newCallable) const;
+
+    // Whether the selection could be part of a constant evaluation, if the function around it can be.
+    [[nodiscard]] ConstantEvaluation constantEvaluationOfTheSelection(Surroundings surroundings) const;
+    // The local constant whose initializer the selection is or is part of.
+    [[nodiscard]] const clang::VarDecl *constantInitializedByTheSelection() const;
 
     const Workspace &workspace_;
     std::string requestedFile_; // relative to the workspace root, or absolute

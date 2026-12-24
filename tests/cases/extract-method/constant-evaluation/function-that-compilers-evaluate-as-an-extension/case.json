@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "constant-evaluation",
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "Compilers evaluate the call at compile time, though the function is not constexpr, and Clang rejects a constexpr function that always makes it."
+}

@@ -420,25 +420,6 @@ bool isWrittenAroundTheName(QualType type) {
     }
 }
 
-// Older compilers reject a constexpr function that calls a function that is not constexpr on every path.
-bool callsFunctionThatIsNotConstexpr(const Stmt *body) {
-    struct Finder : RecursiveASTVisitor<Finder> {
-        bool found = false;
-        bool TraverseLambdaExpr(LambdaExpr * /*unused*/) { return true; }
-        bool VisitCallExpr(CallExpr *call) {
-            const auto *callee = call->getDirectCallee();
-            found |= callee && !callee->isConstexpr() && !callee->getBuiltinID();
-            return true;
-        }
-        bool VisitCXXConstructExpr(CXXConstructExpr *construction) {
-            found |= !construction->getConstructor()->isConstexpr();
-            return true;
-        }
-    } finder;
-    finder.TraverseStmt(const_cast<Stmt *>(body));
-    return finder.found;
-}
-
 // A name equal to the new name that a macro writes, by pasting tokens or in a definition outside the workspace,
 // where the scan of the workspace's text does not see it; only declarations written in the given files are searched.
 SourceLocation nameMadeByAMacro(ASTContext &context, const std::set<std::string> &files, llvm::StringRef name) {
@@ -675,9 +656,7 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
     if (method && !isStatic_) {
         qualifiers_ = std::string(method->isConst() ? " const" : "") + (method->isVolatile() ? " volatile" : "");
     }
-    const FunctionDecl *innermost =
-        enclosingLambdas_.empty() ? function_ : enclosingLambdas_.front()->getCallOperator();
-    constexprKeyword_ = innermost->isConsteval() ? "consteval " : innermost->isConstexpr() ? "constexpr " : "";
+    decideConstexpr();
 
     if (auto refusal = placeDefinition()) {
         return refusal;
@@ -688,8 +667,38 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
         }
     }
     decideReturnType();
+    if (!constexprKeyword_.empty() && returnType_ == "void" && !context_->getLangOpts().CPlusPlus14) {
+        refuseConstantEvaluation("before C++14 a function without a result can't be constexpr");
+    }
     checkNewPlaceKeepsMeaning();
     return std::nullopt;
+}
+
+void MethodPlanner::refuseConstantEvaluation(const std::string &why) {
+    breakPrecondition(codes::ConstantEvaluation, constantEvaluationWouldBeLost(why));
+}
+
+std::string MethodPlanner::constantEvaluationWouldBeLost(const std::string &why) const {
+    return "The selection could be evaluated at compile time where it is, and the new function could not: " + why + ".";
+}
+
+void MethodPlanner::decideConstexpr() {
+    const FunctionDecl *innermost =
+        enclosingLambdas_.empty() ? function_ : enclosingLambdas_.front()->getCallOperator();
+    if (!innermost->isConstexpr()) {
+        return;
+    }
+    // The enclosing function can be a constant on the paths that do not reach the selection, so a function that is
+    // not constexpr is as good as a selection that never is a constant.
+    auto evaluation = constantEvaluationOfTheSelection(enclosingLambdas_.empty() ? Surroundings::ConstexprFunction
+                                                                                 : Surroundings::Lambda);
+    if (evaluation == ConstantEvaluation::Impossible) {
+        return;
+    }
+    constexprKeyword_ = innermost->isImmediateFunction() ? "consteval " : "constexpr ";
+    if (evaluation == ConstantEvaluation::PossibleButCompilersMayDisagree) {
+        refuseConstantEvaluation("some compilers would see that it never is a constant, and reject it as constexpr");
+    }
 }
 
 std::optional<RefusalReason> MethodPlanner::placeDefinition() {
@@ -946,30 +955,12 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                           "function would not have it.",
                           location);
     }
-    if (expression_ && constexprKeyword_.empty()) {
-        // A constant initialized by the selection would stop being one when the selection is a call of a function
-        // that is not constexpr.
-        DynTypedNode node = DynTypedNode::create(*expression_);
-        while (true) {
-            auto parents = context_->getParents(node);
-            if (parents.size() != 1) {
-                break;
-            }
-            if (const auto *variable = parents[0].get<VarDecl>()) {
-                if (variable->isUsableInConstantExpressions(*context_)) {
-                    breakPrecondition(codes::UnsupportedContext,
-                                      "The selection initializes `" + variable->getNameAsString() +
-                                          "`, which is a constant; it would stop being one, because the new function "
-                                          "is not constexpr.",
-                                      variable->getLocation());
-                }
-                break;
-            }
-            if (!parents[0].get<Expr>()) {
-                break;
-            }
-            node = parents[0];
-        }
+    if (const auto *variable = constexprKeyword_.empty() ? constantInitializedByTheSelection() : nullptr) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection initializes `" + variable->getNameAsString() +
+                              "`, which is a constant; it would stop being one, because the new function is not "
+                              "constexpr.",
+                          variable->getLocation());
     }
     std::set<DeclIdentity> passed;
     for (const auto *variable : passedVariables_) {
@@ -1249,16 +1240,46 @@ bool MethodPlanner::isInsertedOutsideTheCopy(const FileOffset &after) const {
 }
 
 bool MethodPlanner::dropConstexprThatCanNeverBeUsed() {
-    if (!lastFailureWasConstexprNeverConstant_) {
+    if (!canDropConstexpr_) {
         return false;
     }
+    canDropConstexpr_ = false;
     constexprKeyword_.clear();
     checkNewPlaceKeepsMeaning();
     return true;
 }
 
+MethodPlanner::NewFunction MethodPlanner::findNewFunction(const TranslationUnitBindings &unit) const {
+    NewFunctionFinder finder;
+    finder.sourceManager = &unit.unit->getSourceManager();
+    finder.file = file_;
+    finder.nameOffset = plan_->afterOffset(file_, insertAt_, 0, 0) + nameOffsetInDefinition_;
+    finder.callOffset = plan_->afterOffset(file_, start_, end_ - start_, 0) + callOffsetInCallText_;
+    finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
+    return NewFunction{.definition = finder.definition, .callsAtCallOffset = finder.callsAtCallOffset};
+}
+
+std::optional<RefusalReason> MethodPlanner::checkConstexprCanBeUsed(const std::vector<TranslationUnitBindings> &after) {
+    if (constexprKeyword_.empty()) {
+        return std::nullopt;
+    }
+    for (const auto &unit : after) {
+        const auto *definition = unitCovers(unit, file_) ? findNewFunction(unit).definition : nullptr;
+        llvm::SmallVector<PartialDiagnosticAt, 4> notes;
+        if (!definition || (definition->isConstexpr() && Expr::isPotentialConstantExpr(definition, notes))) {
+            continue;
+        }
+        // A lambda that is never a constant may call a function that is not constexpr, but some compilers reject a
+        // constexpr function that always does, though they accepted the selection in it.
+        canDropConstexpr_ = !enclosingLambdas_.empty() && alwaysUsesAMutableGlobalVariable(workspace_, definition);
+        return makeRefusal(codes::ConstantEvaluation,
+                           constantEvaluationWouldBeLost("the compiler finds that its body never is a constant"),
+                           selectionRange());
+    }
+    return std::nullopt;
+}
+
 std::optional<RefusalReason> MethodPlanner::verify() {
-    lastFailureWasConstexprNeverConstant_ = false;
     const auto &edits = plan_->edits();
     auto failed = [&](const std::string &message) {
         return makeRefusal(codes::InternalVerificationFailed,
@@ -1269,19 +1290,22 @@ std::optional<RefusalReason> MethodPlanner::verify() {
     auto overlay = applyEdits(workspace_, edits);
     auto parsedAfter = parse(workspace_, overlay);
     if (!parsedAfter.parsedEveryTranslationUnit || !parsedAfter.errors.empty()) {
-        // A constexpr function whose body can never be evaluated at compile time is an error; the selection could
-        // not be evaluated at compile time where it was either, so the new function need not be constexpr.
-        lastFailureWasConstexprNeverConstant_ =
-            constexprKeyword_ == "constexpr " && llvm::any_of(parsedAfter.errors, [](const std::string &error) {
+        if (parsedAfter.parsedEveryTranslationUnit && llvm::all_of(parsedAfter.errors, [](const std::string &error) {
                 return llvm::StringRef(error).contains("never produces a constant expression");
-            });
+            })) {
+            if (auto refusal = checkConstexprCanBeUsed(collectBindings(workspace_, parsedAfter))) {
+                return refusal;
+            }
+        }
         return failed("The result does not compile: " + (parsedAfter.errors.empty()
                                                              ? std::string("a translation unit could not be parsed")
                                                              : parsedAfter.errors[0]));
     }
     auto after = collectBindings(workspace_, parsedAfter);
+    if (auto refusal = checkConstexprCanBeUsed(after)) {
+        return refusal;
+    }
     unsigned definitionBegin = plan_->afterOffset(file_, insertAt_, 0, 0);
-    unsigned callBegin = plan_->afterOffset(file_, start_, end_ - start_, 0) + callOffsetInCallText_;
     std::map<DeclIdentity, DeclIdentity> parameterOf;
     for (const auto &parameter : parameters_) {
         parameterOf[identityOf(parameter.variable)] = DeclIdentity{
@@ -1307,18 +1331,13 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         if (!unitCovers(unit, file_)) {
             continue;
         }
-        NewFunctionFinder finder;
-        finder.sourceManager = &unit.unit->getSourceManager();
-        finder.file = file_;
-        finder.nameOffset = definitionBegin + nameOffsetInDefinition_;
-        finder.callOffset = callBegin;
-        finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
-        const auto *definition = finder.definition;
+        auto found = findNewFunction(unit);
+        const auto *definition = found.definition;
         if (!definition) {
             return failed("The new function was not found.");
         }
         const CallExpr *call = nullptr;
-        for (const auto *candidate : finder.callsAtCallOffset) {
+        for (const auto *candidate : found.callsAtCallOffset) {
             const auto *callee = candidate->getDirectCallee();
             if (callee && callee->getCanonicalDecl() == definition->getCanonicalDecl()) {
                 call = candidate;
@@ -1326,19 +1345,6 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         }
         if (!call) {
             return failed("The call does not reach the new function.");
-        }
-        if (constexprKeyword_ == "constexpr ") {
-            llvm::SmallVector<PartialDiagnosticAt, 4> notes;
-            // The enclosing function was accepted as constexpr with the same calls in it, and its calls that return
-            // through the selection must stay constants.
-            bool mustStayConstexpr = returnsFromTheEnclosingFunction() && enclosingLambdas_.empty();
-            if (!definition->isConstexpr() || !Expr::isPotentialConstantExpr(definition, notes) ||
-                (!mustStayConstexpr && callsFunctionThatIsNotConstexpr(definition->getBody()))) {
-                // The selection could not be evaluated at compile time where it was either, so the new function
-                // need not be constexpr, and some compilers reject a constexpr function that never can be.
-                lastFailureWasConstexprNeverConstant_ = true;
-                return failed("The new function is constexpr, and its body can never be evaluated at compile time.");
-            }
         }
         if (definition->getNumParams() != parameters_.size()) {
             return failed("The new function has another number of parameters.");
@@ -1386,6 +1392,11 @@ std::optional<RefusalReason> MethodPlanner::verify() {
                 return failed("An existing name would bind to the new function.");
             }
         }
+    }
+    if (auto variable = variableThatLostItsConstantInitialization(translationUnits_, after)) {
+        return makeRefusal(codes::ConstantEvaluation,
+                           "`" + *variable + "` is initialized at compile time, and would be initialized at run time.",
+                           selectionRange());
     }
     return std::nullopt;
 }

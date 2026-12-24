@@ -69,12 +69,16 @@ Cases: `selection/unevaluated-operand`.
 
 ## [H-9](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-9-constants): Constants
 
-**Preserved**: the new function is `constexpr` or `consteval` when the enclosing function or lambda is, so the call is a constant wherever the selection was.
+**Preserved**: the new function is `constexpr` or `consteval` when the enclosing function or lambda is, so the call is a constant wherever the selection was, also when only some paths through the selection can be.
+`MethodPlanner::decideConstexpr` leaves the keyword out only when `constantEvaluationOf` shows that every path through the selection reaches something no constant evaluation can do, so the enclosing function was a constant only on paths that do not reach the selection.
+In a `constexpr` function, a variable declared without a value is passed by reference, since a constant evaluation can't copy it.
 **Refused**: a selection that must be a constant expression (a `case` label, an array bound), the initializer of a constant when the new function is not `constexpr`, a constant that the selection names without needing its definition, and `__builtin_constant_p` and the object-size builtins, which answer whether the compiler knows a local constant where they are called.
-A new function that returns from a `constexpr` function stays `constexpr` also when it calls a function that is not.
+A selection that could be a constant is also **Refused** when a compiler might reject the new function as `constexpr`, because all paths use what is evaluated only as an extension, or reach a call of a function that is not `constexpr` under a condition the compiler knows.
+`verify` checks that no variable of the workspace lost its constant initialization.
+**Limitation**: the call uses up one more level of the compiler's limit on nested `constexpr` calls, so a recursion that is just within the limit can exceed it; `verify` sees that only for Clang's limit and for the variables of the workspace.
 A constant in a returned braced list, which could be narrowed only as a constant, is **Refused**.
 The compiler rejects whatever else stops being a constant.
-Cases: `tail-return/constant-in-returned-braces`, `tail-return/constexpr-function-with-a-call-that-is-not`, `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.
+Cases: `constant-evaluation/*`, `tail-return/constant-in-returned-braces`, `tail-return/constexpr-function-with-a-call-that-is-not`, `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.
 
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-10-arithmetic-context): Arithmetic context
 

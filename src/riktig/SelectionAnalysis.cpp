@@ -1241,12 +1241,19 @@ void SelectionAnalysis::analyzeVariables() {
             }
         }
     }
+    // A constant evaluation can't copy a variable that has no value yet, on a path where the selection does not read
+    // it.
+    auto mayHaveNoValueInAConstantEvaluation = [&](const VarDecl *variable) {
+        return enclosingFunction_ && enclosingFunction_->isConstexpr() && !isa<ParmVarDecl>(variable) &&
+               !variable->hasInit();
+    };
     passedVariables_ = analyzer.variables;
     for (const auto *variable : passedVariables_) {
         ExtractedParameter parameter;
         parameter.variable = variable;
         parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.contains(variable) ||
-                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable);
+                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable) ||
+                                mayHaveNoValueInAConstantEvaluation(variable);
         auto declaration = typeForParameter(variable, parameter.byReference);
         if (!declaration) {
             breakPrecondition(codes::TypeNotNameable,
@@ -1256,6 +1263,31 @@ void SelectionAnalysis::analyzeVariables() {
         }
         parameter.declaration = *declaration;
         parameters_.push_back(parameter);
+    }
+}
+
+ConstantEvaluation SelectionAnalysis::constantEvaluationOfTheSelection(Surroundings surroundings) const {
+    return expression_ ? constantEvaluationOf(*context_, {expression_}, surroundings)
+                       : constantEvaluationOf(*context_, statements_, surroundings);
+}
+
+const VarDecl *SelectionAnalysis::constantInitializedByTheSelection() const {
+    if (!expression_) {
+        return nullptr;
+    }
+    DynTypedNode node = DynTypedNode::create(*expression_);
+    while (true) {
+        auto parents = context_->getParents(node);
+        if (parents.size() != 1) {
+            return nullptr;
+        }
+        if (const auto *variable = parents[0].get<VarDecl>()) {
+            return variable->isUsableInConstantExpressions(*context_) ? variable : nullptr;
+        }
+        if (!parents[0].get<Expr>()) {
+            return nullptr;
+        }
+        node = parents[0];
     }
 }
 
