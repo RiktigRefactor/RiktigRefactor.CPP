@@ -391,6 +391,22 @@ void testLinkOutOfTheWorkspaceIsNotWrittenThrough() {
           "a link inside the workspace is written through: " + text(kept));
 }
 
+void testPrecompiledHeaderIsReadAsItsSource() {
+    TestWorkspace workspace;
+    write(join(workspace.root, "pch.h"), "int twice(int value) { return value * 2; }\n");
+    write(workspace.main, "int main() { return twice(0); }\n");
+    Value commands = Array{Object{{.K = "directory", .V = workspace.root},
+                                  {.K = "file", .V = "main.cpp"},
+                                  {.K = "command",
+                                   .V = "clang++ -std=c++20 -Xclang -include-pch -Xclang pch.h.pch -Xclang -include "
+                                        "-Xclang pch.h -c main.cpp"}}};
+    write(join(workspace.root, "compile_commands.json"), llvm::formatv("{0}", commands).str());
+    auto applied = callOnce(workspace, "rename", renameArguments(workspace, true, true, "main.cpp", "return (twice)"));
+    check(applied.getBoolean("isError") == false &&
+              llvm::StringRef(read(join(workspace.root, "pch.h"))).contains("int doubled("),
+          "a precompiled header is read as the header that it is made from: " + text(applied));
+}
+
 void testFileWithSeveralNamesIsNotEdited() {
     TestWorkspace workspace;
     std::error_code error;
@@ -419,6 +435,7 @@ int main(int argc, char **argv) {
     testCommandLine();
     testChangedFileIsNotWritten();
     testLinkOutOfTheWorkspaceIsNotWrittenThrough();
+    testPrecompiledHeaderIsReadAsItsSource();
     testFileWithSeveralNamesIsNotEdited();
     return failures == 0 ? 0 : 1;
 }

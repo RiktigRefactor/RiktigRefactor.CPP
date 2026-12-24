@@ -76,6 +76,45 @@ static std::string commonDirectory(llvm::StringRef first, llvm::StringRef second
     return std::string(common);
 }
 
+// CMake compiles with a precompiled header as `-include-pch x.pch -include x`, each argument after an `-Xclang`. The
+// precompiled file may be missing or made by another compiler, and the header is the same code, with locations.
+static std::vector<std::string> withoutPrecompiledHeader(const std::vector<std::string> &arguments) {
+    std::vector<size_t> own; // the indexes of the arguments other than `-Xclang`
+    for (size_t index = 0; index < arguments.size(); ++index) {
+        if (arguments[index] != "-Xclang") {
+            own.push_back(index);
+        }
+    }
+    auto isIncluded = [&](llvm::StringRef header) {
+        for (size_t at = 0; at + 1 < own.size(); ++at) {
+            if (arguments[own[at]] == "-include" && arguments[own[at + 1]] == header) {
+                return true;
+            }
+        }
+        return false;
+    };
+    std::set<size_t> dropped;
+    for (size_t at = 0; at + 1 < own.size(); ++at) {
+        llvm::StringRef file = arguments[own[at + 1]];
+        if (arguments[own[at]] != "-include-pch" || !file.consume_back(".pch") || !isIncluded(file)) {
+            continue;
+        }
+        for (size_t index : {own[at], own[at + 1]}) {
+            dropped.insert(index);
+            if (index > 0 && arguments[index - 1] == "-Xclang") {
+                dropped.insert(index - 1);
+            }
+        }
+    }
+    std::vector<std::string> kept;
+    for (size_t index = 0; index < arguments.size(); ++index) {
+        if (!dropped.contains(index)) {
+            kept.push_back(arguments[index]);
+        }
+    }
+    return kept;
+}
+
 // Two entries that differ only in the files they write compile the same program.
 static std::vector<std::string> whatDecidesTheMeaning(const clang::tooling::CompileCommand &command,
                                                       const std::string &file) {
@@ -114,6 +153,7 @@ llvm::Expected<Workspace> Workspace::load(llvm::StringRef compileCommandsPath) {
     for (auto &command : database->getAllCompileCommands()) {
         auto file = normalizedAbsolutePath(command.Filename, command.Directory);
         root = commonDirectory(root, llvm::sys::path::parent_path(file));
+        command.CommandLine = withoutPrecompiledHeader(command.CommandLine);
         if (known.insert(whatDecidesTheMeaning(command, file)).second) {
             contexts.push_back({.file = std::move(file), .command = std::move(command)});
         }
