@@ -59,6 +59,7 @@ Every refactoring is experimental, and is refused without --experimental.
 replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
+--allow-caller-info-changes is taken by every refactoring but rename; a change of caller information is still refused.
 explain-refusal says what a refusal or warning code means, and what to do about it.
 mcp runs a Model Context Protocol server on stdin and stdout.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
