@@ -244,6 +244,17 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
                            "could convert it differently.",
                            candidate.returnStatement->getSourceRange());
         }
+        if (function->getDeclaredReturnType()->getContainedDeducedType()) {
+            for (const auto *assignment : ends.assignments) {
+                if (assignment->getRHS()->IgnoreParenImpCasts()->getType().getCanonicalType().getUnqualifiedType() !=
+                    variable->getType().getCanonicalType().getUnqualifiedType()) {
+                    return problem(codes::ReturnTypeDiffers,
+                                   "The function's return type is deduced from the variable, and a value assigned to "
+                                   "it has another type, which would be the return type instead.",
+                                   assignment->getSourceRange());
+                }
+            }
+        }
         VariableUses uses;
         uses.context = &context;
         uses.variable = variable;

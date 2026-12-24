@@ -1,0 +1,8 @@
+{
+  "refuse": "return-type-differs",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "The function would return double, and the values would no longer be converted to int."
+}
