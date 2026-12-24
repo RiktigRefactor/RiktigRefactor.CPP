@@ -13,7 +13,6 @@
   - `throw k;` as the end of a function that returns a value is accepted, but the call of the new `void` function then ends it, which `-Werror=return-type` rejects.
 - Refuse `/*[*/throw x;/*]*/` of an outer class object with a code of its own: it gives `internal-verification-failed`.
 - Accept a selection that returns, by name, an outer variable of a trivially copyable aggregate type, as the specification allows: the check of the result sees the copy constructor take the place of the move constructor.
-- Extract Method refuses a destructor that is defined in its class without `virtual` ("must start its line"), and gives `internal-verification-failed` for one defined outside: clang's source range of a destructor starts after the `~`.
 - Add a case for the `copy-elision` refusal before C++17, with `"languageStandard": "c++14"`.
 - Let the test runner compile a case with GCC, so that cases can show the two refusals of `tail-return`, and `constant-evaluation/reads-a-constant-that-is-not-constexpr`, that only GCC's output shows.
 - Extract Method and Extract Non-capturing Lambda / IIFE make a local constant a parameter, which changes what is evaluated at compile time:

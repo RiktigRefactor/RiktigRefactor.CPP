@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [expr.unary.op]"
+  ],
+  "notes": "The returned expression starts with `~`."
+}

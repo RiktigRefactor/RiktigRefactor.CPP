@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [class.dtor]"
+  ],
+  "notes": "The name of the enclosing function starts with a `~`."
+}
