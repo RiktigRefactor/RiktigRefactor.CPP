@@ -1,8 +1,11 @@
 name: Release
 
-# Every push to main publishes a GitHub prerelease: v<VERSION file>-main.<run number>.
-# A real release is started by hand: Actions > Release > Run workflow, with a version such as 1.2.3
-# (or: gh workflow run release.yml -f version=1.2.3). It tags v<version> and publishes a non-prerelease.
+# Every push to main builds the archives, as workflow artifacts, and publishes nothing.
+# It also keeps the static LLVM cache that Build and Test restores.
+# Publishing is started by hand, on main: Actions > Release > Run workflow.
+# Without a version (or: gh workflow run release.yml), it publishes a GitHub prerelease: v<VERSION file>-main.<run number>.
+# With a version such as 1.2.3 (or: gh workflow run release.yml -f version=1.2.3), it tags v<version> and publishes a
+# non-prerelease.
 # LLVM and clang are linked statically, so each archive runs without them installed.
 on:
   push:
@@ -18,7 +21,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  # Apart, so that a push doesn't cancel a release that waits to start.
+  group: release-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -129,7 +133,7 @@ jobs:
 
   publish:
     needs: [version, build]
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
     permissions:
       contents: write
