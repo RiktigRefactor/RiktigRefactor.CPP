@@ -20,3 +20,5 @@
   Rename accepts it.
 - Refuse a precompiled header with a true reason, or read it, when `-include-pch` has no `-include` of its header beside it: today it is `input-has-errors`.
 - Look for a function's mangled name in string literals (`dlsym`) when it is renamed.
+- Make Method Static in a header refuses `binding-would-change` when some translation units see a forward declaration of the class first (`struct Mark;` in yaml-cpp), as the inserted class name then binds to a declaration at another place.
+- A selection in a header that 35 translation units read (yaml-cpp) takes about a quarter longer and a third more memory, because it is analyzed in each: reuse what two contexts have in common.
