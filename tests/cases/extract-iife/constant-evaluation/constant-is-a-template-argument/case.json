@@ -1,0 +1,9 @@
+{
+  "refuse": "constant-evaluation",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [temp.arg.nontype]"
+  ],
+  "notes": "A parameter is not a constant expression, so it can't be a template argument."
+}

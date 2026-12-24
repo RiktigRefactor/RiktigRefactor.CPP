@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [except.throw]",
+    "C++ [class.copy.ctor]"
+  ],
+  "notes": "Copying a trivially copyable aggregate is the same as moving it."
+}

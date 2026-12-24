@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [class.dtor]"
+  ],
+  "notes": "Nothing is written before the `~`."
+}

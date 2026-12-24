@@ -1321,9 +1321,13 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         if (auto found = parameterOf.find(identity); found != parameterOf.end()) {
             return found->second;
         }
+        if (auto copy = copyInsteadOfMove(key, identity)) {
+            return moved(edits, *copy);
+        }
         return std::nullopt;
     };
     expectations.isNew = [&](const BindingKey &key) { return isInsertedOutsideTheCopy(key.location); };
+    expectations.mayDisappear = [&](const BindingKey &key) { return isInMoveConstructorNoLongerUsed(edits, key); };
     if (auto difference = compareBindings(translationUnits_, after, edits, expectations)) {
         return failed("A reference would bind differently: " + difference->description + ".");
     }
@@ -1345,6 +1349,9 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         }
         if (!call) {
             return failed("The call does not reach the new function.");
+        }
+        if (auto refusal = verifyEndOfTheEnclosingFunction(unit.unit->getASTContext(), call)) {
+            return refusal;
         }
         if (definition->getNumParams() != parameters_.size()) {
             return failed("The new function has another number of parameters.");

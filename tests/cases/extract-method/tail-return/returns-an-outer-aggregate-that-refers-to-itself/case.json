@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]",
+    "C++ [class.copy.ctor]"
+  ],
+  "notes": "A compiler builds `node` in place as the result, so the address that it keeps stays right; a copy of it would keep the address of a variable that is gone."
+}

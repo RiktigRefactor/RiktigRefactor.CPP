@@ -26,6 +26,7 @@ It refuses when it can't prove that inlining keeps behaviour, for example when:
 - the returned expression is a floating-point multiplication and the call is added or subtracted, which the compiler could then fuse into one multiply-add;
 - the call is in an unevaluated operand such as `sizeof`, or is a whole expression statement with its value discarded;
 - a parameter name is already used in the calling function or declared where it can be seen;
+- the function is `noexcept` (or has another exception specification) and something in the returned expression could throw, which would end the program in the function and reach a handler where the call is;
 - a macro is involved.
 
 After inlining, it re-parses the workspace and checks that the result compiles and that every name binds as before, for example that a global used by the body is not hidden by a local of the caller.

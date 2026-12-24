@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]",
+    "C++ [class.copy.ctor]"
+  ],
+  "notes": "Copying a trivially copyable aggregate is the same as moving it, and nothing kept its address."
+}

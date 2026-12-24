@@ -154,6 +154,42 @@ bool isTriviallyCopiedAggregate(const ASTContext &context, QualType type) {
     return record && record->isAggregate() && type.isTriviallyCopyableType(context);
 }
 
+bool isCopiedJustAsItIsMoved(const ASTContext &context, QualType type) {
+    const auto *record = type->getAsCXXRecordDecl();
+    return isTriviallyCopiedAggregate(context, type) && record->hasSimpleCopyConstructor() &&
+           record->hasSimpleMoveConstructor();
+}
+
+const Stmt *withoutLabels(const Stmt *statement) {
+    while (true) {
+        if (const auto *label = dyn_cast<SwitchCase>(statement)) {
+            statement = label->getSubStmt();
+        } else if (const auto *label = dyn_cast<LabelStmt>(statement)) {
+            statement = label->getSubStmt();
+        } else {
+            return statement;
+        }
+    }
+}
+
+// The function or the call operator of the lambda whose body the statement is in.
+const FunctionDecl *functionAround(ASTContext &context, const Stmt *statement) {
+    DynTypedNode node = DynTypedNode::create(*statement);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.empty()) {
+            return nullptr;
+        }
+        if (const auto *function = parents[0].get<FunctionDecl>()) {
+            return function;
+        }
+        if (const auto *lambda = parents[0].get<LambdaExpr>(); lambda && node.get<Stmt>() == lambda->getBody()) {
+            return lambda->getCallOperator();
+        }
+        node = parents[0];
+    }
+}
+
 const DeclRefExpr *variableNamedBy(const Expr *expression) {
     return expression ? dyn_cast<DeclRefExpr>(expression->IgnoreUnlessSpelledInSource()->IgnoreParens()) : nullptr;
 }
@@ -338,20 +374,37 @@ bool SelectionAnalysis::callIsReturned() const {
 }
 
 void SelectionAnalysis::checkReturns() {
-    if (returns_.empty()) {
-        return;
+    checkThrownVariables();
+    if (!returns_.empty()) {
+        checkReturnType();
+        if (!returnedType_->isVoidType() && canRunOffTheEnd(*context_, enclosingFunction_, statements_)) {
+            breakPrecondition(codes::MissingReturn,
+                              "A path through the selection can reach its end without a `return`: the enclosing "
+                              "function returns a value, and running off the end of the new " +
+                                  callable_ + " would not return the same one.",
+                              statements_.back()->getBeginLoc(), "End every path with a `return` or a `throw`.");
+        }
+        checkReturnedVariables();
+        checkCopyElision();
+        checkDestructorsThatThrowAfterTheResult();
     }
-    checkReturnType();
-    if (!returnedType_->isVoidType() && canRunOffTheEnd(*context_, enclosingFunction_, statements_)) {
-        breakPrecondition(codes::MissingReturn,
-                          "A path through the selection can reach its end without a `return`: the enclosing function "
-                          "returns a value, and running off the end of the new " +
-                              callable_ + " would not return the same one.",
-                          statements_.back()->getBeginLoc(), "End every path with a `return` or a `throw`.");
+    checkStorageReadByOuterDestructors();
+}
+
+std::optional<DeclIdentity> SelectionAnalysis::copyInsteadOfMove(const BindingKey &key,
+                                                                 const DeclIdentity &identity) const {
+    llvm::StringRef tag = identity.tag;
+    if (key.role != "construct" || !copiedInsteadOfMoved_.contains(key.location) ||
+        !tag.consume_back(":implicit:move-constructor")) {
+        return std::nullopt;
     }
-    checkReturnedVariables();
-    checkCopyElision();
-    checkDestructionAroundReturn();
+    return DeclIdentity{.location = identity.location, .tag = tag.str() + ":implicit:copy-constructor"};
+}
+
+bool SelectionAnalysis::isInMoveConstructorNoLongerUsed(const EditMap &edits, const BindingKey &keyAfter) const {
+    return keyAfter.role == "type" && llvm::any_of(classesCopiedInsteadOfMoved_, [&](const DeclIdentity &identity) {
+               return moved(edits, identity).location == keyAfter.location;
+           });
 }
 
 std::optional<RefusalReason> SelectionAnalysis::verifyReturns(const FunctionDecl *newCallable) const {
@@ -376,6 +429,30 @@ std::optional<RefusalReason> SelectionAnalysis::verifyReturns(const FunctionDecl
             range);
     }
     return std::nullopt;
+}
+
+std::optional<RefusalReason> SelectionAnalysis::verifyEndOfTheEnclosingFunction(ASTContext &contextAfter,
+                                                                                const CallExpr *call) const {
+    bool mayRunOffItsEnd = enclosingFunction_->isMain() ||
+                           (enclosingFunction_->getReturnType()->isVoidType() && !enclosingFunction_->isNoReturn());
+    if (returnsFromTheEnclosingFunction() || mayRunOffItsEnd ||
+        canRunOffTheEnd(*context_, enclosingFunction_, {enclosingBody_})) {
+        return std::nullopt;
+    }
+    // Clang infers that a function it has seen the body of never returns; other compilers don't.
+    for (auto *declaration : call->getDirectCallee()->redecls()) {
+        declaration->dropAttr<InferredNoReturnAttr>();
+    }
+    const auto *functionAfter = functionAround(contextAfter, call);
+    if (functionAfter && !canRunOffTheEnd(contextAfter, functionAfter, {functionAfter->getBody()})) {
+        return std::nullopt;
+    }
+    return makeRefusal(
+        codes::MissingReturn,
+        "The enclosing function ends in the selection, without a `return`, and a compiler can't see that "
+        "the call of the new " +
+            callable_ + " ends it too: it would see a path that runs off the end of the function.",
+        rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_));
 }
 
 void SelectionAnalysis::checkReturnType() {
@@ -434,38 +511,59 @@ void SelectionAnalysis::checkReturnType() {
     }
 }
 
-void SelectionAnalysis::checkReturnedVariables() {
-    // A named operand of `return` or `throw` is moved from when it is a variable of the function itself, not when it
-    // is the reference parameter that takes its place.
-    auto checkOperand = [&](const Expr *operand, QualType result) {
-        const auto *reference = variableNamedBy(operand);
-        const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
-        auto parameter = llvm::find_if(
-            parameters_, [&](const ExtractedParameter &candidate) { return candidate.variable == variable; });
-        if (!variable || parameter == parameters_.end() || !parameter->byReference ||
-            variable->getType()->isLValueReferenceType()) {
-            return;
+// A named operand of `return` or `throw` is moved from when it is a variable of the function itself, not when it is the
+// reference parameter that takes its place.
+void SelectionAnalysis::checkOperandThatIsMovedFrom(const Expr *operand, QualType result) {
+    const auto *reference = variableNamedBy(operand);
+    const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
+    auto parameter =
+        llvm::find_if(parameters_, [&](const ExtractedParameter &candidate) { return candidate.variable == variable; });
+    if (!variable || parameter == parameters_.end() || !parameter->byReference ||
+        variable->getType()->isLValueReferenceType()) {
+        return;
+    }
+    auto type = variable->getType().getNonReferenceType();
+    if (!type->isRecordType() && !result->isRecordType() && !result->isReferenceType()) {
+        return;
+    }
+    if (clang::ASTContext::hasSameUnqualifiedType(type, result) && isCopiedJustAsItIsMoved(*context_, type) &&
+        !addressCanBeKept(variable)) {
+        if (auto offset = fileOffsetOf(context_->getSourceManager(), reference->getLocation())) {
+            copiedInsteadOfMoved_.insert(*offset);
+            classesCopiedInsteadOfMoved_.insert(identityOf(type->getAsCXXRecordDecl()));
         }
-        auto type = variable->getType().getNonReferenceType();
-        if (!type->isRecordType() && !result->isRecordType() && !result->isReferenceType()) {
-            return;
-        }
-        breakPrecondition(codes::TargetTypedExpression,
-                          "`" + variable->getNameAsString() +
-                              "` is moved from, or built in place as the result, where the enclosing function returns "
-                              "or throws it; the new " +
-                              callable_ + " would have a reference to it, and copy it.",
-                          reference->getLocation());
-    };
+        return;
+    }
+    breakPrecondition(codes::TargetTypedExpression,
+                      "`" + variable->getNameAsString() +
+                          "` is moved from, or built in place as the result, where the enclosing function returns "
+                          "or throws it; the new " +
+                          callable_ + " would have a reference to it, and copy it.",
+                      reference->getLocation());
+}
+
+void SelectionAnalysis::checkThrownVariables() {
     struct Finder : OwnCodeVisitor<Finder> {
         std::vector<const Expr *> thrown;
-        SourceLocation mustTail;
         bool VisitCXXThrowExpr(CXXThrowExpr *expression) {
             if (expression->getSubExpr()) {
                 thrown.push_back(expression->getSubExpr());
             }
             return true;
         }
+    } finder;
+    finder.TraverseStmt(const_cast<Expr *>(expression_));
+    for (const auto *statement : statements_) {
+        finder.TraverseStmt(const_cast<Stmt *>(statement));
+    }
+    for (const auto *operand : finder.thrown) {
+        checkOperandThatIsMovedFrom(operand, operand->getType());
+    }
+}
+
+void SelectionAnalysis::checkReturnedVariables() {
+    struct Finder : OwnCodeVisitor<Finder> {
+        SourceLocation mustTail;
         bool VisitAttributedStmt(AttributedStmt *statement) {
             if (llvm::any_of(statement->getAttrs(),
                              [](const Attr *attribute) { return isa<MustTailAttr>(attribute); })) {
@@ -483,11 +581,8 @@ void SelectionAnalysis::checkReturnedVariables() {
                           "enclosing function.",
                           finder.mustTail);
     }
-    for (const auto *operand : finder.thrown) {
-        checkOperand(operand, operand->getType());
-    }
     for (const auto *statement : returns_) {
-        checkOperand(statement->getRetValue(), returnedType_);
+        checkOperandThatIsMovedFrom(statement->getRetValue(), returnedType_);
         checkBracedConstants(statement);
     }
 }
@@ -591,13 +686,11 @@ bool SelectionAnalysis::addressCanBeKept(const VarDecl *variable) {
     return finder.found || constructionCanKeepItsAddress(variable->getInit());
 }
 
-void SelectionAnalysis::checkDestructionAroundReturn() {
+void SelectionAnalysis::checkDestructorsThatThrowAfterTheResult() {
     struct Finder : OwnCodeVisitor<Finder> {
-        std::vector<const VarDecl *> variables;
         SourceLocation throwingDestruction;
         bool VisitVarDecl(VarDecl *variable) {
             if (variable->hasLocalStorage()) {
-                variables.push_back(variable);
                 check(variable->getType(), variable->getLocation());
             }
             return true;
@@ -623,21 +716,41 @@ void SelectionAnalysis::checkDestructionAroundReturn() {
             "result could then be destroyed before, instead of after, the enclosing function's variables.",
             finder.throwingDestruction);
     }
+}
 
-    // The enclosing function's own objects are destroyed after the call, where the storage of the selection's
-    // variables has ended.
+void SelectionAnalysis::checkStorageReadByOuterDestructors() {
+    if (expression_ || !selectionEndsBlock_ || !enclosingFunction_) {
+        return;
+    }
+    struct Finder : OwnCodeVisitor<Finder> {
+        std::vector<const VarDecl *> variables;
+        bool VisitVarDecl(VarDecl *variable) {
+            if (variable->hasLocalStorage()) {
+                variables.push_back(variable);
+            }
+            return true;
+        }
+    } finder;
+    for (const auto *statement : statements_) {
+        finder.TraverseStmt(const_cast<Stmt *>(statement));
+    }
+
+    // The objects declared before the selection in its block are destroyed after the call, where the storage of the
+    // selection's variables has ended.
     const VarDecl *destroyedLater = nullptr;
     auto consider = [&](const VarDecl *variable) {
         if (!destroyedLater && variable->hasLocalStorage() && !isDestroyedWithoutReadingOtherObjects(variable)) {
             destroyedLater = variable;
         }
     };
-    llvm::for_each(enclosingFunction_->parameters(), consider);
+    if (block_ == enclosingBody_) {
+        llvm::for_each(enclosingFunction_->parameters(), consider);
+    }
     for (const auto *statement : block_->body()) {
         if (statement == statements_.front()) {
             break;
         }
-        if (const auto *declarations = dyn_cast<DeclStmt>(statement)) {
+        if (const auto *declarations = dyn_cast<DeclStmt>(withoutLabels(statement))) {
             for (const auto *declaration : declarations->decls()) {
                 if (const auto *variable = dyn_cast<VarDecl>(declaration)) {
                     consider(variable);
@@ -663,6 +776,7 @@ void SelectionAnalysis::checkDestructionAroundReturn() {
             refuse("`" + variable->getNameAsString() + "`", variable->getLocation());
         }
     }
+    const auto *returnedClass = returns_.empty() ? nullptr : returnedType_->getAsCXXRecordDecl();
     if (returnedClass && returnedClass->canPassInRegisters()) {
         for (const auto *statement : returns_) {
             if (constructionCanKeepItsAddress(statement->getRetValue())) {

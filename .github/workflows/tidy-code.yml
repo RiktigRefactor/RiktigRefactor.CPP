@@ -12,13 +12,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       - run: ./tidy-code
       - name: Check for changes
         id: git-status
         run: echo "changed=$(git status --porcelain | wc -l)" >> "$GITHUB_OUTPUT"
       - name: Git Commit and Push
-        if: steps.git-status.outputs.changed != '0'
+        # Not on Dependabot branches: a commit pushed with GITHUB_TOKEN starts no checks,
+        # so the pull request would never merge. The run on main tidies it later.
+        if: steps.git-status.outputs.changed != '0' && !startsWith(github.ref_name, 'dependabot/')
         run: |
           git config user.name "Github Actions"
           git config user.email actions@github.com

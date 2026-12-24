@@ -110,9 +110,8 @@ bool hasControlFlowOutOrDuplicates(const Stmt *statement, bool inInnerLoop, bool
 }
 
 struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
-    const VarDecl *loopVariable = nullptr;
     bool staticLocal = false;
-    bool captureByReference = false;
+    bool closureOrLocalType = false;
     bool coroutine = false;
     [[nodiscard]] bool visitLambdaBodies() const { return true; }
     bool VisitVarDecl(VarDecl *variable) {
@@ -121,18 +120,8 @@ struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
         }
         return true;
     }
-    bool VisitLambdaExpr(LambdaExpr *lambda) {
-        if (!loopVariable) {
-            return true;
-        }
-        for (const auto &capture : lambda->captures()) {
-            if (capture.capturesVariable() && capture.getCapturedVar() == loopVariable &&
-                capture.getCaptureKind() == LCK_ByRef) {
-                captureByReference = true;
-            }
-        }
-        return true;
-    }
+    bool VisitLambdaExpr(LambdaExpr * /*unused*/) { return closureOrLocalType = true; }
+    bool VisitTagDecl(TagDecl * /*unused*/) { return closureOrLocalType = true; }
     bool VisitCoawaitExpr(CoawaitExpr * /*unused*/) {
         coroutine = true;
         return true;
@@ -408,15 +397,15 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
                            bodyRange->begin);
         }
         BodyHazards hazards;
-        hazards.loopVariable = isa<ForStmt>(loop) ? variable : nullptr;
         hazards.TraverseStmt(const_cast<Stmt *>(body));
         if (hazards.staticLocal) {
             return problem(codes::UnsupportedContext,
                            "The body declares a static local, whose single initialization would become several.",
                            bodyRange->begin);
         }
-        if (hazards.captureByReference) {
-            return problem(codes::CapturedVariable, "A lambda in the body captures the counter by reference.",
+        if (hazards.closureOrLocalType) {
+            return problem(codes::UnsupportedContext,
+                           "The body has a lambda or declares a type, which would be a different type in each copy.",
                            bodyRange->begin);
         }
         if (hazards.coroutine) {

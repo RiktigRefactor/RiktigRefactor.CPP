@@ -3,13 +3,13 @@ updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
     commit-message:
       prefix: ". e "
   - package-ecosystem: dotnet-sdk
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
     commit-message:
       prefix: ". e "
   - package-ecosystem: github-actions
@@ -17,6 +17,6 @@ updates:
       - /
       - /.github/actions/*
     schedule:
-      interval: daily
+      interval: weekly
     commit-message:
       prefix: ". e "

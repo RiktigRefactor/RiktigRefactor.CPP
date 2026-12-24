@@ -35,7 +35,6 @@ static std::string absolutePathOfFile(const SourceManager &sourceManager, FileID
     return std::string(path);
 }
 
-// A destructor's name location is its `~`; the identifier after it is the token a rename edits.
 static unsigned skipTilde(const SourceManager &sourceManager, FileID file, unsigned offset) {
     auto buffer = sourceManager.getBufferData(file);
     if (offset >= buffer.size() || buffer[offset] != '~') {
@@ -58,7 +57,16 @@ std::optional<FileOffset> fileOffsetOf(const SourceManager &sourceManager, Sourc
     if (path.empty()) {
         return std::nullopt;
     }
-    return FileOffset{.file = path, .offset = skipTilde(sourceManager, file, offset)};
+    return FileOffset{.file = path, .offset = offset};
+}
+
+// A destructor's name location is its `~`; the identifier after it is the token a rename edits.
+static std::optional<FileOffset> identifierOffsetOf(const SourceManager &sourceManager, SourceLocation nameLocation) {
+    auto offset = fileOffsetOf(sourceManager, nameLocation);
+    if (offset) {
+        offset->offset = skipTilde(sourceManager, sourceManager.getFileID(nameLocation), offset->offset);
+    }
+    return offset;
 }
 
 struct NormalizedLocation {
@@ -73,7 +81,7 @@ static std::optional<NormalizedLocation> normalize(const SourceManager &sourceMa
         return std::nullopt;
     }
     if (location.isFileID()) {
-        auto fileOffset = fileOffsetOf(sourceManager, location);
+        auto fileOffset = identifierOffsetOf(sourceManager, location);
         if (!fileOffset) {
             return std::nullopt;
         }
@@ -81,11 +89,11 @@ static std::optional<NormalizedLocation> normalize(const SourceManager &sourceMa
     }
     auto spelling = sourceManager.getSpellingLoc(location);
     if (!sourceManager.isWrittenInScratchSpace(spelling)) {
-        if (auto fileOffset = fileOffsetOf(sourceManager, spelling)) {
+        if (auto fileOffset = identifierOffsetOf(sourceManager, spelling)) {
             return NormalizedLocation{.location = *fileOffset, .macroSuffix = "@macro"};
         }
     }
-    if (auto fileOffset = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(location))) {
+    if (auto fileOffset = identifierOffsetOf(sourceManager, sourceManager.getExpansionLoc(location))) {
         return NormalizedLocation{.location = *fileOffset, .macroSuffix = "@paste"};
     }
     return std::nullopt;

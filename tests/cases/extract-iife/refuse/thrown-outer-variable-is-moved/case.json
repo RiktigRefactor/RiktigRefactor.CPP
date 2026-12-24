@@ -1,0 +1,9 @@
+{
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.copy.elision]",
+    "C++ [except.throw]"
+  ],
+  "notes": "The selection has no `return`. `throw` moves from a local variable; from a reference parameter it copies."
+}

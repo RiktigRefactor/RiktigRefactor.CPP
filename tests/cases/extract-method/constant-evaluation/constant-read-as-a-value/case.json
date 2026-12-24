@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [conv.lval]"
+  ],
+  "notes": "The selection reads the value of `factor`, and nothing in it needs a constant."
+}
