@@ -1308,7 +1308,7 @@ conda_deps = [
 ]
 
 [[tools.dotnet]]
-version = "11.0.100"
+version = "11.0.101"
 backend = "core:dotnet"
 specifiers = ["latest"]
 
