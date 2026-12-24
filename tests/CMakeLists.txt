@@ -77,6 +77,10 @@ add_executable(riktig-cpp-pattern-regex-test runner/PatternRegexTest.cpp)
 target_link_libraries(riktig-cpp-pattern-regex-test PRIVATE riktigrefactor-cpp)
 add_test(NAME pattern-regex COMMAND riktig-cpp-pattern-regex-test)
 
+add_executable(riktig-cpp-explanations-test runner/ExplanationsTest.cpp)
+target_link_libraries(riktig-cpp-explanations-test PRIVATE riktigrefactor-cpp)
+add_test(NAME explanations COMMAND riktig-cpp-explanations-test "${CMAKE_SOURCE_DIR}/src/riktig/RefusalCodes.h")
+
 add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")

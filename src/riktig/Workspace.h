@@ -6,6 +6,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,10 +30,16 @@ class Workspace {
     [[nodiscard]] std::string absolutePath(llvm::StringRef pathRelativeToRootOrAbsolute) const;
     llvm::Expected<std::string> read(llvm::StringRef absolutePath, const FileOverlay &overlay = {}) const;
 
+    // The text of each file of the workspace as it was when first parsed from disk, so that a file that has changed
+    // since is not written over.
+    [[nodiscard]] std::optional<std::string> analyzedText(llvm::StringRef absolutePath) const;
+    void recordAnalyzedText(const std::string &absolutePath, llvm::StringRef text) const;
+
   private:
     std::string root_;
     std::shared_ptr<clang::tooling::CompilationDatabase> database_;
     std::vector<std::string> translationUnits_;
+    std::shared_ptr<FileOverlay> analyzed_ = std::make_shared<FileOverlay>();
 };
 
 struct ParsedWorkspace {

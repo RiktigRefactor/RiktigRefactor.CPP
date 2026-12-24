@@ -131,6 +131,15 @@ std::string Workspace::absolutePath(llvm::StringRef pathRelativeToRootOrAbsolute
     return normalizedAbsolutePath(pathRelativeToRootOrAbsolute, root_);
 }
 
+std::optional<std::string> Workspace::analyzedText(llvm::StringRef absolutePath) const {
+    auto found = analyzed_->find(absolutePath.str());
+    return found == analyzed_->end() ? std::nullopt : std::optional(found->second);
+}
+
+void Workspace::recordAnalyzedText(const std::string &absolutePath, llvm::StringRef text) const {
+    analyzed_->try_emplace(absolutePath, text.str());
+}
+
 llvm::Expected<std::string> Workspace::read(llvm::StringRef absolutePath, const FileOverlay &overlay) const {
     if (auto overlaid = overlay.find(absolutePath.str()); overlaid != overlay.end()) {
         return overlaid->second;
@@ -201,6 +210,16 @@ ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
             parsed.parsedEveryTranslationUnit = false;
         }
         for (auto &unit : units) {
+            auto &sources = unit->getSourceManager();
+            for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
+                auto path = normalizedAbsolutePath(file->first.getName(), options.WorkingDir);
+                if (!workspace.contains(path) || overlay.contains(path)) {
+                    continue;
+                }
+                if (auto buffer = sources.getMemoryBufferForFileOrNone(file->first)) {
+                    workspace.recordAnalyzedText(path, buffer->getBuffer());
+                }
+            }
             unit->getDiagnostics().setClient(new clang::IgnoringDiagConsumer(), /*ShouldOwnClient=*/true);
             parsed.units.push_back(std::move(unit));
         }

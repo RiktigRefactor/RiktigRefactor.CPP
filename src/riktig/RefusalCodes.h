@@ -111,6 +111,12 @@ inline constexpr const char *UsesLocalDeclaration = "uses-local-declaration";
 inline constexpr const char *AccessWouldBeLost = "access-would-be-lost";
 inline constexpr const char *DirectiveInTheWay = "directive-in-the-way";
 
+// The checks of `selectionPattern`, common to all languages.
+inline constexpr const char *SelectionPatternMismatch = "selection-pattern-mismatch";
+inline constexpr const char *InvalidSelectionPattern = "invalid-selection-pattern";
+inline constexpr const char *PatternNotFound = "pattern-not-found";
+inline constexpr const char *PatternAmbiguous = "pattern-ambiguous";
+
 inline constexpr const char *ExperimentalRefactoring = "experimental-refactoring";
 inline constexpr const char *InternalVerificationFailed = "internal-verification-failed";
 

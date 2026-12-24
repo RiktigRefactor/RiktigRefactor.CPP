@@ -1,0 +1,8 @@
+#pragma once
+
+// Generated from refusal-codes.md.
+namespace riktig {
+
+inline constexpr unsigned char refusalCodesDocument[] = {@RIKTIG_REFUSAL_CODES_BYTES@};
+
+} // namespace riktig

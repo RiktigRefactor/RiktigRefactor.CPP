@@ -1,34 +1,18 @@
-#include "ConvertToInstanceMethod.h"
 #include "Doctor.h"
-#include "ExtractConstant.h"
-#include "ExtractIife.h"
-#include "ExtractMethod.h"
-#include "ExtractObjectFromArguments.h"
-#include "ExtractVariable.h"
-#include "InlineFunction.h"
-#include "InlineVariable.h"
-#include "IntroduceGuardClause.h"
-#include "MakeMethodStatic.h"
-#include "MoveStaticMember.h"
-#include "RemoveDeadAssignment.h"
-#include "RemoveUnusedInclude.h"
-#include "Rename.h"
-#include "ReplaceDuplicateMethod.h"
-#include "ReplaceParameterWithValue.h"
+#include "Explanations.h"
+#include "Refactorings.h"
 #include "ReportIssue.h"
 #include "Results.h"
-#include "ReturnFromEachBranch.h"
 #include "SkillText.h"
-#include "UnrollLoop.h"
-#include "Workspace.h"
 
-#include "llvm/Support/FileSystem.h"
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include <exception>
 #include <map>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -43,34 +27,37 @@ constexpr int ExitError = 2;
 
 const char *usage = R"(Usage:
   riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--json]
-  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--json]
+  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--json]
   riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--json]
   riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--json]
   riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--json]
   riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--json]
   riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> --experimental [--apply] [--json]
-  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--json]
   riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--json]
   riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp explain-refusal <code> [--json]
   riktig-cpp skill
   riktig-cpp install
   riktig-cpp report-issue
   riktig-cpp doctor [--workspace <compile_commands.json>] [--json]
 
 The workspace is a compile_commands.json file, or the directory holding it.
-Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
+Positions are 1-based, and columns count Unicode scalar values; a range ends just after its last character.
+--selection-pattern <regex> checks the location, or with one capturing group and no position, gives it.
 Every refactoring is experimental, and is refused without --experimental.
 replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
+explain-refusal says what a refusal or warning code means, and what to do about it.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
 doctor checks whether the tool can work in the workspace, and changes nothing; it exits 2 when the workspace does not load.
 
@@ -180,54 +167,261 @@ void printResult(const RefactoringResult &result, bool json) {
     }
 }
 
-bool isRefactoring(const std::string &command) {
-    auto refactorings = supportedRefactorings();
-    return llvm::any_of(refactorings, [&](const auto &refactoring) { return refactoring.name == command; });
+// What follows the command: options with values, switches, and other arguments.
+struct Arguments {
+    std::map<std::string, std::string> values;
+    std::set<std::string> switches;
+    std::vector<std::string> positional;
+};
+
+int usageError(const llvm::Twine &message) {
+    llvm::errs() << message << "\n" << usage;
+    return ExitError;
 }
 
-int refuseExperimental(const std::string &workspacePath, bool json) {
-    auto reason = experimentalRefusal();
-    reason.suggestion = "Pass `--experimental` to run it anyway.";
-    printResult(RefactoringResult::refused(workspacePath, reason), json);
-    return ExitRefused;
+// Reads the arguments of a command that takes these, or says which one it does not take.
+std::optional<std::string> readArguments(llvm::ArrayRef<std::string> given, const std::set<std::string> &valueOptions,
+                                         const std::set<std::string> &switches, size_t positionalCount,
+                                         Arguments &arguments) {
+    for (size_t index = 0; index < given.size(); ++index) {
+        llvm::StringRef argument = given[index];
+        llvm::StringRef name = argument;
+        bool isOption = name.consume_front("--");
+        if (isOption && switches.contains(name.str())) {
+            arguments.switches.insert(name.str());
+        } else if (isOption && valueOptions.contains(name.str())) {
+            if (index + 1 == given.size()) {
+                return ("The option " + argument + " needs a value").str();
+            }
+            arguments.values[name.str()] = given[++index];
+        } else if (argument.starts_with("-")) {
+            return ("Unknown option " + argument).str();
+        } else if (arguments.positional.size() == positionalCount) {
+            return ("Unexpected argument " + argument).str();
+        } else {
+            arguments.positional.push_back(argument.str());
+        }
+    }
+    return std::nullopt;
 }
 
-int report(const Workspace &workspace, const RefactoringResult &result, bool json, bool apply) {
-    printResult(result, json);
+llvm::json::Object positionJson(const Position &position) {
+    return llvm::json::Object{{.K = "line", .V = position.line}, {.K = "column", .V = position.column}};
+}
+
+// The location that the options with these names give, or nothing when none of them is given.
+std::optional<llvm::json::Object> locationJson(const Arguments &arguments, const std::string &file,
+                                               const std::string &at, const std::string &pattern) {
+    llvm::json::Object location;
+    auto given = [&](const std::string &name) -> const std::string * {
+        auto found = arguments.values.find(name);
+        return found == arguments.values.end() ? nullptr : &found->second;
+    };
+    if (const auto *value = given(file)) {
+        location["file"] = *value;
+    }
+    if (const auto *value = given(at)) {
+        auto position = parsePosition(*value);
+        location["start"] = positionJson(position.value_or(Position{.line = 0, .column = 0}));
+    }
+    if (const auto *value = given(pattern)) {
+        location["selectionPattern"] = *value;
+    }
+    return location.empty() ? std::nullopt : std::optional(std::move(location));
+}
+
+// The request that the command line asks for, or what is wrong with the command line.
+std::optional<std::string> readRequest(const Refactoring &refactoring, const Arguments &arguments, Request &request) {
+    auto values = arguments.values;
+    request.refactoring = refactoring.name;
+    request.workspace = values["workspace"];
+    auto position = [&](llvm::StringRef name, llvm::StringRef text,
+                        std::optional<Position> &parsed) -> std::optional<std::string> {
+        parsed = parsePosition(text);
+        if (!parsed) {
+            return ("--" + name + " takes LINE:COLUMN, not " + text).str();
+        }
+        return std::nullopt;
+    };
+    for (const auto &[name, value] : values) {
+        std::optional<Position> parsed;
+        if (name == "at" || name == "from" || name == "to" || name == "keep-at" || name == "duplicate-at") {
+            if (auto problem = position(name, value, parsed)) {
+                return problem;
+            }
+        }
+    }
+    request.location.file = values["file"];
+    if (values.contains("selection-pattern")) {
+        request.location.selectionPattern = values["selection-pattern"];
+    }
+    if (values.contains("at")) {
+        request.location.start = parsePosition(values["at"]);
+    }
+    if (values.contains("range")) {
+        if (values.contains("from") || values.contains("to")) {
+            return "Give --range or --from and --to, not both";
+        }
+        auto [from, to] = llvm::StringRef(values["range"]).split('-');
+        if (auto problem = position("range", from, request.location.start)) {
+            return problem;
+        }
+        if (auto problem = position("range", to, request.location.end)) {
+            return problem;
+        }
+    }
+    if (values.contains("from")) {
+        request.location.start = parsePosition(values["from"]);
+    }
+    if (values.contains("to")) {
+        request.location.end = parsePosition(values["to"]);
+    }
+    if (arguments.switches.contains("experimental")) {
+        request.options["experimental"] = true;
+    }
+    if (arguments.switches.contains("allow-caller-info-changes")) {
+        request.options["allowCallerInfoChanges"] = true;
+    }
+    for (const auto &option : refactoring.options) {
+        if (option.type == OptionType::Location) {
+            if (auto location = locationJson(arguments, option.flag + "-file", option.flag + "-at",
+                                             option.flag + "-selection-pattern")) {
+                request.options[option.name] = std::move(*location);
+            }
+        } else if (values.contains(option.flag) && option.type == OptionType::Names) {
+            llvm::SmallVector<llvm::StringRef> names;
+            llvm::StringRef(values[option.flag]).split(names, ',');
+            llvm::json::Array array;
+            for (auto name : names) {
+                array.push_back(name.trim().str());
+            }
+            request.options[option.name] = std::move(array);
+        } else if (values.contains(option.flag)) {
+            request.options[option.name] = values[option.flag];
+        }
+    }
+    // The form before `--keep-at`: `--at` is the function to keep.
+    if (values.contains("duplicate-at") || values.contains("duplicate-file")) {
+        if (request.options.get("keep")) {
+            return "--duplicate-at does not go with --keep-at";
+        }
+        if (auto keep = locationJson(arguments, "file", "at", "selection-pattern")) {
+            request.options["keep"] = std::move(*keep);
+        }
+        request.location = RequestedLocation{
+            .file = values.contains("duplicate-file") ? values["duplicate-file"] : values["file"],
+            .start = std::nullopt,
+            .end = std::nullopt,
+            .selectionPattern = std::nullopt,
+        };
+        if (values.contains("duplicate-at")) {
+            request.location.start = parsePosition(values["duplicate-at"]);
+        }
+    }
+    return std::nullopt;
+}
+
+int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) {
+    std::set<std::string> valueOptions{"workspace", "file", "selection-pattern"};
+    if (refactoring.location == LocationKind::Cursor) {
+        valueOptions.insert("at");
+    } else {
+        valueOptions.insert({"from", "to", "range"});
+    }
+    for (const auto &option : refactoring.options) {
+        if (option.type == OptionType::Location) {
+            valueOptions.insert({option.flag + "-file", option.flag + "-at", option.flag + "-selection-pattern"});
+        } else {
+            valueOptions.insert(option.flag);
+        }
+    }
+    if (refactoring.name == "replace-duplicate-method") {
+        valueOptions.insert({"duplicate-file", "duplicate-at"});
+    }
+    Arguments arguments;
+    std::set<std::string> switches{"apply", "json", "experimental"};
+    if (takesCallerInfoOption(refactoring)) {
+        switches.insert("allow-caller-info-changes");
+    }
+    if (auto problem = readArguments(given, valueOptions, switches, 0, arguments)) {
+        return usageError(*problem + " for " + refactoring.name);
+    }
+    Request request;
+    if (auto problem = readRequest(refactoring, arguments, request)) {
+        return usageError(*problem);
+    }
+    bool apply = arguments.switches.contains("apply");
+    bool json = arguments.switches.contains("json");
+    auto outcome = runRequest(request);
+    if (!outcome) {
+        llvm::errs() << llvm::toString(outcome.takeError()) << "\nRun `riktig-cpp --help` for usage.\n";
+        return ExitError;
+    }
+    RefactoringResult &result = outcome->result;
+    for (auto &reason : result.reasons) {
+        if (reason.code == experimentalRefusal().code) {
+            reason.suggestion = "Pass `--experimental` to run it anyway.";
+        }
+    }
     if (!result.succeeded) {
+        printResult(result, json);
         return ExitRefused;
     }
-    std::map<std::string, std::vector<TextEdit>> editsByFile;
-    for (const auto &edit : result.edits) {
-        editsByFile[edit.file].push_back(edit);
+    auto files = editedFiles(*outcome->workspace, result.edits);
+    if (!files) {
+        llvm::errs() << llvm::toString(files.takeError()) << "\n";
+        return ExitError;
     }
-    for (const auto &[file, edits] : editsByFile) {
-        auto path = workspace.absolutePath(file);
-        auto before = workspace.read(path);
-        if (!before) {
-            llvm::errs() << llvm::toString(before.takeError()) << "\n";
+    if (apply) {
+        if (auto error = writeFiles(*outcome->workspace, *files)) {
+            llvm::errs() << llvm::toString(std::move(error)) << "\n";
             return ExitError;
         }
-        EditMap map;
-        for (const auto &edit : edits) {
-            map.add(path, Replacement{
-                              .offset = edit.startOffset,
-                              .length = edit.endOffset - edit.startOffset,
-                              .newText = edit.newText,
-                          });
+    }
+    printResult(result, json);
+    if (!apply && !json) {
+        for (const auto &file : *files) {
+            printDiff(file.displayPath, file.before, file.after);
         }
-        auto after = map.apply(path, *before);
-        if (apply) {
-            std::error_code error;
-            llvm::raw_fd_ostream out(path, error);
-            if (error) {
-                llvm::errs() << "Cannot write " << path << ": " << error.message() << "\n";
-                return ExitError;
-            }
-            out << after;
-        } else if (!json) {
-            printDiff(file, *before, after);
-        }
+    }
+    return ExitSuccess;
+}
+
+int doctor(llvm::ArrayRef<std::string> given) {
+    Arguments arguments;
+    if (auto problem = readArguments(given, {"workspace"}, {"json"}, 0, arguments)) {
+        return usageError(*problem + " for doctor");
+    }
+    std::optional<std::string> workspacePath;
+    if (arguments.values.contains("workspace")) {
+        workspacePath = arguments.values["workspace"];
+    }
+    auto report = checkDoctor(workspacePath, currentDoctorEnvironment());
+    if (arguments.switches.contains("json")) {
+        llvm::outs() << llvm::formatv("{0:2}", report.toJson()) << "\n";
+    } else {
+        llvm::outs() << report.render();
+    }
+    return report.workspaceFailed() ? ExitError : ExitSuccess;
+}
+
+int explainRefusal(llvm::ArrayRef<std::string> given) {
+    Arguments arguments;
+    if (auto problem = readArguments(given, {}, {"json"}, 1, arguments)) {
+        return usageError(*problem + " for explain-refusal");
+    }
+    if (arguments.positional.empty()) {
+        return usageError("explain-refusal needs a code");
+    }
+    auto explanation = explainCode(arguments.positional.front());
+    if (!explanation) {
+        llvm::errs() << unknownCodeMessage(arguments.positional.front()) << "\n";
+        return ExitError;
+    }
+    if (arguments.switches.contains("json")) {
+        llvm::outs() << llvm::formatv("{0:2}", explanation->toJson()) << "\n";
+    } else {
+        llvm::outs() << explanation->render();
     }
     return ExitSuccess;
 }
@@ -240,341 +434,35 @@ int run(int argc, char **argv) {
         return ExitError;
     }
     std::string command = argv[1];
+    std::vector<std::string> given(argv + 2, argv + argc);
     if (command == "--help" || command == "-h") {
         llvm::outs() << usage;
         return ExitSuccess;
     }
-    if (command == "install") {
-        printInstallInstructions();
-        return ExitSuccess;
-    }
-    if (command == "skill") {
-        llvm::outs() << skillText;
-        return ExitSuccess;
-    }
-    if (command == "report-issue") {
-        llvm::outs() << draftIssue(currentEnvironment());
-        return ExitSuccess;
-    }
-    std::map<std::string, std::string> options;
-    bool apply = false;
-    bool json = false;
-    bool experimental = false;
-    for (int index = 2; index < argc; ++index) {
-        std::string argument = argv[index];
-        if (argument == "--apply") {
-            apply = true;
-        } else if (argument == "--json") {
-            json = true;
-        } else if (argument == "--experimental") {
-            experimental = true;
-        } else if (argument.starts_with("--") && index + 1 < argc) {
-            options[argument.substr(2)] = argv[++index];
-        } else {
-            llvm::errs() << "Unexpected argument " << argument << "\n" << usage;
-            return ExitError;
-        }
+    if (const auto *refactoring = findRefactoring(command)) {
+        return refactor(*refactoring, given);
     }
     if (command == "doctor") {
-        std::optional<std::string> workspacePath;
-        if (options.contains("workspace")) {
-            workspacePath = options["workspace"];
-        }
-        auto report = checkDoctor(workspacePath, currentDoctorEnvironment());
-        if (json) {
-            llvm::outs() << llvm::formatv("{0:2}", report.toJson()) << "\n";
-        } else {
-            llvm::outs() << report.render();
-        }
-        return report.workspaceFailed() ? ExitError : ExitSuccess;
+        return doctor(given);
     }
-    if (!experimental && isRefactoring(command)) {
-        return refuseExperimental(options["workspace"], json);
+    if (command == "explain-refusal") {
+        return explainRefusal(given);
     }
-    auto workspace = Workspace::load(options["workspace"]);
-    if (!workspace) {
-        llvm::errs() << llvm::toString(workspace.takeError()) << "\n";
-        return ExitError;
+    if (command != "install" && command != "skill" && command != "report-issue") {
+        return usageError("Unknown command " + command);
     }
-    auto file = workspace->absolutePath(options["file"]);
-    if (!llvm::sys::fs::exists(file)) {
-        llvm::errs() << "No such file: " << options["file"] << "\n";
-        return ExitError;
+    Arguments arguments;
+    if (auto problem = readArguments(given, {}, {}, 0, arguments)) {
+        return usageError(*problem + " for " + command);
     }
-    if (command == "rename") {
-        auto at = parsePosition(options["at"]);
-        if (!at || options["new-name"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            rename(
-                *workspace,
-                RenameRequest{.file = file, .at = *at, .newName = options["new-name"], .experimental = experimental}),
-            json, apply);
+    if (command == "install") {
+        printInstallInstructions();
+    } else if (command == "skill") {
+        llvm::outs() << skillText;
+    } else {
+        llvm::outs() << draftIssue(currentEnvironment());
     }
-    if (command == "extract-iife") {
-        auto from = parsePosition(options["from"]);
-        auto to = parsePosition(options["to"]);
-        if (!from || !to) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            extractIife(*workspace,
-                        ExtractIifeRequest{.file = file, .from = *from, .to = *to, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "extract-method") {
-        auto from = parsePosition(options["from"]);
-        auto to = parsePosition(options["to"]);
-        if (!from || !to || options["new-name"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      extractMethod(*workspace,
-                                    ExtractMethodRequest{
-                                        .file = file,
-                                        .from = *from,
-                                        .to = *to,
-                                        .newName = options["new-name"],
-                                        .experimental = experimental,
-                                    }),
-                      json, apply);
-    }
-    if (command == "make-method-static") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        MakeMethodStaticRequest request{.file = file, .at = *at, .experimental = experimental};
-        if (options.contains("receiver-name")) {
-            request.receiverName = options["receiver-name"];
-        }
-        if (options.contains("pass")) {
-            request.pass = options["pass"];
-        }
-        return report(*workspace, makeMethodStatic(*workspace, request), json, apply);
-    }
-    if (command == "move-static-member") {
-        auto at = parsePosition(options["at"]);
-        if (!at || options["target"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      moveStaticMember(*workspace,
-                                       MoveStaticMemberRequest{
-                                           .file = file,
-                                           .at = *at,
-                                           .target = options["target"],
-                                           .experimental = experimental,
-                                       }),
-                      json, apply);
-    }
-    if (command == "convert-to-instance-method") {
-        auto at = parsePosition(options["at"]);
-        if (!at || options["receiver"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      convertToInstanceMethod(*workspace,
-                                              ConvertToInstanceMethodRequest{
-                                                  .file = file,
-                                                  .at = *at,
-                                                  .receiver = options["receiver"],
-                                                  .experimental = experimental,
-                                              }),
-                      json, apply);
-    }
-    if (command == "extract-object-from-arguments") {
-        auto at = parsePosition(options["at"]);
-        if (!at || options["parameters"].empty() || options["type-name"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        ExtractObjectFromArgumentsRequest request{
-            .file = file,
-            .at = *at,
-            .parameters = {},
-            .typeName = options["type-name"],
-            .parameterName = options["parameter-name"],
-            .experimental = experimental,
-        };
-        llvm::SmallVector<llvm::StringRef> names;
-        llvm::StringRef(options["parameters"]).split(names, ',');
-        for (auto name : names) {
-            request.parameters.push_back(name.trim().str());
-        }
-        return report(*workspace, extractObjectFromArguments(*workspace, request), json, apply);
-    }
-    if (command == "return-from-each-branch") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            returnFromEachBranch(*workspace,
-                                 ReturnFromEachBranchRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "extract-variable") {
-        auto from = parsePosition(options["from"]);
-        auto to = parsePosition(options["to"]);
-        if (!from || !to || options["new-name"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      extractVariable(*workspace,
-                                      ExtractVariableRequest{
-                                          .file = file,
-                                          .from = *from,
-                                          .to = *to,
-                                          .newName = options["new-name"],
-                                          .experimental = experimental,
-                                      }),
-                      json, apply);
-    }
-    if (command == "extract-constant") {
-        auto from = parsePosition(options["from"]);
-        auto to = parsePosition(options["to"]);
-        if (!from || !to || options["new-name"].empty()) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      extractConstant(*workspace,
-                                      ExtractConstantRequest{
-                                          .file = file,
-                                          .from = *from,
-                                          .to = *to,
-                                          .newName = options["new-name"],
-                                          .experimental = experimental,
-                                      }),
-                      json, apply);
-    }
-    if (command == "replace-parameter-with-value") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            replaceParameterWithValue(
-                *workspace, ReplaceParameterWithValueRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "inline-function") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            inlineFunction(*workspace, InlineFunctionRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "replace-duplicate-method") {
-        bool givesKeep = options.contains("keep-at") || options.contains("keep-file");
-        bool givesDuplicate = options.contains("duplicate-at") || options.contains("duplicate-file");
-        if (givesKeep && givesDuplicate) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        auto at = parsePosition(options["at"]);
-        auto keepAt = parsePosition(options["keep-at"]);
-        auto keepFile = options.contains("keep-file") ? workspace->absolutePath(options["keep-file"]) : file;
-        // The form before `--keep-at`: `--at` is the function to keep.
-        if (givesDuplicate) {
-            keepAt = at;
-            keepFile = file;
-            at = parsePosition(options["duplicate-at"]);
-            file = options.contains("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
-        }
-        if (!at || !keepAt) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      replaceDuplicateMethod(*workspace,
-                                             ReplaceDuplicateMethodRequest{
-                                                 .file = file,
-                                                 .at = *at,
-                                                 .keepFile = keepFile,
-                                                 .keepAt = *keepAt,
-                                                 .experimental = experimental,
-                                             }),
-                      json, apply);
-    }
-    if (command == "unroll-loop") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(*workspace,
-                      unrollLoop(*workspace, UnrollLoopRequest{.file = file, .at = *at, .experimental = experimental}),
-                      json, apply);
-    }
-    if (command == "remove-dead-assignment") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            removeDeadAssignment(*workspace,
-                                 RemoveDeadAssignmentRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "inline-variable") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            inlineVariable(*workspace, InlineVariableRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "remove-unused-include") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            removeUnusedInclude(*workspace,
-                                RemoveUnusedIncludeRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    if (command == "introduce-guard-clause") {
-        auto at = parsePosition(options["at"]);
-        if (!at) {
-            llvm::errs() << usage;
-            return ExitError;
-        }
-        return report(
-            *workspace,
-            introduceGuardClause(*workspace,
-                                 IntroduceGuardClauseRequest{.file = file, .at = *at, .experimental = experimental}),
-            json, apply);
-    }
-    llvm::errs() << "Unknown command " << command << "\n" << usage;
-    return ExitError;
+    return ExitSuccess;
 }
 
 int main(int argc, char **argv) {
