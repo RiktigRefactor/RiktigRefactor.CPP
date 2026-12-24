@@ -1,0 +1,10 @@
+{
+  "refuse": "user-defined-conversion",
+  "options": {
+    "target": "Limits"
+  },
+  "spec": [
+    "C++ [class.conv.ctor]"
+  ],
+  "notes": "The value is a constant, but not of the declared type: a constructor makes it."
+}

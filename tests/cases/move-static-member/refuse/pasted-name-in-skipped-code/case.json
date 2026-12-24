@@ -1,0 +1,11 @@
+{
+  "refuse": "preprocessor-region",
+  "options": {
+    "target": "Counters"
+  },
+  "spec": [
+    "C++ [cpp.concat]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "Another configuration makes the name by joining tokens."
+}

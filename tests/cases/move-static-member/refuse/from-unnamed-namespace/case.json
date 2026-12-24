@@ -1,0 +1,12 @@
+{
+  "refuse": "linkage-would-change",
+  "naiveShouldFail": true,
+  "options": {
+    "target": "Shared"
+  },
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [namespace.unnamed]"
+  ],
+  "notes": "Every translation unit has its own counter; in the target the program would have one."
+}

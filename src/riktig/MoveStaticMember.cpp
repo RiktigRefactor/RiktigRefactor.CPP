@@ -70,6 +70,29 @@ std::string accessSpelling(AccessSpecifier access) {
     }
 }
 
+// Whether other translation units can see what the namespace or class declares.
+bool isContainerVisibleToOtherUnits(const DeclContext *container) {
+    if (const auto *record = dyn_cast<CXXRecordDecl>(container)) {
+        return record->isExternallyVisible();
+    }
+    return !container->isTranslationUnit() ? !cast<NamespaceDecl>(container)->isInAnonymousNamespace() &&
+                                                 !cast<NamespaceDecl>(container)->isAnonymousNamespace()
+                                           : true;
+}
+
+// A conversion that the program defines, by a conversion function or a constructor, also a written cast.
+struct UserDefinedConversionFinder : RecursiveASTVisitor<UserDefinedConversionFinder> {
+    const CastExpr *found = nullptr;
+    [[nodiscard]] bool shouldVisitImplicitCode() const { return true; }
+    bool VisitCastExpr(CastExpr *cast) {
+        if (cast->getCastKind() == CK_UserDefinedConversion || cast->getCastKind() == CK_ConstructorConversion) {
+            found = cast;
+            return false;
+        }
+        return true;
+    }
+};
+
 class SourceScopeNameFinder : public RecursiveASTVisitor<SourceScopeNameFinder> {
   public:
     [[nodiscard]] bool shouldVisitImplicitCode() const { return false; }
@@ -313,6 +336,14 @@ void MoveStaticMemberPlanner::checkPreconditions() {
         record && (record->isLocalClass() || record->isLambda())) {
         breakPrecondition(codes::InvalidTarget, "`" + request_.target + "` is a local class.");
     }
+    bool hasOwnInternalLinkage = !moving->isExternallyVisible() && isContainerVisibleToOtherUnits(source);
+    if (!hasOwnInternalLinkage && isContainerVisibleToOtherUnits(source) != isContainerVisibleToOtherUnits(target_)) {
+        breakPrecondition(codes::LinkageWouldChange,
+                          "Only one of the source and the target is in an unnamed namespace, so the program would have "
+                          "one `" +
+                              name + "` where every translation unit has its own, or the other way around.",
+                          &context, location);
+    }
     if (const auto *variable = dyn_cast<VarDecl>(member_)) {
         bool constant = false;
         for (const auto *declaration : declarations_) {
@@ -328,7 +359,17 @@ void MoveStaticMemberPlanner::checkPreconditions() {
             breakPrecondition(codes::UnsupportedMember, "`" + name + "` is declared more than once.", &context,
                               location);
         }
-        (void)variable;
+        if (const auto *initializer = variable->getAnyInitializer()) {
+            UserDefinedConversionFinder finder;
+            finder.TraverseStmt(const_cast<Expr *>(initializer));
+            if (finder.found) {
+                breakPrecondition(codes::UserDefinedConversion,
+                                  "The initializer of `" + name +
+                                      "` runs a conversion that a class defines; only a constant of the variable's "
+                                      "own type moves.",
+                                  &context, finder.found->getExprLoc());
+            }
+        }
     }
     if (const auto *function = dyn_cast<FunctionDecl>(member_)) {
         if (function->isMain() || function->isExternC() || function->isDeleted()) {
@@ -391,6 +432,9 @@ void MoveStaticMemberPlanner::checkPreconditions() {
         }
     }
     if (auto refusal = checkEveryMentionIsUnderstood(workspace_, loaded_.units, {name}, {})) {
+        brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
+    }
+    if (auto refusal = checkNoLinkerTextNames(workspace_, loaded_.units, {name})) {
         brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
     }
     for (const auto &reference : references_) {

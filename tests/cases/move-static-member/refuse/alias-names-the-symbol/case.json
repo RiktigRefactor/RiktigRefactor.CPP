@@ -1,0 +1,11 @@
+{
+  "refuse": "linker-name",
+  "options": {
+    "target": "Counters"
+  },
+  "spec": [
+    "C++ [dcl.link]",
+    "C++ [dcl.attr.grammar]"
+  ],
+  "notes": "The alias names the mangled symbol, which holds the name of the class."
+}
