@@ -52,6 +52,9 @@ class ExtractObjectPlanner {
     [[nodiscard]] std::optional<FileRange> rangeAt(const clang::ASTContext &context,
                                                    clang::SourceLocation location) const;
     std::optional<RefusalReason> writeTypeDeclaration();
+    // As a member's initializer, a default argument is part of the new type, which must be the same type wherever it
+    // is declared, while a default argument may differ between translation units.
+    std::optional<RefusalReason> checkSameDefaultInEveryUnit(const clang::ParmVarDecl *parameter) const;
     std::optional<RefusalReason> rewriteDeclaration(const clang::FunctionDecl *declaration);
     std::optional<RefusalReason> rewriteBody(const clang::FunctionDecl *definition);
     std::optional<RefusalReason> rewriteCall(const Reference &reference);

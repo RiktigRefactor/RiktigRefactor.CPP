@@ -328,6 +328,36 @@ void ExtractObjectPlanner::checkPreconditions() {
     }
 }
 
+std::optional<RefusalReason> ExtractObjectPlanner::checkSameDefaultInEveryUnit(const ParmVarDecl *parameter) const {
+    auto location = fileOffsetOfLocation(parameter->getASTContext(), parameter->getLocation());
+    std::set<std::string> values;
+    for (const auto &unit : loaded_.units) {
+        for (const auto *declaration : unit.declarations) {
+            const auto *same = dyn_cast<ParmVarDecl>(declaration);
+            if (!same || !same->hasDefaultArg() || same->hasUninstantiatedDefaultArg() ||
+                same->getName() != parameter->getName()) {
+                continue;
+            }
+            const auto &context = same->getASTContext();
+            if (fileOffsetOfLocation(context, same->getLocation()) != location) {
+                continue;
+            }
+            Expr::EvalResult result;
+            values.insert(same->getDefaultArg()->EvaluateAsRValue(result, context)
+                              ? result.Val.getAsString(context, same->getType())
+                              : "");
+        }
+    }
+    if (values.size() > 1) {
+        return makeRefusal(codes::ContextsDiffer,
+                           "The default argument of `" + parameter->getNameAsString() +
+                               "` has another value in another translation unit, and the new type would then not be "
+                               "the same type in both.",
+                           rangeAt(parameter->getASTContext(), parameter->getLocation()));
+    }
+    return std::nullopt;
+}
+
 std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
     // The type goes before the first declaration of the function, or of the outermost class holding it.
     const FunctionDecl *first = function_;
@@ -400,6 +430,9 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
             }
         }
         if (withDefault) {
+            if (auto refusal = checkSameDefaultInEveryUnit(withDefault)) {
+                return refusal;
+            }
             auto defaultRange = fileRangeOf(context, withDefault->getDefaultArgRange());
             if (!defaultRange) {
                 return makeRefusal(codes::MacroInvolved, "A default argument is written in a macro.",

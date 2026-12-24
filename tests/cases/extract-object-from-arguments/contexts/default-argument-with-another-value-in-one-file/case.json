@@ -1,0 +1,14 @@
+{
+  "options": {
+    "parameters": [
+      "units",
+      "price"
+    ],
+    "typeName": "Line"
+  },
+  "refuse": "contexts-differ",
+  "spec": [
+    "C++ [basic.def.odr]",
+    "C++ [dcl.fct.default]"
+  ]
+}
