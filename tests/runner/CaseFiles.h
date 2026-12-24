@@ -37,8 +37,15 @@ bool isSourceFile(llvm::StringRef file);
 
 // Copies the input files, removing the cursor or selection markers.
 Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::string &workspaceDirectory);
-// The standard is written as in `-std=`.
-void writeCompileCommands(const std::string &workspaceDirectory, const std::string &languageStandard);
+
+// One compilation of a source file, with arguments such as `-DWIDE`.
+struct CompileEntry {
+    std::string file;
+    std::vector<std::string> arguments;
+};
+// The standard is written as in `-std=`. Without entries, each .cpp file is compiled once.
+void writeCompileCommands(const std::string &workspaceDirectory, const std::string &languageStandard,
+                          const std::vector<CompileEntry> &entries = {});
 
 struct ProgramOutcome {
     bool compiled = false;
@@ -49,7 +56,7 @@ struct ProgramOutcome {
 enum class Compiler { Clang, Gcc };
 bool isGccAvailable();
 ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
-                           Compiler compiler = Compiler::Clang);
+                           Compiler compiler = Compiler::Clang, const std::vector<CompileEntry> &entries = {});
 
 void applyResult(const RefactoringResult &result, const std::string &workspaceDirectory);
 std::string describeRefusal(const RefactoringResult &result);

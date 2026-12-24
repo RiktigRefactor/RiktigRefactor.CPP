@@ -10,6 +10,7 @@
 #include "InlineVariable.h"
 #include "IntroduceGuardClause.h"
 #include "Naive.h"
+#include "Refactorings.h"
 #include "RemoveDeadAssignment.h"
 #include "RemoveUnusedInclude.h"
 #include "Rename.h"
@@ -38,6 +39,7 @@
 
 using namespace riktig;
 using namespace riktig::cases;
+using llvm::json::Object;
 namespace fs = llvm::sys::fs;
 namespace path = llvm::sys::path;
 
@@ -51,6 +53,7 @@ struct CaseDefinition {
     std::string languageStandard = DefaultLanguageStandard;
     Compiler compiler = Compiler::Clang;
     std::vector<std::string> warnings;
+    std::vector<CompileEntry> commands; // empty: each .cpp file once
 };
 
 // Thrown when the machine lacks the compiler that the case needs.
@@ -98,6 +101,22 @@ CaseDefinition readCase(const std::string &caseDirectory) {
         }
         definition.compiler = Compiler::Gcc;
     }
+    if (auto *commands = object->getArray("commands")) {
+        for (const auto &command : *commands) {
+            const auto *entry = command.getAsObject();
+            auto file = entry ? entry->getString("file") : std::nullopt;
+            if (!file) {
+                throw Failure{"Each of the `commands` in case.json has a `file`"};
+            }
+            CompileEntry compiled{.file = file->str(), .arguments = {}};
+            if (const auto *arguments = entry->getArray("arguments")) {
+                for (const auto &argument : *arguments) {
+                    compiled.arguments.push_back(argument.getAsString().value_or("").str());
+                }
+            }
+            definition.commands.push_back(std::move(compiled));
+        }
+    }
     auto *spec = object->getArray("spec");
     if (!spec || spec->empty()) {
         throw Failure{"case.json must cite the C++ standard sections it covers in `spec`"};
@@ -105,31 +124,31 @@ CaseDefinition readCase(const std::string &caseDirectory) {
     return definition;
 }
 
-RefactoringResult runRename(const Workspace &workspace, const CaseDefinition &definition, const Markers &markers,
-                            const std::string &workspaceDirectory, bool naive) {
+RefactoringResult renameNaively(const Workspace &workspace, const CaseDefinition &definition, const Markers &markers,
+                                const std::string &workspaceDirectory) {
     auto newName = definition.options.getString("newName");
     if (!newName) {
         throw Failure{"A rename case needs options.newName"};
     }
     auto text = readFile(workspaceDirectory + "/" + markers.file);
     RenameRequest request{markers.file, positionOfOffset(text, markers.start), newName->str(), /*experimental=*/true};
-    return naive ? naiveRename(workspace, request) : rename(workspace, request);
+    return naiveRename(workspace, request);
 }
 
-RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers &markers,
-                                 const std::string &workspaceDirectory, bool naive) {
+RefactoringResult runNaively(const CaseDefinition &definition, const Markers &markers,
+                             const std::string &workspaceDirectory) {
     auto workspace = Workspace::load(workspaceDirectory);
     if (!workspace) {
         throw Failure{llvm::toString(workspace.takeError())};
     }
     if (definition.refactoring == "rename") {
-        return runRename(*workspace, definition, markers, workspaceDirectory, naive);
+        return renameNaively(*workspace, definition, markers, workspaceDirectory);
     }
     if (definition.refactoring == "extract-iife") {
         auto text = readFile(workspaceDirectory + "/" + markers.file);
         ExtractIifeRequest request{markers.file, positionOfOffset(text, markers.start),
                                    positionOfOffset(text, markers.end), /*experimental=*/true};
-        return naive ? naiveExtractIife(*workspace, request) : extractIife(*workspace, request);
+        return naiveExtractIife(*workspace, request);
     }
     if (definition.refactoring == "extract-method") {
         auto newName = definition.options.getString("newName");
@@ -139,7 +158,7 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
         auto text = readFile(workspaceDirectory + "/" + markers.file);
         ExtractMethodRequest request{markers.file, positionOfOffset(text, markers.start),
                                      positionOfOffset(text, markers.end), newName->str(), /*experimental=*/true};
-        return naive ? naiveExtractMethod(*workspace, request) : extractMethod(*workspace, request);
+        return naiveExtractMethod(*workspace, request);
     }
     auto text = readFile(workspaceDirectory + "/" + markers.file);
     auto cursor = positionOfOffset(text, markers.start);
@@ -152,7 +171,7 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
         if (auto pass = definition.options.getString("pass")) {
             request.pass = pass->str();
         }
-        return naive ? naiveMakeMethodStatic(*workspace, request) : makeMethodStatic(*workspace, request);
+        return naiveMakeMethodStatic(*workspace, request);
     }
     if (definition.refactoring == "move-static-member") {
         auto target = definition.options.getString("target");
@@ -160,7 +179,7 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
             throw Failure{"A move-static-member case needs options.target"};
         }
         MoveStaticMemberRequest request{markers.file, cursor, target->str(), /*experimental=*/true};
-        return naive ? naiveMoveStaticMember(*workspace, request) : moveStaticMember(*workspace, request);
+        return naiveMoveStaticMember(*workspace, request);
     }
     if (definition.refactoring == "convert-to-instance-method") {
         auto receiver = definition.options.getString("receiver");
@@ -168,7 +187,7 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
             throw Failure{"A convert-to-instance-method case needs options.receiver"};
         }
         ConvertToInstanceMethodRequest request{markers.file, cursor, receiver->str(), /*experimental=*/true};
-        return naive ? naiveConvertToInstanceMethod(*workspace, request) : convertToInstanceMethod(*workspace, request);
+        return naiveConvertToInstanceMethod(*workspace, request);
     }
     if (definition.refactoring == "extract-object-from-arguments") {
         auto typeName = definition.options.getString("typeName");
@@ -185,24 +204,22 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
         if (auto parameterName = definition.options.getString("parameterName")) {
             request.parameterName = parameterName->str();
         }
-        return naive ? naiveExtractObjectFromArguments(*workspace, request)
-                     : extractObjectFromArguments(*workspace, request);
+        return naiveExtractObjectFromArguments(*workspace, request);
     }
     if (definition.refactoring == "return-from-each-branch") {
-        return returnFromEachBranch(*workspace,
-                                    ReturnFromEachBranchRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return returnFromEachBranch(
+            *workspace, ReturnFromEachBranchRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "extract-variable") {
         auto newName = definition.options.getString("newName");
         if (!newName) {
             throw Failure{"An extract-variable case needs options.newName"};
         }
-        ExtractVariableRequest request{markers.file,
-                                       positionOfOffset(text, markers.start),
-                                       positionOfOffset(text, markers.end),
-                                       newName->str(),
-                                       naive,
-                                       /*experimental=*/true};
+        ExtractVariableRequest request{
+            markers.file,         positionOfOffset(text, markers.start), positionOfOffset(text, markers.end),
+            newName->str(),
+            /*naive=*/true,
+            /*experimental=*/true};
         return extractVariable(*workspace, request);
     }
     if (definition.refactoring == "extract-constant") {
@@ -210,20 +227,20 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
         if (!newName) {
             throw Failure{"An extract-constant case needs options.newName"};
         }
-        ExtractConstantRequest request{markers.file,
-                                       positionOfOffset(text, markers.start),
-                                       positionOfOffset(text, markers.end),
-                                       newName->str(),
-                                       naive,
-                                       /*experimental=*/true};
+        ExtractConstantRequest request{
+            markers.file,         positionOfOffset(text, markers.start), positionOfOffset(text, markers.end),
+            newName->str(),
+            /*naive=*/true,
+            /*experimental=*/true};
         return extractConstant(*workspace, request);
     }
     if (definition.refactoring == "replace-parameter-with-value") {
         return replaceParameterWithValue(
-            *workspace, ReplaceParameterWithValueRequest{markers.file, cursor, naive, /*experimental=*/true});
+            *workspace, ReplaceParameterWithValueRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "inline-function") {
-        return inlineFunction(*workspace, InlineFunctionRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return inlineFunction(*workspace,
+                              InlineFunctionRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "replace-duplicate-method") {
         if (!markers.keepFile) {
@@ -231,29 +248,67 @@ RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers
         }
         auto keepText = readFile(workspaceDirectory + "/" + *markers.keepFile);
         ReplaceDuplicateMethodRequest request{
-            markers.file,         cursor, *markers.keepFile, positionOfOffset(keepText, markers.keep), naive,
+            markers.file,         cursor, *markers.keepFile, positionOfOffset(keepText, markers.keep), /*naive=*/true,
             /*experimental=*/true};
         return replaceDuplicateMethod(*workspace, request);
     }
     if (definition.refactoring == "unroll-loop") {
-        return unrollLoop(*workspace, UnrollLoopRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return unrollLoop(*workspace, UnrollLoopRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "remove-dead-assignment") {
-        return removeDeadAssignment(*workspace,
-                                    RemoveDeadAssignmentRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return removeDeadAssignment(
+            *workspace, RemoveDeadAssignmentRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "inline-variable") {
-        return inlineVariable(*workspace, InlineVariableRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return inlineVariable(*workspace,
+                              InlineVariableRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "remove-unused-include") {
-        return removeUnusedInclude(*workspace,
-                                   RemoveUnusedIncludeRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return removeUnusedInclude(
+            *workspace, RemoveUnusedIncludeRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     if (definition.refactoring == "introduce-guard-clause") {
-        return introduceGuardClause(*workspace,
-                                    IntroduceGuardClauseRequest{markers.file, cursor, naive, /*experimental=*/true});
+        return introduceGuardClause(
+            *workspace, IntroduceGuardClauseRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
     }
     throw Failure{"Unknown refactoring " + definition.refactoring};
+}
+
+Object position(const std::string &text, unsigned offset) {
+    auto at = positionOfOffset(text, offset);
+    return Object{{"line", at.line}, {"column", at.column}};
+}
+
+// As the command line and the MCP server run it.
+RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers &markers,
+                                 const std::string &workspaceDirectory) {
+    const auto *refactoring = findRefactoring(definition.refactoring);
+    if (!refactoring) {
+        throw Failure{"Unknown refactoring " + definition.refactoring};
+    }
+    auto text = readFile(workspaceDirectory + "/" + markers.file);
+    Request request{
+        .refactoring = definition.refactoring,
+        .workspace = workspaceDirectory,
+        .location = {.file = markers.file,
+                     .start = positionOfOffset(text, markers.start),
+                     .end = std::nullopt,
+                     .selectionPattern = std::nullopt},
+        .options = definition.options,
+    };
+    if (refactoring->location == LocationKind::Range) {
+        request.location.end = positionOfOffset(text, markers.end);
+    }
+    request.options["experimental"] = true;
+    if (markers.keepFile) {
+        auto keepText = readFile(workspaceDirectory + "/" + *markers.keepFile);
+        request.options["keep"] = Object{{"file", *markers.keepFile}, {"start", position(keepText, markers.keep)}};
+    }
+    auto outcome = runRequest(request);
+    if (!outcome) {
+        throw Failure{llvm::toString(outcome.takeError())};
+    }
+    return std::move(outcome->result);
 }
 
 // mdsnippets markers only choose what the documentation shows, and expected/ may place them around different lines.
@@ -308,18 +363,18 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
     }
     auto workspaceDirectory = temporaryDirectory + "/workspace";
     auto markers = copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
-    writeCompileCommands(workspaceDirectory, definition.languageStandard);
+    writeCompileCommands(workspaceDirectory, definition.languageStandard, definition.commands);
 
-    auto input = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler);
+    auto input = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler, definition.commands);
     if (!input.passed) {
         throw Failure{"The input program does not pass its own assertion, so the test is wrong:\n" + input.log};
     }
 
     auto naiveDirectory = temporaryDirectory + "/naive";
     copyInputWithoutMarkers(caseDirectory + "/input", naiveDirectory);
-    writeCompileCommands(naiveDirectory, definition.languageStandard);
+    writeCompileCommands(naiveDirectory, definition.languageStandard, definition.commands);
 
-    auto result = runRefactoring(definition, markers, workspaceDirectory, /*naive=*/false);
+    auto result = runRefactoring(definition, markers, workspaceDirectory);
     if (definition.refuse) {
         if (result.succeeded) {
             throw Failure{"Expected refusal " + *definition.refuse + ", but the refactoring succeeded"};
@@ -344,21 +399,22 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
         }
         applyResult(result, workspaceDirectory);
         compareWithExpected(workspaceDirectory, caseDirectory + "/expected");
-        auto output = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler);
+        auto output =
+            buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler, definition.commands);
         if (!output.passed) {
             throw Failure{"CORRECTNESS BUG: the refactored program does not pass its assertion:\n" + output.log};
         }
     }
 
     if (definition.naiveShouldFail) {
-        auto naiveResult = runRefactoring(definition, markers, naiveDirectory, /*naive=*/true);
+        auto naiveResult = runNaively(definition, markers, naiveDirectory);
         if (!naiveResult.succeeded) {
             throw Failure{"The naive implementation could not run, so the case does not show that its assertion "
                           "detects the problem: " +
                           describeRefusal(naiveResult)};
         }
         applyResult(naiveResult, naiveDirectory);
-        auto naive = buildAndRun(naiveDirectory, definition.languageStandard, definition.compiler);
+        auto naive = buildAndRun(naiveDirectory, definition.languageStandard, definition.compiler, definition.commands);
         if (naive.passed) {
             throw Failure{"The naive implementation passes this edge case, so its assertion cannot detect the "
                           "problem"};

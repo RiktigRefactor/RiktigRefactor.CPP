@@ -51,7 +51,9 @@ std::vector<std::string> listFiles(const std::string &directory) {
     return files;
 }
 
-bool isSourceFile(llvm::StringRef file) { return file.ends_with(".cpp") || file.ends_with(".h"); }
+bool isSourceFile(llvm::StringRef file) {
+    return file.ends_with(".cpp") || file.ends_with(".h") || file.ends_with(".inl");
+}
 
 Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::string &workspaceDirectory) {
     Markers markers;
@@ -106,16 +108,34 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
     return markers;
 }
 
-void writeCompileCommands(const std::string &workspaceDirectory, const std::string &languageStandard) {
-    llvm::json::Array commands;
+static std::vector<CompileEntry> entriesOrEveryFile(const std::string &workspaceDirectory,
+                                                    const std::vector<CompileEntry> &entries) {
+    if (!entries.empty()) {
+        return entries;
+    }
+    std::vector<CompileEntry> everyFile;
     for (const auto &file : listFiles(workspaceDirectory)) {
         if (llvm::StringRef(file).ends_with(".cpp")) {
-            commands.push_back(
-                llvm::json::Object{{"directory", workspaceDirectory},
-                                   {"arguments", llvm::json::Array{RIKTIG_TEST_CXX, "-std=" + languageStandard, "-c",
-                                                                   file, "-o", "/dev/null"}},
-                                   {"file", file}});
+            everyFile.push_back({.file = file, .arguments = {}});
         }
+    }
+    return everyFile;
+}
+
+void writeCompileCommands(const std::string &workspaceDirectory, const std::string &languageStandard,
+                          const std::vector<CompileEntry> &entries) {
+    llvm::json::Array commands;
+    for (const auto &entry : entriesOrEveryFile(workspaceDirectory, entries)) {
+        llvm::json::Array arguments{RIKTIG_TEST_CXX, "-std=" + languageStandard};
+        for (const auto &argument : entry.arguments) {
+            arguments.push_back(argument);
+        }
+        for (const std::string &argument :
+             {std::string("-c"), entry.file, std::string("-o"), std::string("/dev/null")}) {
+            arguments.push_back(argument);
+        }
+        commands.push_back(llvm::json::Object{
+            {"directory", workspaceDirectory}, {"arguments", std::move(arguments)}, {"file", entry.file}});
     }
     std::string text;
     llvm::raw_string_ostream out(text);
@@ -126,22 +146,34 @@ void writeCompileCommands(const std::string &workspaceDirectory, const std::stri
 bool isGccAvailable() { return !llvm::StringRef(RIKTIG_TEST_GXX).empty(); }
 
 ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
-                           Compiler compiler) {
+                           Compiler compiler, const std::vector<CompileEntry> &entries) {
     const std::string program = compiler == Compiler::Gcc ? RIKTIG_TEST_GXX : RIKTIG_TEST_CXX;
     ProgramOutcome outcome;
     std::string executable = workspaceDirectory + ".program";
     std::string logFile = workspaceDirectory + ".log";
-    std::vector<std::string> arguments{program, "-std=" + languageStandard, "-w", "-o", executable};
-    for (const auto &file : listFiles(workspaceDirectory)) {
-        if (llvm::StringRef(file).ends_with(".cpp")) {
-            arguments.push_back(workspaceDirectory + "/" + file);
-        }
-    }
-    std::vector<llvm::StringRef> argumentRefs(arguments.begin(), arguments.end());
     std::optional<llvm::StringRef> redirects[] = {std::nullopt, llvm::StringRef(logFile), llvm::StringRef(logFile)};
-    int compileStatus = llvm::sys::ExecuteAndWait(program, argumentRefs, std::nullopt, redirects);
-    outcome.log = readFile(logFile);
-    if (compileStatus != 0) {
+    auto compile = [&](const std::vector<std::string> &arguments) {
+        std::vector<llvm::StringRef> argumentRefs(arguments.begin(), arguments.end());
+        int status = llvm::sys::ExecuteAndWait(program, argumentRefs, std::nullopt, redirects);
+        outcome.log += readFile(logFile);
+        return status == 0;
+    };
+    std::vector<std::string> linking{program, "-std=" + languageStandard, "-w", "-o", executable};
+    for (const auto &entry : entriesOrEveryFile(workspaceDirectory, entries)) {
+        auto source = workspaceDirectory + "/" + entry.file;
+        if (entry.arguments.empty()) {
+            linking.push_back(source);
+            continue;
+        }
+        auto object = workspaceDirectory + "." + std::to_string(linking.size()) + ".o";
+        std::vector<std::string> compiling{program, "-std=" + languageStandard, "-w", "-c", source, "-o", object};
+        compiling.insert(compiling.end(), entry.arguments.begin(), entry.arguments.end());
+        if (!compile(compiling)) {
+            return outcome;
+        }
+        linking.push_back(object);
+    }
+    if (!compile(linking)) {
         return outcome;
     }
     outcome.compiled = true;
