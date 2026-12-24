@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [temp.arg.nontype]"
+  ],
+  "notes": "The new function does not see the constant, so its parameter's type is written with the value."
+}
