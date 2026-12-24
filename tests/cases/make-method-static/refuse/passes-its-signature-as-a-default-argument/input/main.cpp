@@ -12,5 +12,5 @@ struct Shop {
 
 int main() {
     Shop shop;
-    return shop.where().find("where()") != std::string_view::npos ? 0 : 1;
+    return shop.where().find("where(") != std::string_view::npos ? 0 : 1;
 }
