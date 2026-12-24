@@ -425,8 +425,10 @@ std::optional<RefusalReason> ExtractObjectPlanner::writeTypeDeclaration() {
         // A default argument may be on a later declaration.
         const ParmVarDecl *withDefault = nullptr;
         for (const auto *redeclaration : declarations_) {
-            if (redeclaration->getParamDecl(index)->hasDefaultArg() && &redeclaration->getASTContext() == &context) {
-                withDefault = redeclaration->getParamDecl(index);
+            const auto *redeclared = redeclaration->getParamDecl(index);
+            if (redeclared->hasDefaultArg() && !redeclared->hasInheritedDefaultArg() &&
+                &redeclaration->getASTContext() == &context) {
+                withDefault = redeclared;
             }
         }
         if (withDefault) {
