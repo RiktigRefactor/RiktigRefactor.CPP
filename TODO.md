@@ -14,3 +14,9 @@
 - Answer the hazard catalogue in `docs/hazards.md` for the refactorings other than Extract Method.
 - Run the every-place tests (`RIKTIG_EVERY_PLACE=1`) after the changes to Extract Method and Extract Non-capturing Lambda / IIFE.
 - Switch prerelease versions from `-main.N` to `-ci.N` right after a version bump, not before: `-ci.9` sorts before `-main.8`.
+- MCP: a call that never ends blocks the server, as with code on which clang itself never finishes.
+  A thread can't be stopped safely from outside, so a time limit needs each call to run in a process of its own.
+- A file without an include guard that one translation unit compiles more than once is refused (`contexts-differ`), also where the code means the same each time.
+  Rename accepts it.
+- Refuse a precompiled header with a true reason, or read it, when `-include-pch` has no `-include` of its header beside it: today it is `input-has-errors`.
+- Look for a function's mangled name in string literals (`dlsym`) when it is renamed.
