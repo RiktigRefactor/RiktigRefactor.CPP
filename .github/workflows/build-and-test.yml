@@ -20,23 +20,26 @@ jobs:
   static-llvm:
     # The release archives' build, on the platforms whose ABI and standard library differ most from Linux's,
     # so that a case that holds only on Linux fails here rather than in the release.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: windows-2025
-            os: windows
-            arch: x64
-          - runner: macos-latest
-            os: macos
-            arch: arm64
-    name: build-and-test ${{ matrix.os }}-${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    name: build-and-test windows-x64
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build-and-test-with-static-llvm
         with:
-          os: ${{ matrix.os }}
-          arch: ${{ matrix.arch }}
+          os: windows
+          arch: x64
+
+  static-llvm-macos:
+    # As static-llvm, but not on a push: macOS arm64 runners are scarce,
+    # and the Release workflow already runs these tests on each push to main.
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule'
+    name: build-and-test macos-arm64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-and-test-with-static-llvm
+        with:
+          os: macos
+          arch: arm64
           # Building LLVM takes hours; the Release workflow on main keeps the cache that this restores.
           build-llvm-on-cache-miss: false
