@@ -1,6 +1,6 @@
 # Updating dependencies
 
-Dependabot updates the GitHub Actions, the dotnet tools in `dotnet-tools.json`, and the .NET SDK in `global.json`.
+Dependabot updates the GitHub Actions, the dotnet tools in `.config/dotnet-tools.json`, and the .NET SDK in `global.json`.
 Everything else is updated by hand:
 
 - The tools in `.mise.toml` and `mise.lock`.
