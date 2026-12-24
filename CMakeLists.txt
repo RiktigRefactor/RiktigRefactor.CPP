@@ -69,6 +69,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/MoveStaticMember.cpp
     src/riktig/ConvertToInstanceMethod.cpp
     src/riktig/OutsideVisibility.cpp
+    src/riktig/PatternRegex.cpp
     src/riktig/Protocol.cpp
     src/riktig/RawTokens.cpp
     src/riktig/Rename.cpp

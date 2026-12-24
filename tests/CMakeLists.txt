@@ -73,6 +73,10 @@ foreach(refactoring IN ITEMS extract-method extract-iife)
     set_tests_properties(every-place/${refactoring} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 86400)
 endforeach()
 
+add_executable(riktig-cpp-pattern-regex-test runner/PatternRegexTest.cpp)
+target_link_libraries(riktig-cpp-pattern-regex-test PRIVATE riktigrefactor-cpp)
+add_test(NAME pattern-regex COMMAND riktig-cpp-pattern-regex-test)
+
 add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")
