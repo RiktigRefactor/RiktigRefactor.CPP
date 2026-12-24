@@ -1,9 +1,12 @@
-#include <array>
+template <class T, int Length>
+struct Row {
+    T items[Length];
+};
 
 int total() {
     constexpr int length = 3;
-    std::array<int, length> values{1, 2, 3};
-    int result = /*[*/values[0] + values[1] + values[2]/*]*/;
+    Row<int, length> row{1, 2, 3};
+    int result = /*[*/row.items[0] + row.items[1] + row.items[2]/*]*/;
     return result;
 }
 

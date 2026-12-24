@@ -1196,6 +1196,10 @@ struct WrittenTypeParts : RecursiveASTVisitor<WrittenTypeParts> {
         return true;
     }
     bool VisitTypedefType(TypedefType * /*unused*/) { return usesAlias = true; }
+    bool VisitUsingType(UsingType *type) {
+        usesAlias = usesAlias || isa<TypedefNameDecl>(type->getDecl()->getTargetDecl());
+        return true;
+    }
 };
 
 // Its value is written where it is declared, so it is the same on every target.

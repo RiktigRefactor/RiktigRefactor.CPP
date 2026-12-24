@@ -1,0 +1,10 @@
+{
+  "refuse": "linker-name",
+  "options": {
+    "target": "Counters"
+  },
+  "spec": [
+    "C++ [dcl.asm]"
+  ],
+  "notes": "The label is the mangled symbol, which holds the name of the class. Nothing calls the other function, since each platform mangles differently."
+}

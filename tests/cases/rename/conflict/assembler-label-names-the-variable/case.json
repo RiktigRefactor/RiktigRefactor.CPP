@@ -1,6 +1,5 @@
 {
   "refuse": "linker-name",
-  "naiveShouldFail": true,
   "options": {
     "newName": "renamed"
   },
@@ -8,5 +7,5 @@
     "C++ [dcl.asm]",
     "C++ [basic.link]"
   ],
-  "notes": "The label makes the other variable the same object, by the name that the linker sees."
+  "notes": "The label makes the other variable the same object, by the name that the linker sees. Nothing reads it, since macOS writes the name with an underscore before it."
 }
