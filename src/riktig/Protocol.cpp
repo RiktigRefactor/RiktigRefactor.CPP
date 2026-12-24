@@ -47,8 +47,10 @@ llvm::json::Value toJson(const RefactoringResult &result) {
         object["edits"] = std::move(edits);
         llvm::json::Array warnings;
         for (const auto &warning : result.warnings) {
-            llvm::json::Object entry{{.K = "code", .V = warning.code},
-                                     {.K = "message", .V = llvm::json::fixUTF8(warning.message)}};
+            llvm::json::Object entry{
+                {.K = "code", .V = warning.code},
+                {.K = "message", .V = llvm::json::fixUTF8(warning.message)},
+            };
             if (warning.location) {
                 entry["location"] = toJson(*warning.location);
             }
@@ -58,8 +60,10 @@ llvm::json::Value toJson(const RefactoringResult &result) {
     } else {
         llvm::json::Array reasons;
         for (const auto &reason : result.reasons) {
-            llvm::json::Object entry{{.K = "code", .V = reason.code},
-                                     {.K = "message", .V = llvm::json::fixUTF8(reason.message)}};
+            llvm::json::Object entry{
+                {.K = "code", .V = reason.code},
+                {.K = "message", .V = llvm::json::fixUTF8(reason.message)},
+            };
             if (reason.location) {
                 entry["location"] = toJson(*reason.location);
             }

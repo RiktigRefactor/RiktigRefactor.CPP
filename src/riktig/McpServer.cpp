@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <exception>
 #include <iostream>
+#include <utility>
 
 #ifdef _WIN32
 #include <io.h>
@@ -78,7 +79,7 @@ const std::string Instructions =
 
 // The strings of a schema are `std::string`, which a JSON value copies; of a `StringRef` it keeps only the reference.
 Object typed(std::string type, std::string description) {
-    return Object{{.K = "type", .V = type}, {.K = "description", .V = description}};
+    return Object{{.K = "type", .V = std::move(type)}, {.K = "description", .V = std::move(description)}};
 }
 
 Object objectSchema(Object properties, Array required) {
@@ -91,10 +92,13 @@ Object objectSchema(Object properties, Array required) {
 }
 
 Object positionSchema(std::string description) {
-    Object schema = objectSchema(Object{{.K = "line", .V = typed("integer", "1-based line.")},
-                                        {.K = "column", .V = typed("integer", "1-based column.")}},
-                                 Array{"line", "column"});
-    schema["description"] = description;
+    Object schema = objectSchema(
+        Object{
+            {.K = "line", .V = typed("integer", "1-based line.")},
+            {.K = "column", .V = typed("integer", "1-based column.")},
+        },
+        Array{"line", "column"});
+    schema["description"] = std::move(description);
     return schema;
 }
 
@@ -107,7 +111,7 @@ Object locationSchema(std::string description, Array required) {
             {.K = "end", .V = positionSchema("Just after the end of a range. Leave it out for a cursor.")},
         },
         std::move(required));
-    schema["description"] = description;
+    schema["description"] = std::move(description);
     return schema;
 }
 
@@ -160,10 +164,14 @@ Object inputSchema(const Refactoring &refactoring) {
     }
     return objectSchema(
         Object{
-            {.K = "workspace",
-             .V = typed("string", "The absolute path of compile_commands.json, or of the directory holding it.")},
-            {.K = "location",
-             .V = locationSchema(describeLocationKind(refactoring), Array{"file", "selectionPattern"})},
+            {
+                .K = "workspace",
+                .V = typed("string", "The absolute path of compile_commands.json, or of the directory holding it."),
+            },
+            {
+                .K = "location",
+                .V = locationSchema(describeLocationKind(refactoring), Array{"file", "selectionPattern"}),
+            },
             {.K = "options", .V = objectSchema(std::move(options), std::move(requiredOptions))},
             {.K = "apply", .V = typed("boolean", "Write the edits to the files. The default, false, only previews.")},
         },
@@ -177,7 +185,10 @@ Object explainRefusalSchema() {
 
 Object tool(std::string name, std::string description, Object schema) {
     return Object{
-        {.K = "name", .V = name}, {.K = "description", .V = description}, {.K = "inputSchema", .V = std::move(schema)}};
+        {.K = "name", .V = std::move(name)},
+        {.K = "description", .V = std::move(description)},
+        {.K = "inputSchema", .V = std::move(schema)},
+    };
 }
 
 Array toolList() {
@@ -235,15 +246,17 @@ std::optional<std::string> schemaProblem(const Value &value, const Object &schem
     return std::nullopt;
 }
 
-Array textContent(std::string text) {
+Array textContent(const std::string &text) {
     return Array{Object{{.K = "type", .V = "text"}, {.K = "text", .V = llvm::json::fixUTF8(text)}}};
 }
 
 Object structured(Value content, bool isError) {
     std::string text = llvm::formatv("{0}", content).str();
-    return Object{{.K = "content", .V = textContent(std::move(text))},
-                  {.K = "structuredContent", .V = std::move(content)},
-                  {.K = "isError", .V = isError}};
+    return Object{
+        {.K = "content", .V = textContent(std::move(text))},
+        {.K = "structuredContent", .V = std::move(content)},
+        {.K = "isError", .V = isError},
+    };
 }
 
 Object failure(std::string message) {
@@ -395,7 +408,10 @@ class Server {
             described["data"] = std::move(*failed.data);
         }
         return Object{
-            {.K = "jsonrpc", .V = "2.0"}, {.K = "id", .V = std::move(id)}, {.K = "error", .V = std::move(described)}};
+            {.K = "jsonrpc", .V = "2.0"},
+            {.K = "id", .V = std::move(id)},
+            {.K = "error", .V = std::move(described)},
+        };
     }
 
     [[nodiscard]] Object serverInfo() const {
@@ -413,19 +429,22 @@ class Server {
         }
         if (method == "initialize") {
             initialized_ = true;
-            result = Object{{.K = "protocolVersion", .V = HandshakeVersion},
-                            {.K = "capabilities", .V = capabilities()},
-                            {.K = "serverInfo", .V = serverInfo()},
-                            {.K = "instructions", .V = Instructions}};
+            result = Object{
+                {.K = "protocolVersion", .V = HandshakeVersion},
+                {.K = "capabilities", .V = capabilities()},
+                {.K = "serverInfo", .V = serverInfo()},
+                {.K = "instructions", .V = Instructions},
+            };
             return std::nullopt;
         }
         if (method == "ping") {
             return std::nullopt;
         }
         if (!initialized_) {
-            return ProtocolError{.code = InvalidParameters,
-                                 .message = std::string("Missing _meta ") + VersionKey +
-                                            ", and no initialize request came first"};
+            return ProtocolError{
+                .code = InvalidParameters,
+                .message = std::string("Missing _meta ") + VersionKey + ", and no initialize request came first",
+            };
         }
         return handleMethod(method, params, result);
     }
@@ -439,15 +458,18 @@ class Server {
             return ProtocolError{
                 .code = UnsupportedProtocolVersion,
                 .message = "Unsupported protocol version",
-                .data = Object{{.K = "supported", .V = Array{CurrentVersion}}, {.K = "requested", .V = *requested}}};
+                .data = Object{{.K = "supported", .V = Array{CurrentVersion}}, {.K = "requested", .V = *requested}},
+            };
         }
         if (!meta->getObject(CapabilitiesKey)) {
             return ProtocolError{.code = InvalidParameters, .message = std::string("Missing _meta ") + CapabilitiesKey};
         }
         if (method == "server/discover") {
-            result = Object{{.K = "supportedVersions", .V = Array{CurrentVersion}},
-                            {.K = "capabilities", .V = capabilities()},
-                            {.K = "instructions", .V = Instructions}};
+            result = Object{
+                {.K = "supportedVersions", .V = Array{CurrentVersion}},
+                {.K = "capabilities", .V = capabilities()},
+                {.K = "instructions", .V = Instructions},
+            };
         } else if (auto failed = handleMethod(method, params, result)) {
             return failed;
         }

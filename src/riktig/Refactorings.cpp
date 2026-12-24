@@ -28,6 +28,7 @@
 #include "llvm/Support/raw_ostream.h"
 
 #include <map>
+#include <utility>
 
 namespace riktig {
 
@@ -82,12 +83,19 @@ std::vector<Refactoring> makeRefactorings() {
         {
             .name = "make-method-static",
             .location = LocationKind::Cursor,
-            .options = {{.name = "receiverName",
-                         .flag = "receiver-name",
-                         .description = "The name of the new receiver parameter; by default `self`."},
-                        {.name = "pass",
-                         .flag = "pass",
-                         .description = "What is passed in: only `receiver`, the default, is supported."}},
+            .options =
+                {
+                    {
+                        .name = "receiverName",
+                        .flag = "receiver-name",
+                        .description = "The name of the new receiver parameter; by default `self`.",
+                    },
+                    {
+                        .name = "pass",
+                        .flag = "pass",
+                        .description = "What is passed in: only `receiver`, the default, is supported.",
+                    },
+                },
             .summary = "Makes an instance method static, taking its receiver as the first parameter.",
             .useWhen = "a method uses little of its object, is hard to test, or is to move to another class.",
             .covers = "The method's name.",
@@ -97,11 +105,16 @@ std::vector<Refactoring> makeRefactorings() {
         {
             .name = "move-static-member",
             .location = LocationKind::Cursor,
-            .options = {{.name = "target",
-                         .flag = "target",
-                         .required = true,
-                         .description = "The qualified name of the class or namespace to move to, such as "
-                                        "`shop::Pricing`."}},
+            .options =
+                {
+                    {
+                        .name = "target",
+                        .flag = "target",
+                        .required = true,
+                        .description = "The qualified name of the class or namespace to move to, such as "
+                                       "`shop::Pricing`.",
+                    },
+                },
             .summary =
                 "Moves a static member, or a namespace-scope function or variable, to another class or namespace "
                 "and updates every reference.",
@@ -113,10 +126,15 @@ std::vector<Refactoring> makeRefactorings() {
         {
             .name = "convert-to-instance-method",
             .location = LocationKind::Cursor,
-            .options = {{.name = "receiver",
-                         .flag = "receiver",
-                         .required = true,
-                         .description = "The name of the parameter that becomes the receiver."}},
+            .options =
+                {
+                    {
+                        .name = "receiver",
+                        .flag = "receiver",
+                        .required = true,
+                        .description = "The name of the parameter that becomes the receiver.",
+                    },
+                },
             .summary = "Makes a static method an instance method of the class that one of its parameters refers to.",
             .useWhen = "a static method works mostly on one of its parameters, whose type is yours to change.",
             .covers = "The method's name.",
@@ -127,19 +145,28 @@ std::vector<Refactoring> makeRefactorings() {
         {
             .name = "extract-object-from-arguments",
             .location = LocationKind::Cursor,
-            .options = {{.name = "parameters",
-                         .flag = "parameters",
-                         .type = OptionType::Names,
-                         .required = true,
-                         .description = "The names of the adjacent parameters to group."},
-                        {.name = "typeName",
-                         .flag = "type-name",
-                         .required = true,
-                         .description = "The name of the new type."},
-                        {.name = "parameterName",
-                         .flag = "parameter-name",
-                         .description = "The name of the new parameter; by default the type's name in "
-                                        "lowerCamelCase."}},
+            .options =
+                {
+                    {
+                        .name = "parameters",
+                        .flag = "parameters",
+                        .type = OptionType::Names,
+                        .required = true,
+                        .description = "The names of the adjacent parameters to group.",
+                    },
+                    {
+                        .name = "typeName",
+                        .flag = "type-name",
+                        .required = true,
+                        .description = "The name of the new type.",
+                    },
+                    {
+                        .name = "parameterName",
+                        .flag = "parameter-name",
+                        .description = "The name of the new parameter; by default the type's name in "
+                                       "lowerCamelCase.",
+                    },
+                },
             .summary = "Groups adjacent parameters of a function into a new aggregate type and updates the calls.",
             .useWhen = "the same parameters travel together, or a list of parameters is too long to read.",
             .covers = "The function's name.",
@@ -203,11 +230,16 @@ std::vector<Refactoring> makeRefactorings() {
         {
             .name = "replace-duplicate-method",
             .location = LocationKind::Cursor,
-            .options = {{.name = "keep",
-                         .flag = "keep",
-                         .type = OptionType::Location,
-                         .required = true,
-                         .description = "The name of the function to keep; its file is by default that of location."}},
+            .options =
+                {
+                    {
+                        .name = "keep",
+                        .flag = "keep",
+                        .type = OptionType::Location,
+                        .required = true,
+                        .description = "The name of the function to keep; its file is by default that of location.",
+                    },
+                },
             .summary =
                 "Redirects every call of a function to an identical function, `keep`, and deletes the duplicate.",
             .useWhen = "two functions are the same but for names, comments and layout.",
@@ -274,7 +306,8 @@ llvm::Expected<Position> parsePosition(const llvm::json::Value &value, llvm::Str
     const auto *object = value.getAsObject();
     std::optional<int64_t> line = object ? object->getInteger("line") : std::nullopt;
     std::optional<int64_t> column = object ? object->getInteger("column") : std::nullopt;
-    if (!line || !column || *line < 1 || *column < 1 || *line > UINT32_MAX || *column > UINT32_MAX) {
+    if (!line || !column || *line < 1 || *column < 1 || std::cmp_greater(*line, UINT32_MAX) ||
+        std::cmp_greater(*column, UINT32_MAX)) {
         return requestError("`" + name + "` needs a `line` and a `column` from 1.");
     }
     return Position{.line = static_cast<unsigned>(*line), .column = static_cast<unsigned>(*column)};
@@ -547,8 +580,10 @@ llvm::Expected<Outcome> runRequest(const Request &request) {
     if (request.options.getBoolean(ExperimentalOption) != true) {
         llvm::SmallString<256> root(request.workspace);
         llvm::sys::fs::make_absolute(root);
-        return Outcome{.result = RefactoringResult::refused(std::string(root), experimentalRefusal()),
-                       .workspace = std::nullopt};
+        return Outcome{
+            .result = RefactoringResult::refused(std::string(root), experimentalRefusal()),
+            .workspace = std::nullopt,
+        };
     }
     if (auto error = checkOptions(*refactoring, request.options)) {
         return std::move(*error);

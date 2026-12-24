@@ -288,7 +288,7 @@ class Parser {
         unsigned value = 0;
         size_t start = position_;
         while (!atEnd() && isAsciiDigit(pattern_[position_])) {
-            value = std::min(value * 10 + (pattern_[position_++] - '0'), MaximumRepetition + 1);
+            value = std::min((value * 10) + (pattern_[position_++] - '0'), MaximumRepetition + 1);
         }
         return position_ == start ? std::nullopt : std::optional(value);
     }
@@ -335,7 +335,10 @@ class Parser {
         // Tries to enter the repeated part before skipping it, unless lazy.
         auto split = [lazy](int enter, int skip) {
             return Instruction{
-                .operation = Operation::Split, .next = lazy ? skip : enter, .other = lazy ? enter : skip};
+                .operation = Operation::Split,
+                .next = lazy ? skip : enter,
+                .other = lazy ? enter : skip,
+            };
         };
         int length = static_cast<int>(part.size());
         Program program;
@@ -405,7 +408,7 @@ struct PatternRegex::Run {
             return thread.instruction * 9;
         }
         auto compare = [](size_t actual, size_t wanted) { return actual == Unset ? 0 : actual == wanted ? 1 : 2; };
-        return thread.instruction * 9 + compare(thread.groupStart, target->begin) * 3 +
+        return (thread.instruction * 9) + (compare(thread.groupStart, target->begin) * 3) +
                compare(thread.groupEnd, target->end);
     }
 
