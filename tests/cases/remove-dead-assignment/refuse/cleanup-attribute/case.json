@@ -1,0 +1,9 @@
+{
+  "refuse": "value-has-effect",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.attr.grammar]",
+    "C++ [stmt.dcl]"
+  ],
+  "notes": "The attribute runs a function at the end of the variable's scope."
+}

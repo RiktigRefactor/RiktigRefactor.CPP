@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [dcl.attr.unused]"
+  ],
+  "notes": "The attribute only silences a warning."
+}

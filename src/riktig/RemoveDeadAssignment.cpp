@@ -8,6 +8,7 @@
 #include "Verification.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
@@ -400,6 +401,13 @@ class UnitAnalysis {
         if (!type->isScalarType()) {
             return problem(codes::ValueHasEffect,
                            "The variable has a class type, so constructing or assigning it may have effects.");
+        }
+        for (const auto *attribute : variable->attrs()) {
+            if (!isa<UnusedAttr>(attribute)) {
+                return problem(codes::ValueHasEffect,
+                               "The variable has the attribute `" + attribute->getNormalizedFullName() +
+                                   "`, which may use the variable, as `cleanup` does at the end of its scope.");
+            }
         }
         auto body = fileRangeOf(context_, function->getBody()->getSourceRange());
         if (!body || body->file != file_) {
