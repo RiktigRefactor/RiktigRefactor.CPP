@@ -81,6 +81,12 @@ add_executable(riktig-cpp-explanations-test runner/ExplanationsTest.cpp)
 target_link_libraries(riktig-cpp-explanations-test PRIVATE riktigrefactor-cpp)
 add_test(NAME explanations COMMAND riktig-cpp-explanations-test "${CMAKE_SOURCE_DIR}/src/riktig/RefusalCodes.h")
 
+# The command line and the MCP server, as processes.
+add_executable(riktig-cpp-interface-test runner/InterfaceTest.cpp)
+target_link_libraries(riktig-cpp-interface-test PRIVATE riktigrefactor-cpp)
+add_dependencies(riktig-cpp-interface-test riktig-cpp)
+add_test(NAME interface COMMAND riktig-cpp-interface-test $<TARGET_FILE:riktig-cpp>)
+
 add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")
