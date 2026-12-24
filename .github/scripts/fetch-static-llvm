@@ -11,7 +11,7 @@ arch=$2
 destination=$3
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 version=$(sed -n 's/^"conda:clangdev" = "\(.*\)"$/\1/p' "$repo/.mise.toml")
-pinned_version=23.1.6
+pinned_version=23.1.7
 if [ "$version" != "$pinned_version" ]; then
     echo "[error] .mise.toml names LLVM $version but $0 pins the archives of $pinned_version; update the names and SHA256 sums here." >&2
     exit 1
@@ -19,15 +19,15 @@ fi
 
 case "$os-$arch" in
     linux-x64)     asset=LLVM-$version-Linux-X64.tar.zst
-                   sha256=59e14234f145927f982b50627e8bafaf2fca50151b7d973d6a0b40796ddcfe9a ;;
+                   sha256=bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0 ;;
     linux-arm64)   asset=LLVM-$version-Linux-ARM64.tar.zst
-                   sha256=be9ce7840a8f5273cb22305cc6227f737f05735d84df889dad0e123660902698 ;;
+                   sha256=c857d14fc85529a275f37299592886b6e15054200c33694527a07f34fc216260 ;;
     windows-x64)   asset=clang+llvm-$version-x86_64-pc-windows-msvc.tar.xz
-                   sha256=16af05919cf36958dfb4ddaa4fc4d9d4ff577f5daeb76bc112ea49cd8ced82b2 ;;
+                   sha256=3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0 ;;
     windows-arm64) asset=clang+llvm-$version-aarch64-pc-windows-msvc.tar.xz
-                   sha256=fa5a25df6a1405fdfb9942f4d5cc73bfc3b8b31cfd43ee2fbd43bd2e3168be01 ;;
+                   sha256=68c706884a3f12f1946affcb70f1b35563324a35c0a1c4b8daf1d50f2cb8fd9c ;;
     macos-*)       asset=llvm-project-$version.src.tar.xz
-                   sha256=d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da ;;
+                   sha256=dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c ;;
     *) echo "[error] Unknown platform $os-$arch" >&2; exit 1 ;;
 esac
 
