@@ -1,6 +1,6 @@
-# Extract constant
+# Extract Constant
 
-Extract constant moves a selected literal out of a function body into a named `constexpr` variable, and writes the name in place of the literal:
+Extract Constant moves a selected literal out of a function body into a named `constexpr` variable, and writes the name in place of the literal:
 
 ```cpp
 // Before
@@ -35,7 +35,7 @@ Replacing several occurrences of the same literal at once is not supported.
 
 ## Command
 
-Preview an Extract constant of the literal from line 12, column 19 up to (not including) column 21:
+Preview an Extract Constant of the literal from line 12, column 19 up to (not including) column 21:
 
 ```shell
 riktig-cpp extract-constant --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:21 --name seconds_per_minute

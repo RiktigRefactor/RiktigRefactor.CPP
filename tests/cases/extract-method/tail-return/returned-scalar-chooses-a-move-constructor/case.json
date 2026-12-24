@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]",
+    "C++ [over.match]"
+  ],
+  "notes": "The operand is first taken as an rvalue, which chooses `int &&`; a reference parameter is an lvalue."
+}

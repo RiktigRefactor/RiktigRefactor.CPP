@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]",
+    "C++ [class.ctor]"
+  ],
+  "notes": "The object is initialized at compile time only while the constructor can be."
+}

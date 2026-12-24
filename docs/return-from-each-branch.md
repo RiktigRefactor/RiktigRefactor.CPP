@@ -1,6 +1,6 @@
-# Return from each branch
+# Return from Each Branch
 
-Return from each branch turns the assignments that end the branches of an `if` / `else if` / `else` chain into `return` statements, and deletes the `return` that follows the chain:
+Return from Each Branch turns the assignments that end the branches of an `if` / `else if` / `else` chain into `return` statements, and deletes the `return` that follows the chain:
 
 ```cpp
 // Before
@@ -32,7 +32,7 @@ int score(int points, bool bonus) {
 Each branch must end by assigning the same scalar local variable (or by-value parameter) with a plain `=`, and the statement right after the `if` must be `return variable;`.
 Other assignments to the variable stay, including earlier ones that a branch still reads.
 The value's text is kept as it is, including line breaks.
-Follow it with Inline Variable or Remove dead assignment to remove what is left over.
+Follow it with Inline Variable or Remove Dead Assignment to remove what is left over.
 
 It refuses when it can't prove that the change keeps behaviour, for example when:
 
@@ -48,7 +48,7 @@ After the change, it re-parses the workspace and checks that the result compiles
 
 ## Command
 
-Preview a Return from each branch with the cursor on the variable in the `return` statement at line 12, column 12:
+Preview a Return from Each Branch with the cursor on the variable in the `return` statement at line 12, column 12:
 
 ```shell
 riktig-cpp return-from-each-branch --workspace build/compile_commands.json --file src/foo.cpp --at 12:12

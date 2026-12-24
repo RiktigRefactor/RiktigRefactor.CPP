@@ -1,6 +1,6 @@
-# Inline function
+# Inline Function
 
-Inline function replaces one call of a function with the function's body:
+Inline Function replaces one call of a function with the function's body:
 
 ```cpp
 // Before
@@ -32,7 +32,7 @@ After inlining, it re-parses the workspace and checks that the result compiles a
 
 ## Command
 
-Preview an Inline function of the call whose name is at line 12, column 15:
+Preview an Inline Function of the call whose name is at line 12, column 15:
 
 ```shell
 riktig-cpp inline-function --workspace build/compile_commands.json --file src/foo.cpp --at 12:15

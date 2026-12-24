@@ -30,6 +30,9 @@ inline constexpr const char *CapturedVariable = "captured-variable";
 inline constexpr const char *FunctionNameObserved = "function-name-observed";
 inline constexpr const char *UnevaluatedOperand = "unevaluated-operand";
 inline constexpr const char *BitField = "bit-field";
+inline constexpr const char *MissingReturn = "missing-return";
+inline constexpr const char *CopyElision = "copy-elision";
+inline constexpr const char *ConstantEvaluation = "constant-evaluation";
 
 inline constexpr const char *NotAnInstanceMethod = "not-an-instance-method";
 inline constexpr const char *VirtualDispatch = "virtual-dispatch";
@@ -80,26 +83,26 @@ inline constexpr const char *ReturnConversion = "return-conversion";
 inline constexpr const char *SignatureDiffers = "signature-differs";
 inline constexpr const char *NotEquivalent = "not-equivalent";
 
-// Remove dead assignment
+// Remove Dead Assignment
 inline constexpr const char *NotADeadAssignment = "not-a-dead-assignment";
 inline constexpr const char *VariableIsRead = "variable-is-read";
 inline constexpr const char *ValueHasEffect = "value-has-effect";
 inline constexpr const char *CommentWouldBeLost = "comment-would-be-lost";
 
-// Inline variable
+// Inline Variable
 inline constexpr const char *NotAssignedOnce = "not-assigned-once";
 inline constexpr const char *ValueNotStable = "value-not-stable";
 
-// Remove unused include
+// Remove Unused Include
 inline constexpr const char *NotAnInclude = "not-an-include";
 inline constexpr const char *NameIsUsed = "name-is-used";
 inline constexpr const char *IncludeHasSideEffects = "include-has-side-effects";
 
-// Introduce guard clause
+// Introduce Guard Clause
 inline constexpr const char *NoGuardForm = "no-guard-form";
 inline constexpr const char *UnsupportedLayout = "unsupported-layout";
 
-// Extract method
+// Extract Method
 inline constexpr const char *ConventionalName = "conventional-name";
 inline constexpr const char *UsesLocalDeclaration = "uses-local-declaration";
 inline constexpr const char *AccessWouldBeLost = "access-would-be-lost";

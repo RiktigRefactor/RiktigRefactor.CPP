@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "The `return` ends the nested lambda, not the enclosing function, so the call is a statement of its own."
+}

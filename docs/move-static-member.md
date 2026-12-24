@@ -1,6 +1,6 @@
-# Move static member
+# Move Static Member
 
-Move static member moves a static member function or `constexpr` static data member to another class, or a namespace-scope function or `constexpr` variable to another namespace, and updates every reference:
+Move Static Member moves a static member function or `constexpr` static data member to another class, or a namespace-scope function or `constexpr` variable to another namespace, and updates every reference:
 
 ```cpp
 // Before
@@ -20,7 +20,7 @@ double t = Pricing::total(order, 3);
 The declaration moves to the end of the target class, under its current access specifier, or to the end of the target namespace's block in the same file.
 An out-of-line definition stays where it is, with the target as its qualifier.
 Names in the moved code that were found through the source's scope are qualified, so they still name the same declarations.
-Together with Make method static, this moves a method to another class.
+Together with Make Method Static, this moves a method to another class.
 
 It refuses when, for example:
 

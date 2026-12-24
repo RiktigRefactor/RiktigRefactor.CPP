@@ -1,0 +1,9 @@
+{
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [basic.stc.auto]"
+  ],
+  "notes": "The storage of `result` lasts until the enclosing function's block ends, but only until the new callable returns."
+}

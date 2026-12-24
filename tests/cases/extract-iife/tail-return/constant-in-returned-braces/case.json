@@ -1,0 +1,10 @@
+{
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.init.list]",
+    "C++ [expr.const]"
+  ],
+  "notes": "A constant may be narrowed in braces when its value fits; a parameter may not."
+}

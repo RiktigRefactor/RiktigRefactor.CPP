@@ -25,7 +25,7 @@ struct ExtractObjectFromArgumentsRequest {
 RefactoringResult extractObjectFromArguments(const Workspace &workspace,
                                              const ExtractObjectFromArgumentsRequest &request);
 
-// The steps of Extract object from arguments, exposed so the tests' deliberately naive implementation can skip the
+// The steps of Extract Object from Arguments, exposed so the tests' deliberately naive implementation can skip the
 // checks.
 class ExtractObjectPlanner {
   public:

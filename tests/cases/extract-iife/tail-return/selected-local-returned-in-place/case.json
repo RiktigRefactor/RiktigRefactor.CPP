@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]",
+    "C++ [stmt.jump]"
+  ],
+  "notes": "With no `return` before the selection, the returned local is built or moved as before, and destroyed before the outer one."
+}

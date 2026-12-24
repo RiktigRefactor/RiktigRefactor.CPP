@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [basic.stc.auto]"
+  ],
+  "notes": "Destroying a `std::string` or `std::vector` reads nothing that a kept pointer refers to."
+}

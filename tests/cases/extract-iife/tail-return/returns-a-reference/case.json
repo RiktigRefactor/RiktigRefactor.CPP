@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.ref]"
+  ],
+  "notes": "The call is an lvalue that refers to the same object."
+}

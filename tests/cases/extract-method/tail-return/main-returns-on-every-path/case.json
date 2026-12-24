@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [basic.start.main]"
+  ],
+  "notes": "`main` may end with the call when no path runs off its end."
+}

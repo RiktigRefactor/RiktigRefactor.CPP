@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [except.throw]",
+    "C++ [dcl.attr.noreturn]",
+    "C++ [stmt.switch]",
+    "C++ [except.handle]"
+  ],
+  "notes": "A path ends with `return`, `throw`, a call of a function that does not return, or an endless loop; none runs off the end."
+}

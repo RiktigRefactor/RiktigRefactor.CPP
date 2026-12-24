@@ -170,8 +170,8 @@ void tryEveryPlace(const std::string &caseDirectory, llvm::StringRef refactoring
     auto trialDirectory = scratch + "/trial";
     fs::remove_directories(workspaceDirectory);
     copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
-    writeCompileCommands(workspaceDirectory);
-    if (!buildAndRun(workspaceDirectory).passed) {
+    writeCompileCommands(workspaceDirectory, DefaultLanguageStandard);
+    if (!buildAndRun(workspaceDirectory, DefaultLanguageStandard).passed) {
         llvm::outs() << "  the input does not pass its own assertion; skipped\n";
         return;
     }
@@ -201,7 +201,7 @@ void tryEveryPlace(const std::string &caseDirectory, llvm::StringRef refactoring
         ++accepted;
         copyWorkspace(workspaceDirectory, trialDirectory);
         applyResult(result, trialDirectory);
-        auto after = buildAndRun(trialDirectory);
+        auto after = buildAndRun(trialDirectory, DefaultLanguageStandard);
         if (!after.passed) {
             std::string files;
             for (const auto &file : listFiles(trialDirectory)) {

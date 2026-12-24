@@ -21,17 +21,17 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
     * [Rename](#rename)
     * [Extract Non-capturing Lambda / IIFE](#extract-non-capturing-lambda--iife)
     * [Extract Method](#extract-method)
-    * [Make method static](#make-method-static)
-    * [Move static member](#move-static-member)
-    * [Convert static method to instance method](#convert-static-method-to-instance-method)
-    * [Extract object from arguments](#extract-object-from-arguments)
-    * [Extract constant](#extract-constant)
-    * [Extract variable](#extract-variable)
-    * [Inline function](#inline-function)
-    * [Replace duplicate method](#replace-duplicate-method)
-    * [Replace parameter with value](#replace-parameter-with-value)
-    * [Return from each branch](#return-from-each-branch)
-    * [Unroll loop](#unroll-loop)
+    * [Make Method Static](#make-method-static)
+    * [Move Static Member](#move-static-member)
+    * [Convert Static Method to Instance Method](#convert-static-method-to-instance-method)
+    * [Extract Object from Arguments](#extract-object-from-arguments)
+    * [Extract Constant](#extract-constant)
+    * [Extract Variable](#extract-variable)
+    * [Inline Function](#inline-function)
+    * [Replace Duplicate Method](#replace-duplicate-method)
+    * [Replace Parameter with Value](#replace-parameter-with-value)
+    * [Return from Each Branch](#return-from-each-branch)
+    * [Unroll Loop](#unroll-loop)
   * [Using it](#using-it)
   * [Reporting issues](#reporting-issues)
   * [Building and testing](#building-and-testing)<!-- endToc -->
@@ -45,24 +45,24 @@ The tool has these refactorings:
 | [Rename](docs/rename.md) | 🟡 |
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
 | [Extract Method](docs/extract-method.md) | 🟡 |
-| [Make method static](docs/make-method-static.md) | 🟡 |
-| [Move static member](docs/move-static-member.md) | 🟡 |
-| [Convert static method to instance method](docs/convert-static-method-to-instance-method.md) | 🟡 |
-| [Extract object from arguments](docs/extract-object-from-arguments.md) | 🟡 |
-| [Replace duplicate method (C++: free function)](docs/replace-duplicate-method.md) | 🟡 |
-| [Replace parameter with value](docs/replace-parameter-with-value.md) | 🟡 |
-| [Return from each branch](docs/return-from-each-branch.md) | 🟡 |
-| [Unroll loop](docs/unroll-loop.md) | 🟡 |
-| [Extract constant](docs/extract-constant.md) | 🟡 |
-| [Extract variable](docs/extract-variable.md) | 🟡 |
-| [Inline function](docs/inline-function.md) | 🟡 |
-| Move to module level | N/A: C++ functions and variables already live at namespace scope; see Move static member |
-| Move to module | N/A: C++ has no per-file module; Move static member moves between classes and namespaces |
-| Extract generator | N/A: needs C++23 `std::generator` coroutines, whose frames change object lifetimes |
-| [Remove dead assignment](docs/remove-dead-assignment.md) | 🟡 |
-| [Inline variable](docs/inline-variable.md) | 🟡 |
-| [Remove unused import (C++: `#include`)](docs/remove-unused-include.md) | 🟡 |
-| [Introduce guard clause](docs/introduce-guard-clause.md) | 🟡 |
+| [Make Method Static](docs/make-method-static.md) | 🟡 |
+| [Move Static Member](docs/move-static-member.md) | 🟡 |
+| [Convert Static Method to Instance Method](docs/convert-static-method-to-instance-method.md) | 🟡 |
+| [Extract Object from Arguments](docs/extract-object-from-arguments.md) | 🟡 |
+| [Replace Duplicate Method (C++: free function)](docs/replace-duplicate-method.md) | 🟡 |
+| [Replace Parameter with Value](docs/replace-parameter-with-value.md) | 🟡 |
+| [Return from Each Branch](docs/return-from-each-branch.md) | 🟡 |
+| [Unroll Loop](docs/unroll-loop.md) | 🟡 |
+| [Extract Constant](docs/extract-constant.md) | 🟡 |
+| [Extract Variable](docs/extract-variable.md) | 🟡 |
+| [Inline Function](docs/inline-function.md) | 🟡 |
+| Move to Module Level | N/A: C++ functions and variables already live at namespace scope; see Move Static Member |
+| Move to Module | N/A: C++ has no per-file module; Move Static Member moves between classes and namespaces |
+| Extract Generator | N/A: needs C++23 `std::generator` coroutines, whose frames change object lifetimes |
+| [Remove Dead Assignment](docs/remove-dead-assignment.md) | 🟡 |
+| [Inline Variable](docs/inline-variable.md) | 🟡 |
+| [Remove Unused Import (C++: `#include`)](docs/remove-unused-include.md) | 🟡 |
+| [Introduce Guard Clause](docs/introduce-guard-clause.md) | 🟡 |
 
 ✅ available · 🚧 in development · 🟡 prototype: may change behavior of your program · ❌ not yet · N/A not applicable to C++
 
@@ -160,9 +160,9 @@ double invoice(double subtotal, double rate) {
 
 See more details in [docs/extract-method.md](docs/extract-method.md).
 
-### Make method static
+### Make Method Static
 
-Make method static turns an instance member function into a static one, with the receiver as its first parameter.
+Make Method Static turns an instance member function into a static one, with the receiver as its first parameter.
 
 #### Before
 
@@ -186,9 +186,9 @@ static double total(const Order &self, int qty) { return self.price * qty; }
 
 See more details in [docs/make-method-static.md](docs/make-method-static.md).
 
-### Move static member
+### Move Static Member
 
-Move static member moves a static member function or `constexpr` static data member to another class, or a namespace-scope function or `constexpr` variable to another namespace, and updates every reference.
+Move Static Member moves a static member function or `constexpr` static data member to another class, or a namespace-scope function or `constexpr` variable to another namespace, and updates every reference.
 
 #### Before
 
@@ -212,9 +212,9 @@ static double total(const Order &self, int qty) { return self.quantity * qty * O
 
 See more details in [docs/move-static-member.md](docs/move-static-member.md).
 
-### Convert static method to instance method
+### Convert Static Method to Instance Method
 
-Convert static method to instance method is the inverse of Make method static: a parameter of a static member function that is a reference to its own class becomes the receiver.
+Convert Static Method to Instance Method is the inverse of Make Method Static: a parameter of a static member function that is a reference to its own class becomes the receiver.
 
 #### Before
 
@@ -238,9 +238,9 @@ double total(int qty) const {
 
 See more details in [docs/convert-static-method-to-instance-method.md](docs/convert-static-method-to-instance-method.md).
 
-### Extract object from arguments
+### Extract Object from Arguments
 
-Extract object from arguments groups adjacent parameters of a function into a new aggregate type.
+Extract Object from Arguments groups adjacent parameters of a function into a new aggregate type.
 
 #### Before
 
@@ -264,9 +264,9 @@ double quote(int code, QuoteLine line) { return code + line.price * line.qty; }
 
 See more details in [docs/extract-object-from-arguments.md](docs/extract-object-from-arguments.md).
 
-### Extract constant
+### Extract Constant
 
-Extract constant moves a number, character, boolean or string literal in a function body to a `constexpr` variable before the function that holds it, and writes the constant's name in its place.
+Extract Constant moves a number, character, boolean or string literal in a function body to a `constexpr` variable before the function that holds it, and writes the constant's name in its place.
 
 #### Before
 
@@ -296,9 +296,9 @@ int to_minutes(int seconds) {
 
 See more details in [docs/extract-constant.md](docs/extract-constant.md).
 
-### Extract variable
+### Extract Variable
 
-Extract variable assigns a scalar expression to a new `auto` variable declared right before its statement, and uses the variable in its place, when the statement evaluates the expression once and nothing evaluated before it depends on it.
+Extract Variable assigns a scalar expression to a new `auto` variable declared right before its statement, and uses the variable in its place, when the statement evaluates the expression once and nothing evaluated before it depends on it.
 
 #### Before
 
@@ -323,9 +323,9 @@ return subtotal + shipping;
 
 See more details in [docs/extract-variable.md](docs/extract-variable.md).
 
-### Inline function
+### Inline Function
 
-Inline function replaces one call of a simple function with its returned expression, assigning the arguments to new locals named after the parameters.
+Inline Function replaces one call of a simple function with its returned expression, assigning the arguments to new locals named after the parameters.
 
 #### Before
 
@@ -351,9 +351,9 @@ int fence = (2 * (width + height)) + 1;
 
 See more details in [docs/inline-function.md](docs/inline-function.md).
 
-### Replace duplicate method
+### Replace Duplicate Method
 
-Replace duplicate method redirects every call of a function to an identical function and deletes the duplicate.
+Replace Duplicate Method redirects every call of a function to an identical function and deletes the duplicate.
 
 #### Before
 
@@ -393,9 +393,9 @@ int roomSize() {
 
 See more details in [docs/replace-duplicate-method.md](docs/replace-duplicate-method.md).
 
-### Replace parameter with value
+### Replace Parameter with Value
 
-Replace parameter with value removes a parameter that every call passes the same literal for, and declares it as the first local of the function.
+Replace Parameter with Value removes a parameter that every call passes the same literal for, and declares it as the first local of the function.
 
 #### Before
 
@@ -432,9 +432,9 @@ double total() {
 
 See more details in [docs/replace-parameter-with-value.md](docs/replace-parameter-with-value.md).
 
-### Return from each branch
+### Return from Each Branch
 
-Return from each branch turns the assignments that end each branch of an if / else chain into `return` statements, and deletes the `return` after the chain.
+Return from Each Branch turns the assignments that end each branch of an if / else chain into `return` statements, and deletes the `return` after the chain.
 
 #### Before
 
@@ -477,9 +477,9 @@ int score(int points, bool bonus) {
 
 See more details in [docs/return-from-each-branch.md](docs/return-from-each-branch.md).
 
-### Unroll loop
+### Unroll Loop
 
-Unroll loop replaces a loop that runs a small, known number of times with one block per iteration, each declaring its own copy of the loop variable.
+Unroll Loop replaces a loop that runs a small, known number of times with one block per iteration, each declaring its own copy of the loop variable.
 
 #### Before
 

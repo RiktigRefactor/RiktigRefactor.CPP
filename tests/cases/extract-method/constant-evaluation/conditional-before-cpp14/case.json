@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "languageStandard": "c++11",
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "In C++11 a constexpr function is one return statement, and so is the new function."
+}

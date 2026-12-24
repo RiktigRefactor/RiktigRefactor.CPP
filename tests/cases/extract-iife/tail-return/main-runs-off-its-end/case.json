@@ -1,0 +1,9 @@
+{
+  "refuse": "missing-return",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [basic.start.main]"
+  ],
+  "notes": "Running off the end of `main` returns 0; running off the end of another function that returns a value is undefined."
+}

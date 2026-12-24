@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "A deduced return type is written out as the type it stands for."
+}

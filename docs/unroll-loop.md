@@ -1,4 +1,4 @@
-# Unroll loop
+# Unroll Loop
 
 Replaces a `for` loop that runs a small, known number of times (1 to 10) with one block per iteration.
 Each block declares a fresh copy of the loop variable and then runs the body unchanged, so closures and other uses of the variable behave as before.
@@ -44,7 +44,7 @@ After unrolling, it re-parses the workspace and checks that the result compiles.
 
 ## Command
 
-Preview an Unroll loop of the loop whose header is at line 12, column 5:
+Preview an Unroll Loop of the loop whose header is at line 12, column 5:
 
 ```shell
 riktig-cpp unroll-loop --workspace build/compile_commands.json --file src/foo.cpp --at 12:5

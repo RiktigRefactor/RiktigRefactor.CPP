@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.ref]",
+    "C++ [basic.lval]"
+  ],
+  "notes": "The return type keeps its `&&`."
+}
