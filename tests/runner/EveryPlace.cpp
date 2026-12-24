@@ -7,6 +7,7 @@
 
 #include "Bindings.h"
 #include "CaseFiles.h"
+#include "Contexts.h"
 #include "ExtractIife.h"
 #include "ExtractMethod.h"
 #include "SourceText.h"
@@ -151,10 +152,13 @@ RefactoringResult refactorAt(const Workspace &workspace, llvm::StringRef refacto
                              const std::string &text) {
     auto from = positionOfOffset(text, place.begin);
     auto to = positionOfOffset(text, place.end);
-    if (refactoring == "extract-iife") {
-        return extractIife(workspace, ExtractIifeRequest{place.file, from, to, /*experimental=*/true});
-    }
-    return extractMethod(workspace, ExtractMethodRequest{place.file, from, to, newName, /*experimental=*/true});
+    FileOffset requested{.file = workspace.absolutePath(place.file), .offset = place.begin};
+    return runInEveryContext(workspace, {requested}, [&](const Workspace &seen) {
+        if (refactoring == "extract-iife") {
+            return extractIife(seen, ExtractIifeRequest{place.file, from, to, /*experimental=*/true});
+        }
+        return extractMethod(seen, ExtractMethodRequest{place.file, from, to, newName, /*experimental=*/true});
+    });
 }
 
 struct Tally {
@@ -182,8 +186,8 @@ void tryEveryPlace(const std::string &caseDirectory, llvm::StringRef refactoring
     std::set<Place> places;
     auto parsed = parse(*workspace, {});
     for (auto &unit : parsed.units) {
-        PlaceFinder(unit->getASTContext(), *workspace, places)
-            .TraverseDecl(unit->getASTContext().getTranslationUnitDecl());
+        PlaceFinder(unit->ast->getASTContext(), *workspace, places)
+            .TraverseDecl(unit->ast->getASTContext().getTranslationUnitDecl());
     }
     unsigned accepted = 0;
     for (const auto &place : places) {
