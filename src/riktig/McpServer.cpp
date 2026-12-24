@@ -542,10 +542,11 @@ int takeOverStandardOutput() {
 
 void serveMcp(const std::string &toolVersion) {
     llvm::sys::ChangeStdinToBinary();
-    llvm::raw_fd_ostream out(takeOverStandardOutput(), /*shouldClose=*/true);
+    int protocol = takeOverStandardOutput();
 #ifdef _WIN32
-    _setmode(out.get_fd(), 0x8000 /* binary */);
+    _setmode(protocol, 0x8000 /* binary */);
 #endif
+    llvm::raw_fd_ostream out(protocol, /*shouldClose=*/true);
     llvm::CrashRecoveryContext::Enable();
     Server server(toolVersion);
     std::string line;
