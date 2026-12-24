@@ -7,6 +7,12 @@ on:
     - cron: '23 3 * * *'
   workflow_dispatch:
 
+concurrency:
+  # A newer run of a branch or pull request cancels the older one. Each run on main has a group of its own, so none
+  # is cancelled or dropped while it waits.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build-and-test:
     # The tests take too long for the 15 minutes that a job may run on ubuntu-slim.
