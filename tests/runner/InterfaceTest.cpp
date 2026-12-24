@@ -90,6 +90,9 @@ Run run(const TestWorkspace &workspace, const std::vector<std::string> &argument
     std::string outputPath = join(workspace.directory, "stdout");
     std::string errorPath = join(workspace.directory, "stderr");
     write(inputPath, input);
+    // A redirect writes over an existing file without truncating it.
+    llvm::sys::fs::remove(outputPath);
+    llvm::sys::fs::remove(errorPath);
     std::vector<llvm::StringRef> argv{tool};
     argv.insert(argv.end(), arguments.begin(), arguments.end());
     std::optional<llvm::StringRef> redirects[] = {llvm::StringRef(inputPath), llvm::StringRef(outputPath),
