@@ -14,6 +14,9 @@ CMake writes it with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
 - `--apply` writes the changes to disk.
   It writes nothing when a file can't be written, has changed since the tool read it, or is reached through a symbolic link that leads out of the workspace.
 - `--json` prints the result using the shared protocol, without the diff.
+- `replace-duplicate-method` takes `--keep-at`, `--keep-file` and `--keep-selection-pattern` for the function to keep.
+- `--allow-caller-info-changes` is accepted by every refactoring but Rename, so that one command works in every language; this tool still refuses a change of caller information.
+- An option that the command does not take is a usage error.
 
 The exit code is 0 on success, 1 when the refactoring is refused, and 2 on a mistake in the request, such as an unknown file or option.
 Warnings about a successful result go to stderr, or are in the JSON result.
