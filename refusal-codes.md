@@ -9,7 +9,7 @@ A new code is listed in the release notes.
 
 | Code | Meaning | Next steps |
 |---|---|---|
-| `workspace-does-not-compile` | A translation unit in `compile_commands.json` has a compile error, so its bindings can't be trusted. | Fix the compile errors, or give a compile_commands.json whose commands compile.<br>Regenerate it if files or flags have changed since it was written. |
+| `input-has-errors` | A translation unit in `compile_commands.json` has a compile error, so its bindings can't be trusted. | Fix the compile errors, or give a compile_commands.json whose commands compile.<br>Regenerate it if files or flags have changed since it was written. |
 | `invalid-location` | The file can't be read, or the position is not in it. | Give a file of the workspace and a position in it.<br>Leave out the line and column, and give a selection pattern with one capturing group. |
 | `no-symbol` | There is no renameable symbol at the cursor. Inline Variable: the cursor is not on a local variable, or the variable is never used. Remove Unused Include: the cursor is not on an `#include` line. | Point at the identifier that the refactoring works on: see what its location must be.<br>Use a selection pattern with a group around that identifier. |
 | `ambiguous-symbol` | The identifier at the cursor refers to more than one symbol, such as an overload set in a `using` declaration. | Point at the declaration of the one you mean instead. |

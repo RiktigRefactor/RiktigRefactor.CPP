@@ -30,7 +30,7 @@ std::optional<RefusalReason> loadWorkspace(const Workspace &workspace, LoadedWor
     if (!loaded.parsed.parsedEveryTranslationUnit || !loaded.parsed.errors.empty()) {
         std::string firstError =
             loaded.parsed.errors.empty() ? "a translation unit could not be parsed" : loaded.parsed.errors[0];
-        return makeRefusal(codes::WorkspaceDoesNotCompile,
+        return makeRefusal(codes::InputHasErrors,
                            "The workspace must compile before it can be refactored; " + firstError + ".");
     }
     loaded.units = collectBindings(workspace, loaded.parsed);

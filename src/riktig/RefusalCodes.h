@@ -3,7 +3,7 @@
 // The source of truth for these codes and their meanings is refusal-codes.md.
 namespace riktig::refusal_codes {
 
-inline constexpr const char *WorkspaceDoesNotCompile = "workspace-does-not-compile";
+inline constexpr const char *InputHasErrors = "input-has-errors";
 inline constexpr const char *InvalidLocation = "invalid-location";
 inline constexpr const char *NoSymbol = "no-symbol";
 inline constexpr const char *AmbiguousSymbol = "ambiguous-symbol";

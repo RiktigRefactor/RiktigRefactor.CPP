@@ -857,7 +857,7 @@ std::optional<RefusalReason> SelectionAnalysis::parseAndCollect() {
     parsed_ = parse(workspace_, {});
     if (!parsed_.parsedEveryTranslationUnit || !parsed_.errors.empty()) {
         std::string firstError = parsed_.errors.empty() ? "a translation unit could not be parsed" : parsed_.errors[0];
-        return makeRefusal(codes::WorkspaceDoesNotCompile,
+        return makeRefusal(codes::InputHasErrors,
                            "The workspace must compile before it can be refactored; " + firstError + ".");
     }
     translationUnits_ = collectBindings(workspace_, parsed_);
