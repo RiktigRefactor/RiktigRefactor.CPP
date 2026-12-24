@@ -177,7 +177,7 @@ std::optional<RefusalReason> ConvertToInstanceMethodPlanner::findMethodAndReceiv
                            "`" + function->getNameAsString() + "` is not a static member of `" +
                                receiverClass_->getNameAsString() + "`, the receiver's class.",
                            rangeAt(context, declaration->getLocation()),
-                           "Move it into `" + receiverClass_->getNameAsString() + "` with Move static member first.");
+                           "Move it into `" + receiverClass_->getNameAsString() + "` with Move Static Member first.");
     }
     method_ = cast<CXXMethodDecl>(method->getCanonicalDecl());
     for (const auto *found : declarationsOf(loaded_, method_)) {

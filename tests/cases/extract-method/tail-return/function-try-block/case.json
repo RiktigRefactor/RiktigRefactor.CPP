@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "non-local-control-flow",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [except.pre]"
+  ],
+  "notes": "The compound statement of a function-try-block is not the function's body, but a part of it. The simple implementation passes: the refusal is for want of an argument."
+}

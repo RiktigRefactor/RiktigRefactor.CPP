@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [stmt.if]"
+  ],
+  "notes": "An `if` with a `return` in each branch does not run off the end."
+}

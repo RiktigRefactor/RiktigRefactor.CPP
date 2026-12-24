@@ -33,8 +33,8 @@ class MethodPlanner : public SelectionAnalysis {
     std::optional<RefusalReason> checkName();
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
-    // True when the last verify failed only because the new function is constexpr and its body can never be
-    // evaluated at compile time; the next writeEdits then leaves constexpr out.
+    // True when the last verify failed only because the new function is constexpr, and the enclosing lambda means the
+    // same when it is not; the next writeEdits then leaves constexpr out.
     bool dropConstexprThatCanNeverBeUsed();
 
     [[nodiscard]] const EditMap &edits() const { return plan_->edits(); }
@@ -42,10 +42,20 @@ class MethodPlanner : public SelectionAnalysis {
   private:
     enum class Form { FreeFunction, MemberDefinedInClass, MemberDefinedOutOfClass };
 
+    struct NewFunction {
+        const clang::FunctionDecl *definition = nullptr;
+        std::vector<const clang::CallExpr *> callsAtCallOffset;
+    };
+
     [[nodiscard]] std::optional<FileRange> selectionRange() const;
     std::optional<RefusalReason> placeDefinition();
     std::optional<RefusalReason> placeMemberDeclaration();
     void decideReturnType();
+    void decideConstexpr();
+    void refuseConstantEvaluation(const std::string &why);
+    [[nodiscard]] std::string constantEvaluationWouldBeLost(const std::string &why) const;
+    [[nodiscard]] NewFunction findNewFunction(const TranslationUnitBindings &unit) const;
+    std::optional<RefusalReason> checkConstexprCanBeUsed(const std::vector<TranslationUnitBindings> &after);
     [[nodiscard]] std::string returnTypeBeforeName() const {
         return returnType_ + (returnType_.ends_with('*') || returnType_.ends_with('&') ? "" : " ");
     }
@@ -63,6 +73,7 @@ class MethodPlanner : public SelectionAnalysis {
     std::string qualifiers_;            // such as " const"
     std::string qualifierInDefinition_; // such as "Order::"
     std::string returnType_;
+    std::string trailingReturnType_; // such as " -> int (&)[3]", when returnType_ is "auto"
 
     unsigned functionBegin_ = 0;
     unsigned insertAt_ = 0;
@@ -79,10 +90,11 @@ class MethodPlanner : public SelectionAnalysis {
     std::string definitionText_;
     std::string declarationText_;
     std::string callText_;
+    unsigned callOffsetInCallText_ = 0;
     unsigned nameOffsetInDefinition_ = 0;
     unsigned copyOffsetInDefinition_ = 0;
     unsigned copyLength_ = 0;
-    bool lastFailureWasConstexprNeverConstant_ = false;
+    bool canDropConstexpr_ = false;
 };
 
 } // namespace riktig

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "A lambda is constexpr without the keyword, so it is a constant for some arguments."
+}

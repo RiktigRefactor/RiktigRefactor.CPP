@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]",
+    "C++ [except.throw]"
+  ],
+  "notes": "`throw` moves from a local variable too."
+}

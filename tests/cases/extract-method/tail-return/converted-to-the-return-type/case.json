@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [conv]",
+    "C++ [except.handle]"
+  ],
+  "notes": "The new callable has the enclosing function's return type, so the operands are converted inside the selection's own `try`."
+}

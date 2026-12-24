@@ -1,6 +1,6 @@
-# Remove unused include
+# Remove Unused Include
 
-Remove unused include deletes an `#include` line that nothing needs:
+Remove Unused Include deletes an `#include` line that nothing needs:
 
 ```cpp
 // Before

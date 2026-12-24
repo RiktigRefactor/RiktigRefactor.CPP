@@ -20,6 +20,8 @@ class IifePlanner : public SelectionAnalysis {
     IifePlanner(const Workspace &workspace, const ExtractIifeRequest &request);
 
     void checkResultType();
+    // Refuses a selection that could be evaluated at compile time when the lambda might not be.
+    void checkConstantEvaluation();
     std::optional<RefusalReason> writeEdits();
     std::optional<RefusalReason> verify();
 
@@ -28,9 +30,11 @@ class IifePlanner : public SelectionAnalysis {
   private:
     EditMap edits_;
     unsigned headerLength_ = 0;
+    unsigned lambdaOffsetInHeader_ = 0;
     unsigned footerLength_ = 0;
     // After `[`, as in a subscript, the lambda's `[` would begin an attribute, so the call is parenthesized.
     bool parenthesized_ = false;
+    bool mustBeConstexpr_ = false;
 };
 
 } // namespace riktig

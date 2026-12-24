@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "The enclosing function is the lambda; `return` ends only it."
+}

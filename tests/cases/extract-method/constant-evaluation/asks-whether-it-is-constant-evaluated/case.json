@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]",
+    "C++ [meta.const.eval]"
+  ],
+  "notes": "The initializer is evaluated at compile time, so it never makes the call."
+}

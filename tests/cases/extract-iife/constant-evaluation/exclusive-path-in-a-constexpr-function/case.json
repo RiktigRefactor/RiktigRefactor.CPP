@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "The lambda is constexpr without the keyword, also when one of two exclusive paths calls a function that is not."
+}

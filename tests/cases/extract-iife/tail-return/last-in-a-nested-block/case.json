@@ -1,0 +1,9 @@
+{
+  "refuse": "non-local-control-flow",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [stmt.block]"
+  ],
+  "notes": "The selection ends a nested block, not the function's body."
+}

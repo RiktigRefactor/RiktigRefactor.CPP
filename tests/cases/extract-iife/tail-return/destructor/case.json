@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.dtor]"
+  ],
+  "notes": "A destructor can't return a value, not even a `void` one, so the call is not returned."
+}

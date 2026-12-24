@@ -12,6 +12,8 @@
 
 namespace riktig::cases {
 
+inline constexpr const char *DefaultLanguageStandard = "c++20";
+
 struct Failure {
     std::string message;
 };
@@ -31,7 +33,8 @@ bool isSourceFile(llvm::StringRef file);
 
 // Copies the input files, removing the cursor or selection markers.
 Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::string &workspaceDirectory);
-void writeCompileCommands(const std::string &workspaceDirectory);
+// The standard is written as in `-std=`.
+void writeCompileCommands(const std::string &workspaceDirectory, const std::string &languageStandard);
 
 struct ProgramOutcome {
     bool compiled = false;
@@ -39,7 +42,7 @@ struct ProgramOutcome {
     std::string log;
 };
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory);
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard);
 
 void applyResult(const RefactoringResult &result, const std::string &workspaceDirectory);
 std::string describeRefusal(const RefactoringResult &result);

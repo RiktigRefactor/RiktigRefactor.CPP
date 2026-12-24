@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]"
+  ],
+  "notes": "Every path returns, so the call is returned."
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "smaller"
+  },
+  "refuse": "uses-local-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "The enclosing function is declared before the place of the new function, but its deduced return type is known only after its first `return`."
+}

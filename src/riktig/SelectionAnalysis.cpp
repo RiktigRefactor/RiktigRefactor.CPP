@@ -201,39 +201,6 @@ class AliasFinder : public RecursiveASTVisitor<AliasFinder> {
     ASTContext &context_;
 };
 
-// Constructing an object runs code that can keep its address: a constructor that is not trivial, a default member
-// initializer, or a function whose result initializes it.
-bool constructionCanKeepItsAddress(const Expr *initializer) {
-    if (!initializer || !initializer->getType()->getBaseElementTypeUnsafe()->isRecordType()) {
-        return false;
-    }
-    struct Finder : RecursiveASTVisitor<Finder> {
-        bool found = false;
-        bool TraverseLambdaExpr(LambdaExpr *lambda) {
-            for (auto *initializer : lambda->capture_inits()) {
-                if (initializer) {
-                    TraverseStmt(initializer);
-                }
-            }
-            return true;
-        }
-        bool VisitCXXConstructExpr(CXXConstructExpr *construction) {
-            found = found || !construction->getConstructor()->isTrivial();
-            return true;
-        }
-        bool VisitCXXDefaultInitExpr(CXXDefaultInitExpr * /*unused*/) {
-            found = true;
-            return true;
-        }
-        bool VisitCallExpr(CallExpr *call) {
-            found = found || call->getType()->isRecordType();
-            return true;
-        }
-    } finder;
-    finder.TraverseStmt(const_cast<Expr *>(initializer));
-    return finder.found;
-}
-
 // Nothing of the full-expression runs after the expression but converting its value, so nothing else can observe a
 // temporary it creates being destroyed early, as a call that kept its address could.
 bool isWholeFullExpression(ASTContext &context, const Expr *expression) {
@@ -569,7 +536,8 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
             return true;
         }
         auto location = statement->getBeginLoc();
-        if (isa<ReturnStmt, CoreturnStmt>(statement)) {
+        if (isa<CoreturnStmt>(statement) ||
+            (isa<ReturnStmt>(statement) && !returnsOfTheCall.contains(cast<ReturnStmt>(statement)))) {
             breakControlFlow("`return`", location);
         } else if (isa<GotoStmt, IndirectGotoStmt>(statement)) {
             breakControlFlow("`goto`", location);
@@ -629,6 +597,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
 
     std::vector<const VarDecl *> variables;
     std::set<const VarDecl *> notOnlyRead;
+    std::set<const ReturnStmt *> returnsOfTheCall; // those that the call makes the enclosing function do
     bool needsThis = false;
     const Expr *selectedExpression = nullptr;
     bool selectionIsWholeFullExpression = false;
@@ -795,6 +764,37 @@ bool containsUnnameableType(QualType type) {
 
 } // namespace
 
+bool constructionCanKeepItsAddress(const Expr *initializer) {
+    if (!initializer || !initializer->getType()->getBaseElementTypeUnsafe()->isRecordType()) {
+        return false;
+    }
+    struct Finder : RecursiveASTVisitor<Finder> {
+        bool found = false;
+        bool TraverseLambdaExpr(LambdaExpr *lambda) {
+            for (auto *initializer : lambda->capture_inits()) {
+                if (initializer) {
+                    TraverseStmt(initializer);
+                }
+            }
+            return true;
+        }
+        bool VisitCXXConstructExpr(CXXConstructExpr *construction) {
+            found = found || !construction->getConstructor()->isTrivial();
+            return true;
+        }
+        bool VisitCXXDefaultInitExpr(CXXDefaultInitExpr * /*unused*/) {
+            found = true;
+            return true;
+        }
+        bool VisitCallExpr(CallExpr *call) {
+            found = found || call->getType()->isRecordType();
+            return true;
+        }
+    } finder;
+    finder.TraverseStmt(const_cast<Expr *>(initializer));
+    return finder.found;
+}
+
 SelectionAnalysis::SelectionAnalysis(const Workspace &workspace, std::string file, Position from, Position to,
                                      std::string callable)
     : workspace_(workspace), requestedFile_(std::move(file)), from_(from), to_(to), callable_(std::move(callable)) {}
@@ -896,6 +896,7 @@ void SelectionAnalysis::checkContext() {
                 return;
             }
             enclosingBody_ = function->getBody();
+            enclosingFunction_ = function;
             return;
         }
         if (const auto *lambda = parent.get<LambdaExpr>()) {
@@ -908,6 +909,7 @@ void SelectionAnalysis::checkContext() {
                 return;
             }
             enclosingBody_ = lambda->getBody();
+            enclosingFunction_ = lambda->getCallOperator();
             return;
         }
         if (const auto *statement = parent.get<Stmt>()) {
@@ -1154,7 +1156,7 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     if (containsUnnameableType(type) || mentionsTypeNamedByTheCompiler(type)) {
         return std::nullopt;
     }
-    bool isReference = type->isLValueReferenceType();
+    std::string referenceMark = type->isLValueReferenceType() ? " &" : type->isRValueReferenceType() ? " &&" : "";
     type = type.getNonReferenceType();
     auto policy = context_->getPrintingPolicy();
     policy.SuppressScope = false;
@@ -1171,8 +1173,8 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     if (auto written = specialization ? nameOfSpecialization(*context_, specialization, policy) : std::nullopt) {
         std::string declaration = qualifiers.empty() ? "" : qualifiers.getAsString(policy) + " ";
         declaration += *written + "::" + alias->getNameAsString();
-        if (isReference) {
-            declaration += " &";
+        if (!referenceMark.empty()) {
+            declaration += referenceMark;
         } else if (!name.empty()) {
             declaration += ' ';
         }
@@ -1187,8 +1189,10 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
         llvm::StringRef(printed).contains("(lambda")) {
         qualified = TypeName::getFullyQualifiedType(type.getCanonicalType(), *context_, false);
     }
-    if (isReference) {
+    if (referenceMark == " &") {
         qualified = context_->getLValueReferenceType(qualified);
+    } else if (referenceMark == " &&") {
+        qualified = context_->getRValueReferenceType(qualified);
     }
     std::string declaration;
     llvm::raw_string_ostream out(declaration);
@@ -1204,6 +1208,7 @@ std::optional<std::string> SelectionAnalysis::typeForParameter(const VarDecl *va
 void SelectionAnalysis::analyzeVariables() {
     SelectionAnalyzer analyzer(*this, *context_, expression_ != nullptr);
     analyzer.selectedExpression = expression_;
+    analyzer.returnsOfTheCall.insert(returns_.begin(), returns_.end());
     analyzer.selectionIsWholeFullExpression = expression_ && isWholeFullExpression(*context_, expression_);
     if (expression_) {
         analyzer.TraverseStmt(const_cast<Expr *>(expression_));
@@ -1216,6 +1221,12 @@ void SelectionAnalysis::analyzeVariables() {
     AliasFinder aliases(*context_);
     if (enclosingBody_) {
         aliases.TraverseStmt(const_cast<Stmt *>(enclosingBody_));
+    }
+    // A member initializer of a constructor can keep the address of a parameter, or bind a member to it.
+    if (const auto *constructor = dyn_cast_or_null<CXXConstructorDecl>(enclosingFunction_)) {
+        for (const auto *initializer : constructor->inits()) {
+            aliases.TraverseStmt(initializer->getInit());
+        }
     }
     // A variable that the selected expression refers to as a whole is returned by reference, so it can't be a copy.
     std::set<const VarDecl *> referredToByTheResult;
@@ -1230,12 +1241,19 @@ void SelectionAnalysis::analyzeVariables() {
             }
         }
     }
+    // A constant evaluation can't copy a variable that has no value yet, on a path where the selection does not read
+    // it.
+    auto mayHaveNoValueInAConstantEvaluation = [&](const VarDecl *variable) {
+        return enclosingFunction_ && enclosingFunction_->isConstexpr() && !isa<ParmVarDecl>(variable) &&
+               !variable->hasInit();
+    };
     passedVariables_ = analyzer.variables;
     for (const auto *variable : passedVariables_) {
         ExtractedParameter parameter;
         parameter.variable = variable;
         parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.contains(variable) ||
-                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable);
+                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable) ||
+                                mayHaveNoValueInAConstantEvaluation(variable);
         auto declaration = typeForParameter(variable, parameter.byReference);
         if (!declaration) {
             breakPrecondition(codes::TypeNotNameable,
@@ -1248,6 +1266,31 @@ void SelectionAnalysis::analyzeVariables() {
     }
 }
 
+ConstantEvaluation SelectionAnalysis::constantEvaluationOfTheSelection(Surroundings surroundings) const {
+    return expression_ ? constantEvaluationOf(*context_, {expression_}, surroundings)
+                       : constantEvaluationOf(*context_, statements_, surroundings);
+}
+
+const VarDecl *SelectionAnalysis::constantInitializedByTheSelection() const {
+    if (!expression_) {
+        return nullptr;
+    }
+    DynTypedNode node = DynTypedNode::create(*expression_);
+    while (true) {
+        auto parents = context_->getParents(node);
+        if (parents.size() != 1) {
+            return nullptr;
+        }
+        if (const auto *variable = parents[0].get<VarDecl>()) {
+            return variable->isUsableInConstantExpressions(*context_) ? variable : nullptr;
+        }
+        if (!parents[0].get<Expr>()) {
+            return nullptr;
+        }
+        node = parents[0];
+    }
+}
+
 std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
     if (auto refusal = findSelection()) {
         if (!file_.empty() && end_ > start_) {
@@ -1257,12 +1300,14 @@ std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
     }
     checkPreprocessor();
     checkContext();
+    findReturns();
     if (expression_) {
         checkExpressionSelection();
     } else {
         checkStatementSelection();
     }
     analyzeVariables();
+    checkReturns();
     return std::nullopt;
 }
 

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "destructor-timing",
+  "spec": [
+    "C++ [class.dtor]"
+  ],
+  "notes": "The deleter of an outer unique_ptr reads a selected local when the enclosing function ends."
+}

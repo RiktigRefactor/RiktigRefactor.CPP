@@ -23,7 +23,7 @@ struct MakeMethodStaticRequest {
 
 RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodStaticRequest &request);
 
-// The steps of Make method static, exposed so the tests' deliberately naive implementation can skip the checks.
+// The steps of Make Method Static, exposed so the tests' deliberately naive implementation can skip the checks.
 class MakeMethodStaticPlanner {
   public:
     MakeMethodStaticPlanner(const Workspace &workspace, MakeMethodStaticRequest request);

@@ -1,0 +1,9 @@
+{
+  "refuse": "missing-return",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.enum]",
+    "C++ [stmt.switch]"
+  ],
+  "notes": "An enumeration can hold a value with no enumerator, so the end can be reached. That is undefined in the enclosing function too, so no program can show it."
+}

@@ -1,0 +1,9 @@
+{
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.copy.elision]"
+  ],
+  "notes": "`return` moves from a local variable, or builds it in place; from a reference parameter it copies."
+}

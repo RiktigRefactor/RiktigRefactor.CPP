@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [class.access]",
+    "C++ [class.nest]"
+  ],
+  "notes": "The return type is a private member of the class, so the new callable needs the access of the class."
+}

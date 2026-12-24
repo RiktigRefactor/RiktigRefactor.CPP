@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "destructor-timing",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [except.ctor]"
+  ],
+  "notes": "GCC destroys the result after the outer variables in the enclosing function, and before them when the selection has its own function. Clang, which runs these tests, does not destroy it at all."
+}

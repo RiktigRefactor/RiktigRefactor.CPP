@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]"
+  ],
+  "notes": "Running off the end of a function that returns `void` is the same as `return;`, and `return` may have a `void` operand."
+}

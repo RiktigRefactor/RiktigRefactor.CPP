@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "type-not-nameable",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [basic.fundamental]",
+    "C++ [dcl.spec.auto]"
+  ],
+  "notes": "`long` here is another type on another target, so writing it out is right only for this one. The simple implementation passes on this target."
+}

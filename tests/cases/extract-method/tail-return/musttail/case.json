@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [dcl.attr]"
+  ],
+  "notes": "`[[clang::musttail]]` needs the caller and the function it calls to have the same signature."
+}

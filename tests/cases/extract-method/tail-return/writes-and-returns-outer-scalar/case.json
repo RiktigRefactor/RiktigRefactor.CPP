@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [stmt.jump]"
+  ],
+  "notes": "The outer variable is passed by reference; its value is read before the guard's destructor writes it, as before."
+}
