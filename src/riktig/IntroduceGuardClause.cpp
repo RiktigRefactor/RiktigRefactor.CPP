@@ -529,7 +529,7 @@ RefactoringResult introduceGuardClause(const Workspace &workspace, const Introdu
         return refuse(makeRefusal(codes::InvalidLocation, "The position is not in the file."));
     }
     for (auto &unit : loaded.units) {
-        if (!unitCovers(unit, file)) {
+        if (unit.timesCompiled(file, *cursor) == 0) {
             continue;
         }
         IfAtCursorFinder finder;
@@ -540,6 +540,7 @@ RefactoringResult introduceGuardClause(const Workspace &workspace, const Introdu
         if (finder.found) {
             return GuardClauseIntroducer(workspace, loaded, unit, finder.found, file, text, request.naive).run();
         }
+        break;
     }
     return refuse(makeRefusal(codes::NoGuardForm, "The cursor is not on an if statement.",
                               rangeOf(workspace, FileOffset{.file = file, .offset = *cursor})));

@@ -1,0 +1,22 @@
+{
+  "options": {
+    "newName": "successor"
+  },
+  "commands": [
+    {
+      "file": "count.cpp"
+    },
+    {
+      "file": "count.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    },
+    {
+      "file": "main.cpp"
+    }
+  ],
+  "spec": [
+    "C++ [lex.phases]"
+  ]
+}

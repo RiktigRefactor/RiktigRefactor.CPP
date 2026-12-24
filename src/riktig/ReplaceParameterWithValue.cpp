@@ -124,6 +124,9 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         return refuse(makeRefusal(codes::InvalidParameter, "The parameter is not a function's parameter.", tokenRange));
     }
     const auto *canonical = cast<FunctionDecl>(function->getCanonicalDecl());
+    if (auto refusal = checkSameInEveryUnit(workspace, loaded, canonical)) {
+        return refuse(*refusal);
+    }
     unsigned index = parameter->getFunctionScopeIndex();
     const std::string functionName = canonical->getNameAsString();
     const std::string parameterName = parameter->getNameAsString();

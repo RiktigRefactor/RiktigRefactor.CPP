@@ -363,9 +363,8 @@ bool alwaysUsesAMutableGlobalVariable(const Workspace &workspace, const Function
     });
 }
 
-std::optional<std::string>
-variableThatLostItsConstantInitialization(const std::vector<TranslationUnitBindings> &before,
-                                          const std::vector<TranslationUnitBindings> &after) {
+std::optional<std::string> variableThatLostItsConstantInitialization(const TranslationUnitList &before,
+                                                                     const TranslationUnitList &after) {
     auto constantsIn = [](const TranslationUnitBindings &unit) {
         std::map<std::string, int> constants;
         for (const auto *declaration : unit.declarations) {
@@ -385,15 +384,14 @@ variableThatLostItsConstantInitialization(const std::vector<TranslationUnitBindi
         return constants;
     };
     for (const auto &unitBefore : before) {
-        for (const auto &unitAfter : after) {
-            if (unitBefore.mainFile != unitAfter.mainFile) {
-                continue;
-            }
-            auto constantsAfter = constantsIn(unitAfter);
-            for (const auto &[name, count] : constantsIn(unitBefore)) {
-                if (constantsAfter[name] < count) {
-                    return name;
-                }
+        const auto *unitAfter = after.counterpartOf(unitBefore);
+        if (!before.isVerified(unitBefore) || !unitAfter || unitAfter == &unitBefore) {
+            continue;
+        }
+        auto constantsAfter = constantsIn(*unitAfter);
+        for (const auto &[name, count] : constantsIn(unitBefore)) {
+            if (constantsAfter[name] < count) {
+                return name;
             }
         }
     }

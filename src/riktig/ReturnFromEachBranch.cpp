@@ -184,7 +184,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
     TranslationUnitBindings *unit = nullptr;
     Candidate candidate;
     for (auto &each : loaded.units) {
-        if (!unitCovers(each, file)) {
+        if (each.timesCompiled(file, *cursor) == 0) {
             continue;
         }
         CandidateFinder finder;
@@ -195,8 +195,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         if (finder.found.statement) {
             unit = &each;
             candidate = finder.found;
-            break;
         }
+        break;
     }
     if (!candidate.statement) {
         return refuse(makeRefusal(codes::NotAReturnedVariable,

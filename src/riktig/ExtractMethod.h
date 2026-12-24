@@ -56,7 +56,7 @@ class MethodPlanner : public SelectionAnalysis {
     void refuseConstantEvaluation(const std::string &why);
     [[nodiscard]] std::string constantEvaluationWouldBeLost(const std::string &why) const;
     [[nodiscard]] NewFunction findNewFunction(const TranslationUnitBindings &unit) const;
-    std::optional<RefusalReason> checkConstexprCanBeUsed(const std::vector<TranslationUnitBindings> &after);
+    std::optional<RefusalReason> checkConstexprCanBeUsed(const TranslationUnitList &after);
     [[nodiscard]] std::string returnTypeBeforeName() const {
         return returnType_ + (returnType_.ends_with('*') || returnType_.ends_with('&') ? "" : " ");
     }

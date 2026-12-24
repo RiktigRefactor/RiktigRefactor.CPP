@@ -41,7 +41,7 @@ ConstantEvaluation constantEvaluationOf(const clang::ASTContext &context, llvm::
 bool alwaysUsesAMutableGlobalVariable(const Workspace &workspace, const clang::FunctionDecl *function);
 
 // A variable of the workspace whose initialization was constant before and is dynamic after.
-std::optional<std::string> variableThatLostItsConstantInitialization(const std::vector<TranslationUnitBindings> &before,
-                                                                     const std::vector<TranslationUnitBindings> &after);
+std::optional<std::string> variableThatLostItsConstantInitialization(const TranslationUnitList &before,
+                                                                     const TranslationUnitList &after);
 
 } // namespace riktig

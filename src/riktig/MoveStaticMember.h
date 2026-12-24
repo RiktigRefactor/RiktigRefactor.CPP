@@ -36,7 +36,7 @@ class MoveStaticMemberPlanner {
     std::optional<RefusalReason> verify();
 
     [[nodiscard]] const EditPlan &plan() const { return plan_; }
-    [[nodiscard]] const std::vector<TranslationUnitBindings> &units() const { return loaded_.units; }
+    [[nodiscard]] const TranslationUnitList &units() const { return loaded_.units; }
     [[nodiscard]] std::vector<const clang::NamedDecl *> changedDeclarations() const {
         return {declarations_.begin(), declarations_.end()};
     }

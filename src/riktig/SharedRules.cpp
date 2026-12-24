@@ -164,8 +164,7 @@ struct CallerInformationFinder : RecursiveASTVisitor<CallerInformationFinder> {
 
 } // namespace
 
-std::optional<RefusalReason> checkFunctionCanChange(const Workspace &workspace,
-                                                    const std::vector<TranslationUnitBindings> &units,
+std::optional<RefusalReason> checkFunctionCanChange(const Workspace &workspace, const TranslationUnitList &units,
                                                     const std::vector<const NamedDecl *> &declarations,
                                                     bool movesToAnotherFile) {
     for (const auto *declaration : declarations) {

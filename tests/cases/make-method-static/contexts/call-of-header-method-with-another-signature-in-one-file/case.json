@@ -1,0 +1,6 @@
+{
+  "refuse": "contexts-differ",
+  "spec": [
+    "C++ [basic.def.odr]"
+  ]
+}

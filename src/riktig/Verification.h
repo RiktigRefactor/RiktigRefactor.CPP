@@ -34,8 +34,7 @@ struct BindingExpectations {
 
 // The re-binding check: every binding recorded before the edits must be recorded after them, at the moved
 // location, binding the same declarations, and no other binding may appear.
-std::optional<BindingDifference> compareBindings(const std::vector<TranslationUnitBindings> &before,
-                                                 const std::vector<TranslationUnitBindings> &after,
+std::optional<BindingDifference> compareBindings(const TranslationUnitList &before, const TranslationUnitList &after,
                                                  const EditMap &edits, const BindingExpectations &expectations);
 
 DeclIdentity moved(const EditMap &edits, const DeclIdentity &identity);

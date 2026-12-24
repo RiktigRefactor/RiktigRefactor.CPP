@@ -457,12 +457,15 @@ void collectPreprocessorFacts(const Workspace &workspace, ASTUnit &unit, Transla
     for (const auto &macro : preprocessor.macros()) {
         out.macroNames.insert(macro.first->getName().str());
     }
+    std::map<FileID, std::vector<std::pair<unsigned, unsigned>>> skippedByInclusion;
     if (auto *record = preprocessor.getPreprocessingRecord()) {
         for (const auto &range : record->getSkippedRanges()) {
             auto begin = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(range.getBegin()));
             auto end = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(range.getEnd()));
             if (begin && end && begin->file == end->file && workspace.contains(begin->file)) {
                 out.skippedRanges[begin->file].emplace_back(begin->offset, end->offset);
+                skippedByInclusion[sourceManager.getFileID(sourceManager.getExpansionLoc(range.getBegin()))]
+                    .emplace_back(begin->offset, end->offset);
             }
         }
         for (auto *entity : *record) {
@@ -484,20 +487,55 @@ void collectPreprocessorFacts(const Workspace &workspace, ASTUnit &unit, Transla
             out.workspaceFiles.insert(std::string(path));
         }
     }
+    for (unsigned index = 1; index < sourceManager.local_sloc_entry_size(); ++index) {
+        const auto &entry = sourceManager.getLocalSLocEntry(index);
+        if (!entry.isFile()) {
+            continue;
+        }
+        auto file = sourceManager.getFileID(SourceLocation::getFromRawEncoding(entry.getOffset()));
+        if (auto path = absolutePathOfFile(sourceManager, file); workspace.contains(path)) {
+            out.inclusions[path].push_back(skippedByInclusion[file]);
+        }
+    }
 }
 
 } // namespace
 
-std::vector<TranslationUnitBindings> collectBindings(const Workspace &workspace, ParsedWorkspace &parsed) {
-    std::vector<TranslationUnitBindings> result;
+unsigned TranslationUnitBindings::timesCompiled(const std::string &file, unsigned offset) const {
+    auto found = inclusions.find(file);
+    if (found == inclusions.end()) {
+        return 0;
+    }
+    return llvm::count_if(found->second, [&](const auto &skipped) {
+        return llvm::none_of(skipped,
+                             [&](const auto &range) { return range.first <= offset && offset < range.second; });
+    });
+}
+
+const TranslationUnitBindings *TranslationUnitList::counterpartOf(const TranslationUnitBindings &unit) const {
+    for (const auto &candidate : *this) {
+        if (candidate.contextIndex == unit.contextIndex) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+TranslationUnitList collectBindings(const Workspace &workspace, ParsedWorkspace &parsed) {
+    TranslationUnitList result;
+    result.onlyFirstIsVerified = parsed.onlyFirstIsVerified;
     for (auto &unit : parsed.units) {
-        TranslationUnitBindings bindings;
-        bindings.unit = unit.get();
-        bindings.mainFile = normalizedAbsolutePath(unit->getMainFileName(), workspace.root());
-        BindingVisitor visitor(workspace, unit->getASTContext(), bindings);
-        visitor.TraverseDecl(unit->getASTContext().getTranslationUnitDecl());
-        collectPreprocessorFacts(workspace, *unit, bindings);
-        result.push_back(std::move(bindings));
+        if (!unit->bindings) {
+            auto bindings = std::make_shared<TranslationUnitBindings>();
+            bindings->contextIndex = unit->contextIndex;
+            bindings->unit = unit->ast.get();
+            bindings->mainFile = normalizedAbsolutePath(unit->ast->getMainFileName(), workspace.root());
+            BindingVisitor visitor(workspace, unit->ast->getASTContext(), *bindings);
+            visitor.TraverseDecl(unit->ast->getASTContext().getTranslationUnitDecl());
+            collectPreprocessorFacts(workspace, *unit->ast, *bindings);
+            unit->bindings = std::move(bindings);
+        }
+        result.add(unit->bindings);
     }
     return result;
 }

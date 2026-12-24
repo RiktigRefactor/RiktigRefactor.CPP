@@ -187,9 +187,8 @@ void checkWorkspace(DoctorReport &report, const std::optional<std::string> &work
         return;
     }
     report.workspace = {.status = "loaded", .detail = ""};
-    report.workspaceLoadedWith =
-        "compile_commands.json (" + std::to_string(loaded->translationUnits().size()) +
-        (loaded->translationUnits().size() == 1 ? " translation unit)" : " translation units)");
+    report.workspaceLoadedWith = "compile_commands.json (" + std::to_string(loaded->contexts().size()) +
+                                 (loaded->contexts().size() == 1 ? " translation unit)" : " translation units)");
 }
 
 bool isGitMarker(const llvm::Twine &directory) {

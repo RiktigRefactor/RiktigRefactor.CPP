@@ -79,8 +79,7 @@ struct SkippedCode {
     }
 };
 
-SkippedCode skippedCodeOf(const Workspace &workspace, const std::vector<TranslationUnitBindings> &units,
-                          const FileOverlay &overlay) {
+SkippedCode skippedCodeOf(const Workspace &workspace, const TranslationUnitList &units, const FileOverlay &overlay) {
     SkippedCode result;
     for (const auto &unit : units) {
         for (const auto &[file, ranges] : unit.skippedRanges) {
@@ -127,8 +126,7 @@ bool canBePasted(llvm::StringRef name, const std::set<std::string> &pieces) {
 
 } // namespace
 
-std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &workspace,
-                                                           const std::vector<TranslationUnitBindings> &units,
+std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &workspace, const TranslationUnitList &units,
                                                            const std::set<std::string> &names,
                                                            const FileOverlay &overlay) {
     std::set<std::string> files;
@@ -219,8 +217,7 @@ std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &work
     return std::nullopt;
 }
 
-std::optional<RefusalReason> checkNoLinkerTextNames(const Workspace &workspace,
-                                                    const std::vector<TranslationUnitBindings> &units,
+std::optional<RefusalReason> checkNoLinkerTextNames(const Workspace &workspace, const TranslationUnitList &units,
                                                     const std::set<std::string> &names) {
     for (const auto &unit : units) {
         for (const auto &[location, text] : unit.linkerTexts) {
@@ -439,8 +436,7 @@ static bool isLibrarySymbol(llvm::StringRef name) {
     return symbols.contains(name);
 }
 
-std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace,
-                                                      const std::vector<TranslationUnitBindings> &units,
+std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace, const TranslationUnitList &units,
                                                       const std::vector<const clang::NamedDecl *> &targets,
                                                       const std::set<std::string> &names) {
     const clang::NamedDecl *plainlyNamed = nullptr;

@@ -1,6 +1,7 @@
 #include "Workspace.h"
 
 #include <algorithm>
+#include <set>
 
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/FileManager.h"
@@ -9,6 +10,7 @@
 #include "clang/Tooling/ArgumentsAdjusters.h"
 #include "clang/Tooling/JSONCompilationDatabase.h"
 #include "clang/Tooling/Tooling.h"
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallString.h"
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/MemoryBuffer.h"
@@ -74,6 +76,16 @@ static std::string commonDirectory(llvm::StringRef first, llvm::StringRef second
     return std::string(common);
 }
 
+// Two entries that differ only in the files they write compile the same program.
+static std::vector<std::string> whatDecidesTheMeaning(const clang::tooling::CompileCommand &command,
+                                                      const std::string &file) {
+    auto arguments = clang::tooling::getClangStripOutputAdjuster()(command.CommandLine, command.Filename);
+    arguments = clang::tooling::getClangStripDependencyFileAdjuster()(arguments, command.Filename);
+    arguments.push_back(command.Directory);
+    arguments.push_back(file);
+    return arguments;
+}
+
 llvm::Expected<Workspace> Workspace::load(llvm::StringRef compileCommandsPath) {
     llvm::SmallString<256> absolute(compileCommandsPath);
     if (auto error = llvm::sys::fs::make_absolute(absolute)) {
@@ -97,17 +109,27 @@ llvm::Expected<Workspace> Workspace::load(llvm::StringRef compileCommandsPath) {
     }
     Workspace workspace;
     std::string root(llvm::sys::path::parent_path(absolute));
-    for (const auto &command : database->getAllCompileCommands()) {
+    std::vector<CompilationContext> contexts;
+    std::set<std::vector<std::string>> known;
+    for (auto &command : database->getAllCompileCommands()) {
         auto file = normalizedAbsolutePath(command.Filename, command.Directory);
-        if (std::ranges::find(workspace.translationUnits_, file) == workspace.translationUnits_.end()) {
-            workspace.translationUnits_.push_back(file);
-        }
         root = commonDirectory(root, llvm::sys::path::parent_path(file));
+        if (known.insert(whatDecidesTheMeaning(command, file)).second) {
+            contexts.push_back({.file = std::move(file), .command = std::move(command)});
+        }
     }
     workspace.root_ = root;
-    workspace.database_ = std::move(database);
+    workspace.contexts_ = std::make_shared<const std::vector<CompilationContext>>(std::move(contexts));
     return workspace;
 }
+
+Workspace Workspace::seenFrom(size_t contextIndex) const {
+    Workspace seen = *this;
+    seen.seenFrom_ = contextIndex;
+    return seen;
+}
+
+void Workspace::forgetParses() const { parses_->clear(); }
 
 bool Workspace::contains(llvm::StringRef absolutePath) const {
     llvm::StringRef path(absolutePath);
@@ -179,51 +201,112 @@ class ErrorCollector : public clang::DiagnosticConsumer {
     std::vector<std::string> &errors_;
 };
 
+// Holds one command, where a compilation database holds every command for a file.
+class OneCommand : public clang::tooling::CompilationDatabase {
+  public:
+    explicit OneCommand(clang::tooling::CompileCommand command) : command_(std::move(command)) {}
+
+    [[nodiscard]] std::vector<clang::tooling::CompileCommand> getCompileCommands(llvm::StringRef) const override {
+        return {command_};
+    }
+
+  private:
+    clang::tooling::CompileCommand command_;
+};
+
+// Each translation unit gets its own file manager whose working directory is the compile command's directory,
+// so relative file names can be made absolute after parsing.
+std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay) {
+    const auto &context = workspace.contexts()[contextIndex];
+    auto parsed = std::make_shared<ParsedUnit>();
+    parsed->contextIndex = contextIndex;
+    ErrorCollector collector(parsed->errors);
+    auto memory = llvm::makeIntrusiveRefCnt<llvm::vfs::InMemoryFileSystem>();
+    for (const auto &[path, content] : overlay) {
+        memory->addFile(path, 0, llvm::MemoryBuffer::getMemBufferCopy(content, path));
+    }
+    auto fileSystem = llvm::makeIntrusiveRefCnt<llvm::vfs::OverlayFileSystem>(llvm::vfs::getRealFileSystem());
+    fileSystem->pushOverlay(memory);
+    clang::FileSystemOptions options;
+    options.WorkingDir = context.command.Directory;
+    auto files = llvm::makeIntrusiveRefCnt<clang::FileManager>(options, fileSystem);
+    OneCommand database(context.command);
+    clang::tooling::ClangTool tool(database, {context.file}, std::make_shared<clang::PCHContainerOperations>(),
+                                   fileSystem, files);
+    tool.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
+        {"-resource-dir=" + clangResourceDirectory(), "-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
+        clang::tooling::ArgumentInsertPosition::END));
+    tool.setDiagnosticConsumer(&collector);
+    std::vector<std::unique_ptr<clang::ASTUnit>> units;
+    if (tool.buildASTs(units) != 0 || units.size() != 1) {
+        return parsed;
+    }
+    auto &sources = units.front()->getSourceManager();
+    for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
+        auto path = normalizedAbsolutePath(file->first.getName(), options.WorkingDir);
+        if (!workspace.contains(path) || overlay.contains(path)) {
+            continue;
+        }
+        if (auto buffer = sources.getMemoryBufferForFileOrNone(file->first)) {
+            workspace.recordAnalyzedText(path, buffer->getBuffer());
+        }
+    }
+    units.front()->getDiagnostics().setClient(new clang::IgnoringDiagConsumer(), /*ShouldOwnClient=*/true);
+    parsed->ast = std::move(units.front());
+    return parsed;
+}
+
+bool readsAny(const Workspace &workspace, const ParsedUnit &unit, const FileOverlay &overlay) {
+    if (!unit.ast) {
+        return true;
+    }
+    auto &sources = unit.ast->getSourceManager();
+    const auto &directory = workspace.contexts()[unit.contextIndex].command.Directory;
+    for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
+        if (overlay.contains(normalizedAbsolutePath(file->first.getName(), directory))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
-    ParsedWorkspace parsed;
-    ErrorCollector collector(parsed.errors);
-    // Each translation unit gets its own file manager whose working directory is the compile command's directory,
-    // so relative file names can be made absolute after parsing.
-    for (const auto &translationUnit : workspace.translationUnits()) {
-        auto memory = llvm::makeIntrusiveRefCnt<llvm::vfs::InMemoryFileSystem>();
-        for (const auto &[path, content] : overlay) {
-            memory->addFile(path, 0, llvm::MemoryBuffer::getMemBufferCopy(content, path));
+    // The unedited workspace, and the last two results of edits: a refactoring may try a second form.
+    constexpr size_t ParsesKept = 3;
+    auto &parses = *workspace.parses_;
+    auto known = llvm::find_if(parses, [&](const auto &parse) { return parse.overlay == overlay; });
+    if (known == parses.end()) {
+        if (parses.size() == ParsesKept) {
+            parses.erase(parses.begin() + (parses.front().overlay.empty() ? 1 : 0));
         }
-        auto fileSystem = llvm::makeIntrusiveRefCnt<llvm::vfs::OverlayFileSystem>(llvm::vfs::getRealFileSystem());
-        fileSystem->pushOverlay(memory);
-        clang::FileSystemOptions options;
-        auto commands = workspace.compilationDatabase().getCompileCommands(translationUnit);
-        if (!commands.empty()) {
-            options.WorkingDir = commands.front().Directory;
+        Workspace::Parse added{.overlay = overlay, .units = {}};
+        const auto *unedited = !parses.empty() && parses.front().overlay.empty() ? &parses.front() : nullptr;
+        for (size_t index = 0; index < workspace.contexts().size(); ++index) {
+            bool isUnchanged = unedited && !readsAny(workspace, *unedited->units[index], overlay);
+            added.units.push_back(isUnchanged ? unedited->units[index] : parseUnit(workspace, index, overlay));
         }
-        auto files = llvm::makeIntrusiveRefCnt<clang::FileManager>(options, fileSystem);
-        clang::tooling::ClangTool tool(workspace.compilationDatabase(), {translationUnit},
-                                       std::make_shared<clang::PCHContainerOperations>(), fileSystem, files);
-        tool.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
-            {"-resource-dir=" + clangResourceDirectory(), "-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
-            clang::tooling::ArgumentInsertPosition::END));
-        tool.setDiagnosticConsumer(&collector);
-        std::vector<std::unique_ptr<clang::ASTUnit>> units;
-        if (tool.buildASTs(units) != 0 || units.size() != 1) {
-            parsed.parsedEveryTranslationUnit = false;
-        }
-        for (auto &unit : units) {
-            auto &sources = unit->getSourceManager();
-            for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
-                auto path = normalizedAbsolutePath(file->first.getName(), options.WorkingDir);
-                if (!workspace.contains(path) || overlay.contains(path)) {
-                    continue;
-                }
-                if (auto buffer = sources.getMemoryBufferForFileOrNone(file->first)) {
-                    workspace.recordAnalyzedText(path, buffer->getBuffer());
-                }
-            }
-            unit->getDiagnostics().setClient(new clang::IgnoringDiagConsumer(), /*ShouldOwnClient=*/true);
-            parsed.units.push_back(std::move(unit));
-        }
+        parses.push_back(std::move(added));
+        known = parses.end() - 1;
     }
+    ParsedWorkspace parsed;
+    parsed.units = known->units;
+    bool isEdited = !overlay.empty();
+    if (workspace.seenFrom_) {
+        auto first = parsed.units.begin() + static_cast<std::ptrdiff_t>(*workspace.seenFrom_);
+        std::rotate(parsed.units.begin(), first, first + 1);
+        parsed.onlyFirstIsVerified = true;
+    }
+    for (const auto &unit : parsed.units) {
+        // What another context makes of the edits is found out when the refactoring is seen from that one.
+        if (isEdited && parsed.onlyFirstIsVerified && unit != parsed.units.front()) {
+            continue;
+        }
+        parsed.parsedEveryTranslationUnit = parsed.parsedEveryTranslationUnit && unit->ast;
+        llvm::append_range(parsed.errors, unit->errors);
+    }
+    llvm::erase_if(parsed.units, [](const auto &unit) { return !unit->ast; });
     return parsed;
 }
 

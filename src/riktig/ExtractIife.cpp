@@ -165,7 +165,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
         return failed("A reference would bind differently: " + difference->description + ".");
     }
     for (auto &unit : after) {
-        if (unit.mainFile != unit_->mainFile) {
+        if (unit.contextIndex != unit_->contextIndex) {
             continue;
         }
         struct CallFinder : RecursiveASTVisitor<CallFinder> {

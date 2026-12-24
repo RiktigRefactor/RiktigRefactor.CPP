@@ -86,15 +86,16 @@ static std::optional<BindingDifference> compareTranslationUnit(const Translation
     return std::nullopt;
 }
 
-std::optional<BindingDifference> compareBindings(const std::vector<TranslationUnitBindings> &before,
-                                                 const std::vector<TranslationUnitBindings> &after,
+std::optional<BindingDifference> compareBindings(const TranslationUnitList &before, const TranslationUnitList &after,
                                                  const EditMap &edits, const BindingExpectations &expectations) {
     for (const auto &beforeUnit : before) {
-        const TranslationUnitBindings *afterUnit = nullptr;
-        for (const auto &candidate : after) {
-            if (candidate.mainFile == beforeUnit.mainFile) {
-                afterUnit = &candidate;
-            }
+        if (!before.isVerified(beforeUnit)) {
+            continue;
+        }
+        const auto *afterUnit = after.counterpartOf(beforeUnit);
+        // An edit that no file of the unit has leaves it as it was, so it was not parsed again.
+        if (afterUnit == &beforeUnit) {
+            continue;
         }
         if (!afterUnit) {
             return BindingDifference{

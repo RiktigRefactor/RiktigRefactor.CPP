@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "result"
+  },
+  "refuse": "contexts-differ",
+  "spec": [
+    "C++ [basic.def.odr]"
+  ]
+}

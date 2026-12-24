@@ -521,13 +521,10 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
         }
     }
 
-    unsigned unitsThatSeeTheFile = 0;
-    bool isMainFile = false;
-    for (const auto &unit : translationUnits_) {
-        unitsThatSeeTheFile += unitCovers(unit, file_);
-        isMainFile = isMainFile || unit.mainFile == file_;
-    }
-    bool onlyOneUnitSeesTheFunction = isMainFile && unitsThatSeeTheFile == 1;
+    // A source file that is compiled several times, with other options, is still no header.
+    bool isInHeader = llvm::any_of(translationUnits_, [&](const TranslationUnitBindings &unit) {
+        return unitCovers(unit, file_) && unit.mainFile != file_;
+    });
 
     const auto *method = dyn_cast<CXXMethodDecl>(function_);
     bool definedInClassBody = function_->getLexicalDeclContext()->isRecord();
@@ -542,7 +539,7 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
                               "The enclosing function is defined outside its namespace, where the new function "
                               "would be in another namespace.");
         }
-        if (!onlyOneUnitSeesTheFunction) {
+        if (isInHeader) {
             breakPrecondition(codes::UnsupportedContext,
                               "The enclosing function is a free function in a header: a new function with internal "
                               "linkage would break the one-definition rule there, and one with external linkage "
@@ -561,8 +558,7 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
         bool definedInItsNamespace =
             definedInClassBody || function_->getLexicalDeclContext()->Equals(class_->getEnclosingNamespaceContext());
         bool needsMember = needsThis_ || access.usesOwnClass || access.usesNonPublic || access.usesInaccessibleBase ||
-                           definedInClassBody || !onlyOneUnitSeesTheFunction || !definedInItsNamespace ||
-                           function_->isInlined();
+                           definedInClassBody || isInHeader || !definedInItsNamespace || function_->isInlined();
         form_ = !needsMember         ? Form::FreeFunction
                 : definedInClassBody ? Form::MemberDefinedInClass
                                      : Form::MemberDefinedOutOfClass;
@@ -1181,11 +1177,14 @@ MethodPlanner::NewFunction MethodPlanner::findNewFunction(const TranslationUnitB
     return NewFunction{.definition = finder.definition, .callsAtCallOffset = finder.callsAtCallOffset};
 }
 
-std::optional<RefusalReason> MethodPlanner::checkConstexprCanBeUsed(const std::vector<TranslationUnitBindings> &after) {
+std::optional<RefusalReason> MethodPlanner::checkConstexprCanBeUsed(const TranslationUnitList &after) {
     if (constexprKeyword_.empty()) {
         return std::nullopt;
     }
     for (const auto &unit : after) {
+        if (!after.isVerified(unit)) {
+            continue;
+        }
         const auto *definition = unitCovers(unit, file_) ? findNewFunction(unit).definition : nullptr;
         llvm::SmallVector<PartialDiagnosticAt, 4> notes;
         if (!definition || (definition->isConstexpr() && Expr::isPotentialConstantExpr(definition, notes))) {
@@ -1254,7 +1253,7 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         return failed("A reference would bind differently: " + difference->description + ".");
     }
     for (auto &unit : after) {
-        if (!unitCovers(unit, file_)) {
+        if (!unitCovers(unit, file_) || !after.isVerified(unit)) {
             continue;
         }
         auto found = findNewFunction(unit);
@@ -1307,7 +1306,7 @@ std::optional<RefusalReason> MethodPlanner::verify() {
                 return refusal;
             }
         }
-        if (expression_ && unit.mainFile == unit_->mainFile) {
+        if (expression_ && unit.contextIndex == unit_->contextIndex) {
             auto beforeType = expression_->getType().getCanonicalType().getAsString();
             auto afterType = call->getType().getCanonicalType().getAsString();
             if (beforeType != afterType || expression_->getValueKind() != call->getValueKind()) {

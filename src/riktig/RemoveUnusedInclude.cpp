@@ -622,14 +622,14 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     auto overlay = applyEdits(workspace, edits);
     auto parsedAfter = parse(workspace, overlay);
     auto after = collectBindings(workspace, parsedAfter);
-    std::map<std::string, const TranslationUnitBindings *> afterByMainFile;
-    std::map<std::string, std::set<std::string>> enteredAfterByMainFile;
+    std::map<size_t, const TranslationUnitBindings *> afterByContext;
+    std::map<size_t, std::set<std::string>> enteredAfterByContext;
     std::set<std::string> enteredAfter;
     for (auto &unit : after) {
-        afterByMainFile[unit.mainFile] = &unit;
+        afterByContext[unit.contextIndex] = &unit;
         auto entered = enteredFilesOf(*unit.unit);
         enteredAfter.insert(entered.begin(), entered.end());
-        enteredAfterByMainFile[unit.mainFile] = std::move(entered);
+        enteredAfterByContext[unit.contextIndex] = std::move(entered);
     }
     std::set<std::string> droppedFiles;
     for (const auto &included : filesIncluded) {
@@ -640,7 +640,7 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
 
     // A name declared by something this include provides, which no other include provides.
     for (const auto &unit : loaded.units) {
-        const auto &enteredInUnit = enteredAfterByMainFile[unit.mainFile];
+        const auto &enteredInUnit = enteredAfterByContext[unit.contextIndex];
         for (const auto &[key, identities] : unit.bindings) {
             if (!workspace.contains(key.location.file) || filesIncluded.contains(key.location.file)) {
                 continue;
@@ -675,8 +675,8 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     }
 
     for (const auto &before : loaded.units) {
-        auto counterpart = afterByMainFile.find(before.mainFile);
-        if (counterpart == afterByMainFile.end()) {
+        auto counterpart = afterByContext.find(before.contextIndex);
+        if (counterpart == afterByContext.end()) {
             continue;
         }
         for (auto member : {&TranslationUnitBindings::macroExpansionRanges, &TranslationUnitBindings::skippedRanges}) {

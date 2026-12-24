@@ -82,7 +82,7 @@ class SelectionAnalysis {
     Position to_; // exclusive
     std::string callable_;
     ParsedWorkspace parsed_;
-    std::vector<TranslationUnitBindings> translationUnits_;
+    TranslationUnitList translationUnits_;
     TranslationUnitBindings *unit_ = nullptr;
     clang::ASTContext *context_ = nullptr;
     std::string file_;

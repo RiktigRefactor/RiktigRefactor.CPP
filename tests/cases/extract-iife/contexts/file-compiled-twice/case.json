@@ -1,0 +1,19 @@
+{
+  "commands": [
+    {
+      "file": "half.cpp"
+    },
+    {
+      "file": "half.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    },
+    {
+      "file": "main.cpp"
+    }
+  ],
+  "spec": [
+    "C++ [basic.def.odr]"
+  ]
+}

@@ -1,5 +1,6 @@
 #include "Refactorings.h"
 
+#include "Contexts.h"
 #include "ConvertToInstanceMethod.h"
 #include "EditMap.h"
 #include "ExtractConstant.h"
@@ -422,6 +423,21 @@ llvm::Expected<std::optional<RefusalReason>> resolve(const Workspace &workspace,
     return findLocation(requested, kind, *text, workspace.displayPath(resolved.file), resolved.at);
 }
 
+// Where the location starts, after any space that a range starts with.
+FileOffset offsetOf(const Workspace &workspace, const ResolvedLocation &location) {
+    std::string text;
+    if (auto content = workspace.read(location.file)) {
+        text = std::move(*content);
+    } else {
+        llvm::consumeError(content.takeError());
+    }
+    unsigned offset = offsetOfPosition(text, location.at.start).value_or(0);
+    while (offset < text.size() && isspace(static_cast<unsigned char>(text[offset]))) {
+        ++offset;
+    }
+    return {.file = location.file, .offset = offset};
+}
+
 std::string textOption(const llvm::json::Object &options, llvm::StringRef name) {
     return options.getString(name).value_or("").str();
 }
@@ -632,7 +648,18 @@ llvm::Expected<Outcome> runRequest(const Request &request) {
             return outcome(RefactoringResult::refused(workspace->root(), **keepRefusal));
         }
     }
-    auto result = dispatch(*workspace, refactoring->name, target, keep, request.options);
+    auto refactor = [&](const Workspace &seen) {
+        return dispatch(seen, refactoring->name, target, keep, request.options);
+    };
+    std::vector<FileOffset> requested;
+    for (const auto *location : {&target, keep ? &*keep : nullptr}) {
+        if (location) {
+            requested.push_back(offsetOf(*workspace, *location));
+        }
+    }
+    auto result = refactoring->name == "rename" ? runOnce(*workspace, refactor)
+                                                : runInEveryContext(*workspace, requested, refactor);
+    workspace->forgetParses();
     return outcome(std::move(result));
 }
 

@@ -128,7 +128,7 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
     TranslationUnitBindings *unit = nullptr;
     const Expr *literal = nullptr;
     for (auto &each : loaded.units) {
-        if (!unitCovers(each, file)) {
+        if (each.timesCompiled(file, start) == 0) {
             continue;
         }
         LiteralFinder finder;
@@ -140,8 +140,8 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
         if (finder.found) {
             unit = &each;
             literal = finder.found;
-            break;
         }
+        break;
     }
     if (!literal) {
         return refuse(makeRefusal(codes::InvalidSelection,

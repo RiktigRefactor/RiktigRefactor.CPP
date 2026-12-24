@@ -271,6 +271,20 @@ void testToolCalls() {
     check(read(workspace.main) == Renamed, "apply writes the files");
 }
 
+void testDeeplyNestedMessage() {
+    TestWorkspace workspace;
+    constexpr int Depth = 200000;
+    std::string nested = std::string(Depth, '[') + std::string(Depth, ']');
+    auto responses =
+        serve(workspace, {nested, R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"a":)" + nested + "}}",
+                          R"({"jsonrpc":"2.0","id":2,"method":"ping","params":{"a":"[[]]\\"}})"});
+    check(responses.size() == 3, "the server answers each message, and does not crash");
+    if (responses.size() == 3) {
+        check(responses[0].getObject("error") && responses[1].getObject("error"), "a nested message is an error");
+        check(responses[2].getInteger("id") == 2, "the server goes on");
+    }
+}
+
 void testCommandLine() {
     TestWorkspace workspace;
     std::vector<std::string> rename{"rename",   "--workspace", workspace.root, "--file",
@@ -377,6 +391,20 @@ void testLinkOutOfTheWorkspaceIsNotWrittenThrough() {
           "a link inside the workspace is written through: " + text(kept));
 }
 
+void testFileWithSeveralNamesIsNotEdited() {
+    TestWorkspace workspace;
+    std::error_code error;
+    std::filesystem::create_hard_link(std::filesystem::path(workspace.main),
+                                      std::filesystem::path(join(workspace.outside, "same.cpp")), error);
+    if (error) {
+        llvm::outs() << "Skipped: this system does not let the test create hard links.\n";
+        return;
+    }
+    auto refused = callOnce(workspace, "rename", renameArguments(workspace, true));
+    check(refusalCode(refused) == "several-file-names", "a hard link is not edited: " + text(refused));
+    check(read(workspace.main) == Program, "and is unchanged");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -387,8 +415,10 @@ int main(int argc, char **argv) {
     tool = argv[1];
     testProtocol();
     testToolCalls();
+    testDeeplyNestedMessage();
     testCommandLine();
     testChangedFileIsNotWritten();
     testLinkOutOfTheWorkspaceIsNotWrittenThrough();
+    testFileWithSeveralNamesIsNotEdited();
     return failures == 0 ? 0 : 1;
 }

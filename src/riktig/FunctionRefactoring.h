@@ -21,7 +21,7 @@ namespace riktig {
 
 struct LoadedWorkspace {
     ParsedWorkspace parsed;
-    std::vector<TranslationUnitBindings> units;
+    TranslationUnitList units;
 };
 
 // Parses every translation unit and records its bindings; refuses when the workspace does not compile.
@@ -31,6 +31,12 @@ std::optional<RefusalReason> loadWorkspace(const Workspace &workspace, LoadedWor
 std::optional<RefusalReason> findDeclarationAtCursor(const Workspace &workspace, const LoadedWorkspace &loaded,
                                                      const std::string &file, Position at,
                                                      const clang::NamedDecl *&found);
+
+// Refuses when another translation unit compiles a declaration of the function or variable as another one, such as a
+// function of a class with another name or with other parameter types: an edit of it would change that one too, and
+// its uses are not among the references of `target`.
+std::optional<RefusalReason> checkSameInEveryUnit(const Workspace &workspace, const LoadedWorkspace &loaded,
+                                                  const clang::NamedDecl *target);
 
 struct OffsetRange {
     std::string file;
@@ -119,8 +125,7 @@ class EditPlan {
 
     [[nodiscard]] BindingExpectations expectations() const;
     // Expected bindings in inserted text that the re-parse did not find; call after compareBindings succeeded.
-    [[nodiscard]] std::optional<std::string>
-    missingExpectedBinding(const std::vector<TranslationUnitBindings> &after) const;
+    [[nodiscard]] std::optional<std::string> missingExpectedBinding(const TranslationUnitList &after) const;
 
   private:
     struct Relocation {

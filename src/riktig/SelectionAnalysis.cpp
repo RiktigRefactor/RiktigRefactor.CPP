@@ -886,7 +886,7 @@ std::optional<RefusalReason> SelectionAnalysis::findSelection() {
         --end_;
     }
     for (auto &unit : translationUnits_) {
-        if (!unit.workspaceFiles.contains(file_) && unit.mainFile != file_) {
+        if (unit.timesCompiled(file_, start_) == 0) {
             continue;
         }
         SelectionFinder finder(unit.unit->getASTContext(), file_, start_, end_);
@@ -900,6 +900,7 @@ std::optional<RefusalReason> SelectionAnalysis::findSelection() {
             selectionEndsBlock_ = finder.endsBlock_;
             return std::nullopt;
         }
+        break;
     }
     return makeRefusal(codes::InvalidSelection,
                        "The selection is not exactly one expression, or whole statements of one block.",

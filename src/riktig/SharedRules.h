@@ -27,8 +27,7 @@ bool hasRoleByConvention(const clang::NamedDecl *declaration, const std::string 
 // For a refactoring that gives a function another signature or container, or deletes it. Refuses when the function has
 // a role by convention, when its body has code that conditional compilation skips, and when its body reads its own
 // signature, as `__PRETTY_FUNCTION__` and `std::source_location` do, or, when `movesToAnotherFile`, its file.
-std::optional<RefusalReason> checkFunctionCanChange(const Workspace &workspace,
-                                                    const std::vector<TranslationUnitBindings> &units,
+std::optional<RefusalReason> checkFunctionCanChange(const Workspace &workspace, const TranslationUnitList &units,
                                                     const std::vector<const clang::NamedDecl *> &declarations,
                                                     bool movesToAnotherFile = false);
 

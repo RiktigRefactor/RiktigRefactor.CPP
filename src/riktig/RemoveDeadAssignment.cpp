@@ -535,29 +535,22 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
     bool inMacro = false;
     std::optional<Deletion> deletion;
     for (auto &unit : loaded.units) {
-        if (!unitCovers(unit, file)) {
+        if (unit.timesCompiled(file, *tokenStart) == 0) {
             continue;
         }
         auto named = unit.namedAtToken.find(token);
         if (named == unit.namedAtToken.end()) {
-            inMacro = inMacro || unit.namedAtTokenInMacro.contains(token);
-            continue;
+            inMacro = unit.namedAtTokenInMacro.contains(token);
+            break;
         }
         UnitAnalysis analysis(workspace, unit, file, text, *tokenStart, tokenLength, request.naive);
         Outcome outcome = analysis.run(named->second);
-        if (!outcome.foundVariable) {
-            continue;
-        }
         if (outcome.refusal) {
             return refuse(*outcome.refusal);
         }
-        if (deletion && !(*deletion == *outcome.deletion)) {
-            return refuse(makeRefusal(codes::UnsupportedContext,
-                                      "Translation units that include this code see the statement differently.",
-                                      rangeOf(workspace, token, tokenLength)));
-        }
-        foundVariable = true;
+        foundVariable = outcome.foundVariable;
         deletion = outcome.deletion;
+        break;
     }
     if (!foundVariable) {
         if (inMacro) {

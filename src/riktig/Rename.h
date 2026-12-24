@@ -39,14 +39,14 @@ class RenamePlanner {
         return targetDeclarations_;
     }
     ParsedWorkspace &parsed() { return parsed_; }
-    std::vector<TranslationUnitBindings> &translationUnits() { return translationUnits_; }
+    TranslationUnitList &translationUnits() { return translationUnits_; }
     [[nodiscard]] const RenameRequest &request() const { return request_; }
 
   private:
     const Workspace &workspace_;
     RenameRequest request_;
     ParsedWorkspace parsed_;
-    std::vector<TranslationUnitBindings> translationUnits_;
+    TranslationUnitList translationUnits_;
     const clang::NamedDecl *symbol_ = nullptr;
     std::string oldName_;
     std::set<DeclIdentity> targets_;

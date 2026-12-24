@@ -1,0 +1,6 @@
+{
+  "refuse": "ambiguous-symbol",
+  "spec": [
+    "C++ [basic.def.odr]"
+  ]
+}

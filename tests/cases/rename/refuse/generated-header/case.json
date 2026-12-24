@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "reply"
+  },
+  "refuse": "generated-file",
+  "spec": [
+    "C++ [lex.comment]"
+  ]
+}

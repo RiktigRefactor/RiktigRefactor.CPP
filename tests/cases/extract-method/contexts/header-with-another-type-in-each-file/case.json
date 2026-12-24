@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "divided"
+  },
+  "refuse": "contexts-differ",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.def.odr]"
+  ]
+}

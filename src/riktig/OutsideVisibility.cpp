@@ -39,8 +39,7 @@ static bool canBeNamedOutside(const NamedDecl *declaration) {
     return !container || container->hasExternalFormalLinkage();
 }
 
-std::vector<Warning> warningsForOutsideUsers(const Workspace &workspace,
-                                             const std::vector<TranslationUnitBindings> &units,
+std::vector<Warning> warningsForOutsideUsers(const Workspace &workspace, const TranslationUnitList &units,
                                              const std::vector<const NamedDecl *> &declarations,
                                              const std::string &consequence) {
     std::vector<Warning> warnings;

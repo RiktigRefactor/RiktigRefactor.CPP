@@ -17,6 +17,9 @@ inline constexpr const char *PreprocessorRegion = "preprocessor-region";
 inline constexpr const char *UnsupportedReference = "unsupported-reference";
 inline constexpr const char *ReferenceOutsideWorkspace = "reference-outside-workspace";
 inline constexpr const char *LinkerName = "linker-name";
+inline constexpr const char *ContextsDiffer = "contexts-differ";
+inline constexpr const char *SeveralFileNames = "several-file-names";
+inline constexpr const char *GeneratedFile = "generated-file";
 
 inline constexpr const char *InvalidSelection = "invalid-selection";
 inline constexpr const char *UnsupportedContext = "unsupported-context";

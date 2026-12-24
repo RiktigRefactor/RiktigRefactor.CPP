@@ -147,7 +147,7 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
     const CallExpr *call = nullptr;
     const FunctionDecl *callee = nullptr;
     for (auto &each : loaded.units) {
-        if (!unitCovers(each, file)) {
+        if (each.timesCompiled(file, *tokenStart) == 0) {
             continue;
         }
         CallFinder finder;
@@ -159,8 +159,8 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
             unit = &each;
             call = finder.call;
             callee = finder.callee;
-            break;
         }
+        break;
     }
     if (!call) {
         return refuse(
@@ -170,6 +170,9 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
     auto problem = [&](const char *code, std::string message) {
         return refuse(makeRefusal(code, std::move(message), tokenRange));
     };
+    if (auto refusal = checkSameInEveryUnit(workspace, loaded, callee)) {
+        return refuse(*refusal);
+    }
     const FunctionDecl *definition = nullptr;
     for (const auto *declaration : declarationsOf(loaded, callee)) {
         if (const auto *candidate = dyn_cast<FunctionDecl>(declaration);

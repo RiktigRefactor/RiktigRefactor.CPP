@@ -193,7 +193,7 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
     TranslationUnitBindings *unit = nullptr;
     const Stmt *loop = nullptr;
     for (auto &candidate : loaded.units) {
-        if (!unitCovers(candidate, file)) {
+        if (candidate.timesCompiled(file, *cursor) == 0) {
             continue;
         }
         LoopFinder finder;
@@ -204,8 +204,8 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         if (finder.loop) {
             unit = &candidate;
             loop = finder.loop;
-            break;
         }
+        break;
     }
     if (!loop) {
         return refuse(makeRefusal(codes::NotAnUnrollableLoop, "The cursor is not on the header of a for loop.",

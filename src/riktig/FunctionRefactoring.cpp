@@ -106,7 +106,7 @@ std::optional<RefusalReason> findDeclarationAtCursor(const Workspace &workspace,
                            tokenRange, "Put the cursor on the declaration.");
     }
     found = roots.begin()->second;
-    return std::nullopt;
+    return checkSameInEveryUnit(workspace, loaded, found);
 }
 
 std::optional<FileOffset> fileOffsetOfLocation(const ASTContext &context, SourceLocation location) {
@@ -332,6 +332,46 @@ std::vector<const ValueDecl *> declarationsOf(const LoadedWorkspace &loaded, con
         result.push_back(declaration);
     }
     return result;
+}
+
+std::optional<RefusalReason> checkSameInEveryUnit(const Workspace &workspace, const LoadedWorkspace &loaded,
+                                                  const NamedDecl *target) {
+    if (!isa<FunctionDecl, VarDecl>(target) || !target->getDeclName().isIdentifier()) {
+        return std::nullopt;
+    }
+    auto usr = usrOf(target);
+    std::map<FileOffset, std::string> typeAt;
+    std::vector<std::pair<FileOffset, const ValueDecl *>> sameName;
+    for (const auto &unit : loaded.units) {
+        for (const auto *declaration : unit.declarations) {
+            const auto *candidate = dyn_cast<ValueDecl>(declaration);
+            if (!candidate || !isa<FunctionDecl, VarDecl>(candidate) || !candidate->getDeclName().isIdentifier() ||
+                candidate->getName() != target->getName() || isTemplateInstantiation(candidate) ||
+                isa<ClassTemplateSpecializationDecl>(candidate->getLexicalDeclContext())) {
+                continue;
+            }
+            auto location = fileOffsetOf(unit.unit->getSourceManager(), candidate->getLocation());
+            if (!location) {
+                continue;
+            }
+            if (usrOf(candidate) == usr) {
+                typeAt.emplace(*location, candidate->getType().getCanonicalType().getAsString());
+            }
+            sameName.emplace_back(*location, candidate);
+        }
+    }
+    for (const auto &[location, candidate] : sameName) {
+        auto found = typeAt.find(location);
+        if (found != typeAt.end() &&
+            (usrOf(candidate) != usr || candidate->getType().getCanonicalType().getAsString() != found->second)) {
+            return makeRefusal(codes::ContextsDiffer,
+                               "`" + target->getNameAsString() +
+                                   "` is declared by code that is compiled more than once, and is another function or "
+                                   "variable, or has another type, in one of them.",
+                               rangeOf(workspace, location, target->getName().size()));
+        }
+    }
+    return std::nullopt;
 }
 
 std::vector<const Expr *> writtenArguments(const CallExpr *call) {
@@ -595,7 +635,7 @@ BindingExpectations EditPlan::expectations() const {
     return expectations;
 }
 
-std::optional<std::string> EditPlan::missingExpectedBinding(const std::vector<TranslationUnitBindings> &after) const {
+std::optional<std::string> EditPlan::missingExpectedBinding(const TranslationUnitList &after) const {
     for (const auto &expectation : expectations_) {
         BindingKey key{
             .location =

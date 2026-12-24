@@ -1,6 +1,6 @@
 # Refusal codes
 
-The C++ tool defines its own refusal codes; the [specification](https://github.com/RiktigRefactor/riktigrefactor.spec) does not list any, except `internal-verification-failed`.
+The C++ tool defines its own refusal codes; the [specification](https://github.com/RiktigRefactor/riktigrefactor.spec) lists only the common ones: `input-has-errors`, `experimental-refactoring` and `internal-verification-failed`.
 This file is the source of truth for them, and `src/riktig/RefusalCodes.h` defines them in code.
 Codes are stable, and messages may change.
 `explain-refusal CODE` and the MCP tool `explain_refusal` print a code's row of the tables below: the tool holds this file.
@@ -98,6 +98,9 @@ A new code is listed in the release notes.
 | `linker-name` | Rename, Make Method Static, Move Static Member, Convert Static Method to Instance Method, Extract Object from Arguments, Replace Duplicate Method, Replace Parameter with Value: assembler code, an assembler label or an alias attribute in the workspace names the symbol. Rename: the linker knows a global variable by its plain name, and the old or new name is also that of a symbol with C linkage or of the C library. | Keep the name: the linker or assembler code knows it.<br>Choose a new name that no C symbol has. |
 | `linkage-would-change` | Move Static Member: only one of the source and the target is in an unnamed namespace, so the number of copies of the member in the program would change. | Choose a target with the same linkage: both in an unnamed namespace, or neither. |
 | `user-defined-conversion` | Move Static Member: the initializer of the variable runs a conversion function, or a constructor as a conversion. | Make the initializer already have the variable's type, without a conversion, first. |
+| `contexts-differ` | Every refactoring: a header, an `.inl` file, or a source file that compile_commands.json lists several times, is compiled in several contexts, and the code means something else in one of them, such as other types or overloads, so the refactoring is refused there or would write other code. Also when one translation unit compiles the code more than once. | Leave the code as it is: it is shared by contexts in which it differs.<br>Give each context code of its own first, if they should differ. |
+| `several-file-names` | Every refactoring: a file to edit has another name: it is a hard link, or the workspace also reads it through a link, and the tool does not check the change under the other name. | Give every translation unit the same path to the file.<br>Replace the hard link by a copy, if the files should be independent. |
+| `generated-file` | Every refactoring: a file to edit says in the comment at its start that it is generated (such as "DO NOT EDIT"), so the next build would undo the change there. | Change what the file is generated from, then generate it again. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. | Do not make the change by hand.<br>Report it: run `riktig-cpp report-issue` and show the user the draft. |
 
 ## Warning codes

@@ -92,7 +92,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
     TranslationUnitBindings *unit = nullptr;
     const Expr *selected = nullptr;
     for (auto &each : loaded.units) {
-        if (!unitCovers(each, file)) {
+        if (each.timesCompiled(file, start) == 0) {
             continue;
         }
         ExpressionFinder finder;
@@ -104,8 +104,8 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         if (finder.found) {
             unit = &each;
             selected = finder.found;
-            break;
         }
+        break;
     }
     if (!selected) {
         return refuse(makeRefusal(codes::InvalidSelection,
