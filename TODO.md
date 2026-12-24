@@ -19,4 +19,3 @@
 - Extract Method and Extract Non-capturing Lambda / IIFE make a local constant a parameter, which changes what is evaluated at compile time:
   `const int k = 5; /*[*/const int m = k + (std::is_constant_evaluated() ? 1 : 2); r = m;/*]*/` is accepted and gives 7 instead of 6, with or without `return`,
   and `/*[*/int a[k]; a[0] = 1; return a[0];/*]*/` is accepted with a variable-length array, which is not standard C++.
-- The Tidy Code workflow often reaches its 15-minute limit in `./tidy-code`; raise the limit or make it faster.
