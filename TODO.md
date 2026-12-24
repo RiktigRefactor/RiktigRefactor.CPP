@@ -6,9 +6,9 @@
   A rename in abseil-cpp (161 translation units) was killed for lack of memory on a 7 GB machine, so the benchmark needs the 16 GB CI runner for it; reduce the tool's memory use to run it locally.
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): check on a clean machine that the release archives (static LLVM and clang) run with nothing installed.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
-- Take `allowCallerInfoChanges` (`--allow-caller-info-changes`) in every refactoring but Rename, with a warning at each affected call; today they refuse `__PRETTY_FUNCTION__` and `std::source_location` without a way out.
+- Proceed with `allowCallerInfoChanges`, with a warning at each affected call: every refactoring but Rename accepts the option, and still refuses `__PRETTY_FUNCTION__` and `std::source_location`.
 - Extract Constant and Extract Variable: take `additionalOccurrences` (`--also`).
-- Take `selectionPattern` (`--selection-pattern`, `--keep-selection-pattern`, `--also-selection-pattern`).
+- Generate commit messages (`--commit-message`, `--commit`, the result's `commit`), and add batch mode (the `batch` command and MCP tool).
 - Move Static Member can't name a target in an unnamed namespace, and refuses it as `invalid-target`.
 - Rename knows the symbols of the C library from clang's builtins and a list in `NameChecks.cpp`; a global variable that takes the name of a symbol in another library that no header in the program declares is not refused.
 - Answer the hazard catalogue in `docs/hazards.md` for the refactorings other than Extract Method.
