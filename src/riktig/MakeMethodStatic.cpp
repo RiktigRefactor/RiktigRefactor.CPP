@@ -2,6 +2,7 @@
 
 #include "Independence.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 
@@ -672,7 +673,10 @@ RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodS
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    result.warnings = warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
+                                              "would still call it on an object");
+    return result;
 }
 
 } // namespace riktig

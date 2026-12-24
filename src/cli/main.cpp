@@ -476,17 +476,21 @@ int run(int argc, char **argv) {
             json, apply);
     }
     if (command == "replace-duplicate-method") {
+        bool givesKeep = options.contains("keep-at") || options.contains("keep-file");
+        bool givesDuplicate = options.contains("duplicate-at") || options.contains("duplicate-file");
+        if (givesKeep && givesDuplicate) {
+            llvm::errs() << usage;
+            return ExitError;
+        }
         auto at = parsePosition(options["at"]);
         auto keepAt = parsePosition(options["keep-at"]);
         auto keepFile = options.contains("keep-file") ? workspace->absolutePath(options["keep-file"]) : file;
         // The form before `--keep-at`: `--at` is the function to keep.
-        if (options.contains("duplicate-at") && !options.contains("keep-at") && !options.contains("keep-file")) {
+        if (givesDuplicate) {
             keepAt = at;
             keepFile = file;
             at = parsePosition(options["duplicate-at"]);
             file = options.contains("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
-        } else if (options.contains("duplicate-at") || options.contains("duplicate-file")) {
-            at = std::nullopt;
         }
         if (!at || !keepAt) {
             llvm::errs() << usage;

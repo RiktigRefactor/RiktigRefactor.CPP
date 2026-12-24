@@ -51,11 +51,11 @@ endfunction()
 add_workspace_test(experimental 1 rename --workspace . --file main.cpp --at 3:5 --new-name size)
 add_workspace_test(experimental-without-workspace 1 rename --workspace missing --json)
 add_workspace_test(replace-duplicate-method 0
-    replace-duplicate-method --workspace . --file shapes.h --at 3:12 --keep-file main.cpp --keep-at 3:5 --experimental)
+    replace-duplicate-method --workspace . --file shapes.h --at 3:5 --keep-file main.cpp --keep-at 3:5 --experimental)
 # The form before `--keep-at`, which gives the same result.
 add_test(NAME cli/replace-duplicate-method-with-duplicate-at
     COMMAND ${CMAKE_COMMAND}
-        "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;replace-duplicate-method;--workspace;.;--file;main.cpp;--at;3:5;--duplicate-file;shapes.h;--duplicate-at;3:12;--experimental"
+        "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;replace-duplicate-method;--workspace;.;--file;main.cpp;--at;3:5;--duplicate-file;shapes.h;--duplicate-at;3:5;--experimental"
         "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/cli/duplicates"
         "-DWORKSPACE=${CMAKE_CURRENT_BINARY_DIR}/cli/replace-duplicate-method-with-duplicate-at"
         "-DEXIT_CODE=0" "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/replace-duplicate-method.expected.txt"

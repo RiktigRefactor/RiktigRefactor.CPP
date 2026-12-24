@@ -1,6 +1,7 @@
 #include "Rename.h"
 
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
@@ -528,7 +529,10 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         reason.code = codes::BindingWouldChange;
         return refuse(reason);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    result.warnings =
+        warningsForOutsideUsers(workspace, before, planner.targetDeclarations(), "would still use the old name");
+    return result;
 }
 
 } // namespace riktig

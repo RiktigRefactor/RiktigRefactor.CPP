@@ -4,6 +4,7 @@
 
 #include "Independence.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 
@@ -651,7 +652,10 @@ RefactoringResult extractObjectFromArguments(const Workspace &workspace,
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    result.warnings = warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
+                                              "would still pass the arguments that it took before");
+    return result;
 }
 
 } // namespace riktig

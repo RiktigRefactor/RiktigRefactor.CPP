@@ -2,6 +2,7 @@
 
 #include "FunctionRefactoring.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
@@ -464,7 +465,11 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    std::vector<const NamedDecl *> changed(declarations.begin(), declarations.end());
+    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    result.warnings =
+        warningsForOutsideUsers(workspace, loaded.units, changed, "would still pass the arguments that it took before");
+    return result;
 }
 
 } // namespace riktig

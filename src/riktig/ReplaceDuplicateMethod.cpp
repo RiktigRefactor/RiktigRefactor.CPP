@@ -2,6 +2,7 @@
 
 #include "FunctionRefactoring.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
@@ -461,13 +462,11 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         }
     }
     auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
-    if (duplicate->isExternallyVisible()) {
-        result.warnings.push_back(Warning{
-            .code = "visible-outside-workspace",
-            .message = "`" + duplicateName + "` has external linkage, so code outside the workspace may still call it.",
-            .location = std::nullopt,
-        });
+    std::vector<const NamedDecl *> deleted;
+    for (const auto *declaration : declarationsOf(loaded, duplicate)) {
+        deleted.push_back(declaration);
     }
+    result.warnings = warningsForOutsideUsers(workspace, loaded.units, deleted, "would no longer find it");
     return result;
 }
 

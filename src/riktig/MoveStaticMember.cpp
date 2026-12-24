@@ -1,6 +1,7 @@
 #include "MoveStaticMember.h"
 
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RefusalCodes.h"
 
 #include "clang/AST/ASTContext.h"
@@ -756,7 +757,10 @@ RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticM
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    result.warnings = warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
+                                              "would still look for it where it was");
+    return result;
 }
 
 } // namespace riktig

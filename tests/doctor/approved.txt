@@ -11,23 +11,24 @@ Workspace
   no --workspace given, so the workspace and git checks were skipped
 
 Refactorings
-  rename
-  extract-iife
-  make-method-static
-  move-static-member
-  convert-to-instance-method
-  extract-object-from-arguments
-  return-from-each-branch
-  extract-variable
-  extract-constant
-  replace-parameter-with-value
-  inline-function
-  replace-duplicate-method
-  remove-dead-assignment
-  inline-variable
-  remove-unused-include
-  introduce-guard-clause
-  unroll-loop
+  rename (experimental, needs --experimental)
+  extract-iife (experimental, needs --experimental)
+  extract-method (experimental, needs --experimental)
+  make-method-static (experimental, needs --experimental)
+  move-static-member (experimental, needs --experimental)
+  convert-to-instance-method (experimental, needs --experimental)
+  extract-object-from-arguments (experimental, needs --experimental)
+  return-from-each-branch (experimental, needs --experimental)
+  extract-variable (experimental, needs --experimental)
+  extract-constant (experimental, needs --experimental)
+  replace-parameter-with-value (experimental, needs --experimental)
+  inline-function (experimental, needs --experimental)
+  replace-duplicate-method (experimental, needs --experimental)
+  remove-dead-assignment (experimental, needs --experimental)
+  inline-variable (experimental, needs --experimental)
+  remove-unused-include (experimental, needs --experimental)
+  introduce-guard-clause (experimental, needs --experimental)
+  unroll-loop (experimental, needs --experimental)
 
 Git
   not checked: no --workspace given
@@ -48,23 +49,24 @@ Workspace
   loaded <root>/project/build/compile_commands.json with compile_commands.json (1 translation unit)
 
 Refactorings
-  rename
-  extract-iife
-  make-method-static
-  move-static-member
-  convert-to-instance-method
-  extract-object-from-arguments
-  return-from-each-branch
-  extract-variable
-  extract-constant
-  replace-parameter-with-value
-  inline-function
-  replace-duplicate-method
-  remove-dead-assignment
-  inline-variable
-  remove-unused-include
-  introduce-guard-clause
-  unroll-loop
+  rename (experimental, needs --experimental)
+  extract-iife (experimental, needs --experimental)
+  extract-method (experimental, needs --experimental)
+  make-method-static (experimental, needs --experimental)
+  move-static-member (experimental, needs --experimental)
+  convert-to-instance-method (experimental, needs --experimental)
+  extract-object-from-arguments (experimental, needs --experimental)
+  return-from-each-branch (experimental, needs --experimental)
+  extract-variable (experimental, needs --experimental)
+  extract-constant (experimental, needs --experimental)
+  replace-parameter-with-value (experimental, needs --experimental)
+  inline-function (experimental, needs --experimental)
+  replace-duplicate-method (experimental, needs --experimental)
+  remove-dead-assignment (experimental, needs --experimental)
+  inline-variable (experimental, needs --experimental)
+  remove-unused-include (experimental, needs --experimental)
+  introduce-guard-clause (experimental, needs --experimental)
+  unroll-loop (experimental, needs --experimental)
 
 Git
   git is on the path and the workspace is in a git repository
@@ -89,71 +91,75 @@ Workspace
   },
   "refactorings": [
     {
-      "experimental": false,
+      "experimental": true,
       "name": "rename"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "extract-iife"
     },
     {
-      "experimental": false,
+      "experimental": true,
+      "name": "extract-method"
+    },
+    {
+      "experimental": true,
       "name": "make-method-static"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "move-static-member"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "convert-to-instance-method"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "extract-object-from-arguments"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "return-from-each-branch"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "extract-variable"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "extract-constant"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "replace-parameter-with-value"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "inline-function"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "replace-duplicate-method"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "remove-dead-assignment"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "inline-variable"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "remove-unused-include"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "introduce-guard-clause"
     },
     {
-      "experimental": false,
+      "experimental": true,
       "name": "unroll-loop"
     }
   ],
