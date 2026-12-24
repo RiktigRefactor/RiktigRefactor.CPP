@@ -206,7 +206,8 @@ class OneCommand : public clang::tooling::CompilationDatabase {
   public:
     explicit OneCommand(clang::tooling::CompileCommand command) : command_(std::move(command)) {}
 
-    [[nodiscard]] std::vector<clang::tooling::CompileCommand> getCompileCommands(llvm::StringRef) const override {
+    [[nodiscard]] std::vector<clang::tooling::CompileCommand>
+    getCompileCommands(llvm::StringRef /*FilePath*/) const override {
         return {command_};
     }
 
