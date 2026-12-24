@@ -35,7 +35,6 @@ Headers outside the workspace are refused unless they are on a short list of sta
 It also refuses when:
 
 - the cursor is not on an `#include` line, or the directive is `#include_next`, `#import`, spans lines, or shares its line with other text;
-- a comment shares the line, since the comment would be deleted;
 - the header name comes from a macro;
 - the directive is inside `#if`, `#ifdef` or `#ifndef` (the guard around a whole header does not count), because another configuration may need it;
 - code after the directive uses `__LINE__`, `__COUNTER__` or `source_location`, which change when a line is removed.
@@ -45,7 +44,7 @@ It also refuses when:
 Preview the removal of the include at line 3:
 
 ```shell
-riktig-cpp remove-unused-include --workspace build/compile_commands.json --file src/foo.cpp --at 3:1
+riktig-cpp remove-unused-include --workspace build/compile_commands.json --file src/foo.cpp --at 3:1 --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

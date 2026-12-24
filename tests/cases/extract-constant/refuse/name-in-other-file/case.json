@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "shared_name"
+    "newName": "shared_name"
   },
   "spec": [
     "C++ [basic.scope.declarative]"

@@ -59,6 +59,11 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/ConstantEvaluation.cpp
     src/riktig/Doctor.cpp
     src/riktig/EditMap.cpp
+    src/riktig/Explanations.cpp
+    src/riktig/Locations.cpp
+    src/riktig/McpServer.cpp
+    src/riktig/PatternRegex.cpp
+    src/riktig/Refactorings.cpp
     src/riktig/NameChecks.cpp
     src/riktig/ExtractIife.cpp
     src/riktig/ExtractMethod.cpp
@@ -68,6 +73,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/MakeMethodStatic.cpp
     src/riktig/MoveStaticMember.cpp
     src/riktig/ConvertToInstanceMethod.cpp
+    src/riktig/OutsideVisibility.cpp
     src/riktig/Protocol.cpp
     src/riktig/RawTokens.cpp
     src/riktig/Rename.cpp
@@ -85,6 +91,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/RemoveUnusedInclude.cpp
     src/riktig/IntroduceGuardClause.cpp
     src/riktig/SelectionAnalysis.cpp
+    src/riktig/SharedRules.cpp
     src/riktig/SourceText.cpp
     src/riktig/TailReturn.cpp
     src/riktig/Verification.cpp
@@ -92,6 +99,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/Workspace.cpp
 )
 target_include_directories(riktigrefactor-cpp PUBLIC src/riktig)
+target_include_directories(riktigrefactor-cpp PRIVATE ${CMAKE_BINARY_DIR}/generated)
 target_include_directories(riktigrefactor-cpp SYSTEM PUBLIC ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
 # Clang's builtin headers. The build tree uses the path from the LLVM install; a release archive
 # keeps them under lib/riktig-cpp/clang/<major> beside bin/ (see the install rules below).
@@ -117,6 +125,13 @@ endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/cli/SKILL.md)
 file(READ src/cli/SKILL.md RIKTIG_SKILL_MD)
 configure_file(src/cli/SkillText.h.in ${CMAKE_BINARY_DIR}/generated/SkillText.h @ONLY)
+
+# refusal-codes.md, the one list of the codes, is embedded for `explain-refusal`, as bytes because it is longer than
+# some compilers allow a string literal to be.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS refusal-codes.md)
+file(READ refusal-codes.md RIKTIG_REFUSAL_CODES_HEX HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," RIKTIG_REFUSAL_CODES_BYTES "${RIKTIG_REFUSAL_CODES_HEX}")
+configure_file(src/riktig/RefusalCodesDocument.h.in ${CMAKE_BINARY_DIR}/generated/RefusalCodesDocument.h @ONLY)
 
 # RIKTIG_PACKAGE_VERSION is passed by .github/workflows/release.yml; VERSION holds the base for prereleases.
 if(NOT RIKTIG_PACKAGE_VERSION)

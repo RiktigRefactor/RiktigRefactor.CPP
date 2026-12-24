@@ -1,5 +1,5 @@
 {
-  "refuse": "comment-would-be-lost",
+  "refuse": "unsupported-context",
   "spec": [
     "C++ [stmt.stmt]"
   ],

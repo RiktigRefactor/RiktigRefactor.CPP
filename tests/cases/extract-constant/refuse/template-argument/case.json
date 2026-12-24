@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "width"
+    "newName": "width"
   },
   "spec": [
     "C++ [temp.arg.nontype]"

@@ -1,11 +1,4 @@
 {
-  "options": {
-    "duplicate": {
-      "file": "main.cpp",
-      "line": 7,
-      "column": 5
-    }
-  },
   "spec": [
     "C++ [basic.scope.block]",
     "C++ [basic.lookup.unqual]"

@@ -3,6 +3,7 @@
   "toolName": "riktig-cpp",
   "repository": "RiktigRefactor/RiktigRefactor.CPP",
   "extensions": [".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh"],
+  "experimental": true,
   "runs": 5,
   "projects": [
     {

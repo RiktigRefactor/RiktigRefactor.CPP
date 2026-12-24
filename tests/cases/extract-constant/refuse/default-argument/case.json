@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "fallback"
+    "newName": "fallback"
   },
   "spec": [
     "C++ [dcl.fct.default]"

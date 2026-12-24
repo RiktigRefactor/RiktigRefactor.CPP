@@ -1,0 +1,10 @@
+{
+  "refuse": "preprocessor-region",
+  "options": {
+    "receiver": "shop"
+  },
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "In the other configuration, the parameter would be gone."
+}

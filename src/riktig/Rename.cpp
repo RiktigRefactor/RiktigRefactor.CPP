@@ -1,8 +1,10 @@
 #include "Rename.h"
 
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Verification.h"
 
@@ -431,6 +433,9 @@ std::optional<RefusalReason> RenamePlanner::collectEdits(bool refuseUnsafeTokens
 }
 
 RefactoringResult rename(const Workspace &workspace, const RenameRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!isValidIdentifier(request.newName)) {
         return refuse(*validateNewName("", request.newName));
@@ -462,6 +467,29 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
     std::set<std::string> names{planner.oldName(), request.newName};
     if (auto refusal = checkEveryMentionIsUnderstood(workspace, before, names, {})) {
         return refuse(*refusal);
+    }
+
+    for (const auto *target : planner.targetDeclarations()) {
+        for (const auto &name : {planner.oldName(), request.newName}) {
+            if (hasRoleByConvention(target, name)) {
+                return refuse(makeRefusal(codes::ConventionalName,
+                                          "`" + name +
+                                              "` is a name that the language, the standard library or a common "
+                                              "framework looks up by convention, so code that does not name this "
+                                              "declaration could depend on it.",
+                                          rangeOf(workspace, identityOf(target).location, planner.oldName().size())));
+            }
+        }
+    }
+    bool hasLinkage =
+        llvm::any_of(planner.targetDeclarations(), [](const NamedDecl *target) { return target->hasLinkage(); });
+    if (hasLinkage) {
+        if (auto refusal = checkNoLinkerTextNames(workspace, before, names)) {
+            return refuse(*refusal);
+        }
+        if (auto refusal = checkNoSymbolOfOtherCode(workspace, before, planner.targetDeclarations(), names)) {
+            return refuse(*refusal);
+        }
     }
 
     const auto &edits = planner.edits();
@@ -514,7 +542,10 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         reason.code = codes::BindingWouldChange;
         return refuse(reason);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    auto result = successWith(workspace, edits);
+    llvm::append_range(result.warnings, warningsForOutsideUsers(workspace, before, planner.targetDeclarations(),
+                                                                "would still use the old name"));
+    return result;
 }
 
 } // namespace riktig

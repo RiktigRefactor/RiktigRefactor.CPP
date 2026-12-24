@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.if]",
+    "C++ [lex.comment]"
+  ],
+  "notes": "The comment stays."
+}

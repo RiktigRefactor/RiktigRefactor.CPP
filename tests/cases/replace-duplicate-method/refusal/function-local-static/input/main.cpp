@@ -1,9 +1,9 @@
-int /*|*/nextA() {
+int /*keep:|*/nextA() {
     static int counter = 0;
     return ++counter;
 }
 
-int nextB() {
+int /*|*/nextB() {
     static int counter = 0;
     return ++counter;
 }

@@ -23,7 +23,7 @@ static llvm::json::Value toJson(const Position &position) {
 
 static llvm::json::Value toJson(const FileRange &range) {
     return llvm::json::Object{
-        {.K = "file", .V = range.file},
+        {.K = "file", .V = llvm::json::fixUTF8(range.file)},
         {.K = "start", .V = toJson(range.start)},
         {.K = "end", .V = toJson(range.end)},
     };
@@ -38,16 +38,19 @@ llvm::json::Value toJson(const RefactoringResult &result) {
         llvm::json::Array edits;
         for (const auto &edit : result.edits) {
             edits.push_back(llvm::json::Object{
-                {.K = "file", .V = edit.file},
+                {.K = "file", .V = llvm::json::fixUTF8(edit.file)},
                 {.K = "start", .V = toJson(edit.start)},
                 {.K = "end", .V = toJson(edit.end)},
-                {.K = "newText", .V = edit.newText},
+                {.K = "newText", .V = llvm::json::fixUTF8(edit.newText)},
             });
         }
         object["edits"] = std::move(edits);
         llvm::json::Array warnings;
         for (const auto &warning : result.warnings) {
-            llvm::json::Object entry{{.K = "code", .V = warning.code}, {.K = "message", .V = warning.message}};
+            llvm::json::Object entry{
+                {.K = "code", .V = warning.code},
+                {.K = "message", .V = llvm::json::fixUTF8(warning.message)},
+            };
             if (warning.location) {
                 entry["location"] = toJson(*warning.location);
             }
@@ -57,12 +60,15 @@ llvm::json::Value toJson(const RefactoringResult &result) {
     } else {
         llvm::json::Array reasons;
         for (const auto &reason : result.reasons) {
-            llvm::json::Object entry{{.K = "code", .V = reason.code}, {.K = "message", .V = reason.message}};
+            llvm::json::Object entry{
+                {.K = "code", .V = reason.code},
+                {.K = "message", .V = llvm::json::fixUTF8(reason.message)},
+            };
             if (reason.location) {
                 entry["location"] = toJson(*reason.location);
             }
             if (!reason.suggestion.empty()) {
-                entry["suggestion"] = reason.suggestion;
+                entry["suggestion"] = llvm::json::fixUTF8(reason.suggestion);
             }
             reasons.push_back(std::move(entry));
         }

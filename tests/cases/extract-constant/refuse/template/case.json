@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "bonus"
+    "newName": "bonus"
   },
   "spec": [
     "C++ [temp.res]"

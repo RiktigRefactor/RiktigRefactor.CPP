@@ -1,0 +1,10 @@
+{
+  "warnings": [
+    "comment-lost"
+  ],
+  "spec": [
+    "C++ [lex.comment]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "The comment is dropped, with a warning."
+}

@@ -1,4 +1,4 @@
-int early(int x) {
+int /*|*/early(int x) {
     return x * 2;
 }
 
@@ -6,7 +6,7 @@ int caller() {
     return early(3);
 }
 
-int /*|*/late(int x) {
+int /*keep:|*/late(int x) {
     return x * 2;
 }
 

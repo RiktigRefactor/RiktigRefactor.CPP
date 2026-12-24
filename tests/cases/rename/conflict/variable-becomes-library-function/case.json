@@ -1,0 +1,11 @@
+{
+  "refuse": "linker-name",
+  "options": {
+    "newName": "puts"
+  },
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [extern.names]"
+  ],
+  "notes": "The linker knows a global variable by its plain name, so the call jumps into the variable. Not marked `naiveShouldFail`: on Windows the library's function is found all the same."
+}

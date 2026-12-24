@@ -16,6 +16,7 @@ inline constexpr const char *MacroInvolved = "macro-involved";
 inline constexpr const char *PreprocessorRegion = "preprocessor-region";
 inline constexpr const char *UnsupportedReference = "unsupported-reference";
 inline constexpr const char *ReferenceOutsideWorkspace = "reference-outside-workspace";
+inline constexpr const char *LinkerName = "linker-name";
 
 inline constexpr const char *InvalidSelection = "invalid-selection";
 inline constexpr const char *UnsupportedContext = "unsupported-context";
@@ -53,6 +54,9 @@ inline constexpr const char *DynamicInitialization = "dynamic-initialization";
 inline constexpr const char *UnsupportedMember = "unsupported-member";
 inline constexpr const char *DiscardedExpression = "discarded-expression";
 
+inline constexpr const char *LinkageWouldChange = "linkage-would-change";
+inline constexpr const char *UserDefinedConversion = "user-defined-conversion";
+
 inline constexpr const char *InvalidParameter = "invalid-parameter";
 inline constexpr const char *UnsupportedParameter = "unsupported-parameter";
 inline constexpr const char *ReceiverConversion = "receiver-conversion";
@@ -87,7 +91,6 @@ inline constexpr const char *NotEquivalent = "not-equivalent";
 inline constexpr const char *NotADeadAssignment = "not-a-dead-assignment";
 inline constexpr const char *VariableIsRead = "variable-is-read";
 inline constexpr const char *ValueHasEffect = "value-has-effect";
-inline constexpr const char *CommentWouldBeLost = "comment-would-be-lost";
 
 // Inline Variable
 inline constexpr const char *NotAssignedOnce = "not-assigned-once";
@@ -108,6 +111,20 @@ inline constexpr const char *UsesLocalDeclaration = "uses-local-declaration";
 inline constexpr const char *AccessWouldBeLost = "access-would-be-lost";
 inline constexpr const char *DirectiveInTheWay = "directive-in-the-way";
 
+// The checks of `selectionPattern`, common to all languages.
+inline constexpr const char *SelectionPatternMismatch = "selection-pattern-mismatch";
+inline constexpr const char *InvalidSelectionPattern = "invalid-selection-pattern";
+inline constexpr const char *PatternNotFound = "pattern-not-found";
+inline constexpr const char *PatternAmbiguous = "pattern-ambiguous";
+
+inline constexpr const char *ExperimentalRefactoring = "experimental-refactoring";
 inline constexpr const char *InternalVerificationFailed = "internal-verification-failed";
 
 } // namespace riktig::refusal_codes
+
+namespace riktig::warning_codes {
+
+inline constexpr const char *VisibleOutsideWorkspace = "visible-outside-workspace";
+inline constexpr const char *CommentLost = "comment-lost";
+
+} // namespace riktig::warning_codes

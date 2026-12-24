@@ -1,0 +1,11 @@
+{
+  "refuse": "type-not-nameable",
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [namespace.udecl]"
+  ],
+  "notes": "Writing the type without the constant would also replace the alias by the type it stands for."
+}

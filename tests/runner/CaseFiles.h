@@ -7,6 +7,7 @@
 
 #include "llvm/ADT/StringRef.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,9 @@ struct Markers {
     unsigned start = 0;
     unsigned end = 0;
     bool found = false;
+    // The further location that `/*keep:|*/` gives.
+    std::optional<std::string> keepFile;
+    unsigned keep = 0;
 };
 
 std::string readFile(const std::string &file);
@@ -42,7 +46,10 @@ struct ProgramOutcome {
     std::string log;
 };
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard);
+enum class Compiler { Clang, Gcc };
+bool isGccAvailable();
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
+                           Compiler compiler = Compiler::Clang);
 
 void applyResult(const RefactoringResult &result, const std::string &workspaceDirectory);
 std::string describeRefusal(const RefactoringResult &result);

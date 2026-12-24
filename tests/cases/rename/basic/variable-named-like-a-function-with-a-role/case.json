@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "count"
+  },
+  "spec": [
+    "C++ [basic.scope]"
+  ],
+  "notes": "Only a function named size has a role by convention."
+}

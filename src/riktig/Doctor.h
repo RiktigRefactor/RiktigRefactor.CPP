@@ -60,4 +60,7 @@ DoctorReport checkDoctor(const std::optional<std::string> &workspace, const Doct
 std::optional<std::pair<std::string, std::string>> newerVersionOf(const std::string &installedVersion,
                                                                   const std::map<std::string, std::string> &distTags);
 
+// The refactoring commands, in the order of the usage text.
+std::vector<DoctorRefactoring> supportedRefactorings();
+
 } // namespace riktig

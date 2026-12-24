@@ -1,7 +1,9 @@
 #include "ReturnFromEachBranch.h"
 
 #include "FunctionRefactoring.h"
+#include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 
@@ -156,6 +158,9 @@ struct CandidateFinder : RecursiveASTVisitor<CandidateFinder> {
 } // namespace
 
 RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnFromEachBranchRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -222,6 +227,10 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         if (isInTemplate(context, DynTypedNode::create(*candidate.returnStatement))) {
             return problem(codes::TemplateInvolved, "The function is a template or a member of one.");
         }
+        if (functionAroundHasDirective(context, DynTypedNode::create(*candidate.returnStatement), text)) {
+            return problem(codes::PreprocessorRegion, "The function has a preprocessor directive, so the statement may "
+                                                      "have other code around it in another configuration.");
+        }
         if (isa<CoroutineBodyStmt>(function->getBody())) {
             return problem(codes::ContainsCoroutineKeyword, "The function is a coroutine.");
         }
@@ -244,6 +253,17 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
                            "could convert it differently.",
                            candidate.returnStatement->getSourceRange());
         }
+        if (function->getDeclaredReturnType()->getContainedDeducedType()) {
+            for (const auto *assignment : ends.assignments) {
+                if (assignment->getRHS()->IgnoreParenImpCasts()->getType().getCanonicalType().getUnqualifiedType() !=
+                    variable->getType().getCanonicalType().getUnqualifiedType()) {
+                    return problem(codes::ReturnTypeDiffers,
+                                   "The function's return type is deduced from the variable, and a value assigned to "
+                                   "it has another type, which would be the return type instead.",
+                                   assignment->getSourceRange());
+                }
+            }
+        }
         VariableUses uses;
         uses.context = &context;
         uses.variable = variable;
@@ -265,9 +285,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         returnEnd = afterSemicolon->end;
     }
     if (!request.naive &&
-        (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineIsBlank(text, returnEnd))) {
-        return problem(codes::UnsupportedContext,
-                       "The return statement must be alone on its line, so no comment is lost.",
+        (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineHasOnlyComments(text, returnEnd))) {
+        return problem(codes::UnsupportedContext, "The return statement must be alone on its line.",
                        candidate.returnStatement->getSourceRange());
     }
 
@@ -279,7 +298,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
             return problem(codes::MacroInvolved, "An assignment is written with a macro.",
                            assignment->getSourceRange());
         }
-        std::string between = text.substr(assignmentRange->begin, valueRange->begin - assignmentRange->begin);
+        std::string between =
+            withCommentsBlanked(text.substr(assignmentRange->begin, valueRange->begin - assignmentRange->begin));
         std::string squeezed;
         for (char character : between) {
             if (!isspace(static_cast<unsigned char>(character)) && character != '(' && character != ')') {
@@ -287,7 +307,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
             }
         }
         if (squeezed != name + "=") {
-            return problem(codes::UnsupportedContext, "An assignment has a comment or unusual syntax before its value.",
+            return problem(codes::UnsupportedContext, "An assignment has unusual syntax before its value.",
                            assignment->getSourceRange());
         }
         // The value's own parentheses are not part of the span before the value.
@@ -302,7 +322,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
     if (deleteEnd < text.size()) {
         ++deleteEnd;
     }
-    if (request.naive && (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineIsBlank(text, returnEnd))) {
+    if (request.naive &&
+        (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineHasOnlyComments(text, returnEnd))) {
         deleteBegin = returnRange->begin;
         deleteEnd = returnEnd;
     }
@@ -310,7 +331,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
     if (auto refusal = verifyCompiles(workspace, edits, "returning from each branch")) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

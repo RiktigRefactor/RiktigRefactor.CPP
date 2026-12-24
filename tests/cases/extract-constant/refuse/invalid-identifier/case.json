@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "class"
+    "newName": "class"
   },
   "spec": [
     "C++ [lex.name]",

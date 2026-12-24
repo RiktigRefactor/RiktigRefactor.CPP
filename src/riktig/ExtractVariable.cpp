@@ -5,6 +5,7 @@
 #include "NameChecks.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -49,6 +50,9 @@ struct ExpressionFinder : RecursiveASTVisitor<ExpressionFinder> {
 } // namespace
 
 RefactoringResult extractVariable(const Workspace &workspace, const ExtractVariableRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!request.naive) {
         if (!isValidIdentifier(request.newName) || isCppKeyword(request.newName) ||
@@ -126,8 +130,11 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         if (placement.refusal) {
             return problem(placement.refusal->code, placement.refusal->message);
         }
-        if (hasPreprocessorDirective(selectedText)) {
-            return problem(codes::PreprocessorRegion, "The selection contains a preprocessor directive.");
+        if (functionAroundHasDirective(context, DynTypedNode::create(*selected), text)) {
+            return problem(
+                codes::PreprocessorRegion,
+                "The function has a preprocessor directive, so the statement may have other code around it in "
+                "another configuration.");
         }
         if (!selected->isPRValue() || !selected->getType()->isScalarType() || selected->getType()->isUndeducedType()) {
             return problem(codes::TargetTypedExpression,
@@ -255,7 +262,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

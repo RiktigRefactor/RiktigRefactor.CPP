@@ -23,6 +23,7 @@ The new variable is an ordinary local, so the body may still assign to it or cap
 
 It refuses when it can't prove that the change keeps behavior, for example when:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the cursor is not on a function parameter;
 - the parameter is a reference, a class type or a member pointer, or has a default argument;
 - the function is virtual or overrides one, is a template or a member of a template, is `main`, has C linkage, or is a constructor, destructor, conversion or operator;
@@ -30,7 +31,7 @@ It refuses when it can't prove that the change keeps behavior, for example when:
 - a call passes something other than a literal, or the calls pass different literals;
 - the parameter's name is used in the function's declaration outside the parameter (a trailing return type or `noexcept` specification);
 - removing the parameter would give the function the signature of another overload, or make a call bind to a different overload;
-- a declaration or call is written with a macro, or a comment or preprocessor line sits next to the removed parameter or argument;
+- a declaration or call is written with a macro, or a preprocessor line sits next to the removed parameter or argument;
 - code outside the workspace refers to the function, which this tool cannot see: callers outside the workspace are a known limitation.
 
 After the change, it re-parses the workspace and checks that the result compiles and that every name binds as before.
@@ -40,7 +41,7 @@ After the change, it re-parses the workspace and checks that the result compiles
 Preview a Replace Parameter with Value for the parameter whose name is at line 12, column 30 (or a use of it in the body):
 
 ```shell
-riktig-cpp replace-parameter-with-value --workspace build/compile_commands.json --file src/foo.cpp --at 12:30
+riktig-cpp replace-parameter-with-value --workspace build/compile_commands.json --file src/foo.cpp --at 12:30 --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

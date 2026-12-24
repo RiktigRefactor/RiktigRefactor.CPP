@@ -1,11 +1,11 @@
 namespace first {
-int /*|*/one() {
+int /*keep:|*/one() {
     return 1;
 }
 }
 
 namespace second {
-int one() {
+int /*|*/one() {
     return 1;
 }
 }

@@ -1,0 +1,9 @@
+{
+  "warnings": [
+    "comment-lost"
+  ],
+  "spec": [
+    "C++ [stmt.for]"
+  ],
+  "notes": "The comment is dropped, with a warning."
+}

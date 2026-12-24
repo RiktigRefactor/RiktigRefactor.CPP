@@ -1,0 +1,11 @@
+{
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "options": {
+    "target": "Counters"
+  },
+  "spec": [
+    "C++ [support.srcloc.cons]"
+  ],
+  "notes": "The function's name in the source location holds its class."
+}

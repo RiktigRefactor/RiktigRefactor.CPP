@@ -1,11 +1,4 @@
 {
-  "options": {
-    "duplicate": {
-      "file": "main.cpp",
-      "line": 5,
-      "column": 5
-    }
-  },
   "spec": [
     "C++ [lex.icon]"
   ],

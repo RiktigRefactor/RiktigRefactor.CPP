@@ -1,0 +1,7 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "In the other configuration, the statement is the branch of an `if`, and a new local would take its place there."
+}

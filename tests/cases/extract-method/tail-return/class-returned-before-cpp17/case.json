@@ -1,0 +1,11 @@
+{
+  "refuse": "copy-elision",
+  "languageStandard": "c++14",
+  "options": {
+    "newName": "priced"
+  },
+  "spec": [
+    "C++ [class.copy.elision]"
+  ],
+  "notes": "Before C++17 a compiler may, but need not, build the returned object in place, once more for the new function."
+}

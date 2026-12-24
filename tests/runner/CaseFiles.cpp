@@ -65,9 +65,24 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
             text.erase(at, marker.size());
             return static_cast<unsigned>(at);
         };
-        auto cursor = takeMarker("/*|*/");
-        auto start = takeMarker("/*[*/");
-        auto end = takeMarker("/*]*/");
+        auto keep = takeMarker("/*keep:|*/");
+        auto takeMainMarker = [&](llvm::StringRef marker) {
+            auto at = takeMarker(marker);
+            if (at && keep && *at < *keep) {
+                *keep -= marker.size();
+            }
+            return at;
+        };
+        auto cursor = takeMainMarker("/*|*/");
+        auto start = takeMainMarker("/*[*/");
+        auto end = takeMainMarker("/*]*/");
+        if (keep) {
+            if (markers.keepFile) {
+                throw Failure{"Only one /*keep:|*/ marker is allowed"};
+            }
+            markers.keepFile = file;
+            markers.keep = *keep;
+        }
         if (cursor || start || end) {
             if (markers.found) {
                 throw Failure{"Only one file may hold markers"};
@@ -108,11 +123,15 @@ void writeCompileCommands(const std::string &workspaceDirectory, const std::stri
     writeFile(workspaceDirectory + "/compile_commands.json", out.str());
 }
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard) {
+bool isGccAvailable() { return !llvm::StringRef(RIKTIG_TEST_GXX).empty(); }
+
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
+                           Compiler compiler) {
+    const std::string program = compiler == Compiler::Gcc ? RIKTIG_TEST_GXX : RIKTIG_TEST_CXX;
     ProgramOutcome outcome;
     std::string executable = workspaceDirectory + ".program";
     std::string logFile = workspaceDirectory + ".log";
-    std::vector<std::string> arguments{RIKTIG_TEST_CXX, "-std=" + languageStandard, "-w", "-o", executable};
+    std::vector<std::string> arguments{program, "-std=" + languageStandard, "-w", "-o", executable};
     for (const auto &file : listFiles(workspaceDirectory)) {
         if (llvm::StringRef(file).ends_with(".cpp")) {
             arguments.push_back(workspaceDirectory + "/" + file);
@@ -120,7 +139,7 @@ ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::str
     }
     std::vector<llvm::StringRef> argumentRefs(arguments.begin(), arguments.end());
     std::optional<llvm::StringRef> redirects[] = {std::nullopt, llvm::StringRef(logFile), llvm::StringRef(logFile)};
-    int compileStatus = llvm::sys::ExecuteAndWait(RIKTIG_TEST_CXX, argumentRefs, std::nullopt, redirects);
+    int compileStatus = llvm::sys::ExecuteAndWait(program, argumentRefs, std::nullopt, redirects);
     outcome.log = readFile(logFile);
     if (compileStatus != 0) {
         return outcome;

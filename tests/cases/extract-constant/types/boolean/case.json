@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "enabled_by_default"
+    "newName": "enabled_by_default"
   },
   "spec": [
     "C++ [lex.bool]"

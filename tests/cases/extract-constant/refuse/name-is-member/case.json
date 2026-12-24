@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "size"
+    "newName": "size"
   },
   "spec": [
     "C++ [class.mem]",

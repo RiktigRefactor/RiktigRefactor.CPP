@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [temp.arg.nontype]"
+  ],
+  "notes": "The lambda takes the array as a parameter, whose type names the constant."
+}

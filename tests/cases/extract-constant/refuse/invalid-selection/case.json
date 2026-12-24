@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "width"
+    "newName": "width"
   },
   "spec": [
     "C++ [expr.pre]"

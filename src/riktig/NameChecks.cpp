@@ -4,7 +4,12 @@
 #include "RefusalCodes.h"
 #include "Results.h"
 
+#include "clang/AST/ASTContext.h"
+#include "clang/AST/Decl.h"
+#include "clang/Basic/Builtins.h"
 #include "clang/Basic/CharInfo.h"
+#include "clang/Lex/MacroInfo.h"
+#include "clang/Lex/Preprocessor.h"
 #include "llvm/ADT/STLExtras.h"
 
 namespace riktig {
@@ -40,6 +45,87 @@ std::optional<RefusalReason> validateNewName(const std::string &oldName, const s
     }
     return std::nullopt;
 }
+
+namespace {
+
+// What code that conditional compilation skips can be made of: its own identifiers and numbers, and those in the
+// macros it uses, which `##` can join into other names.
+struct SkippedCode {
+    std::set<std::string> pieces;
+    std::set<const clang::IdentifierInfo *> visitedMacros;
+    bool pastes = false;
+
+    void addMacro(clang::Preprocessor &preprocessor, const clang::IdentifierInfo *name) {
+        if (!name->hadMacroDefinition() || !visitedMacros.insert(name).second) {
+            return;
+        }
+        for (auto *directive = preprocessor.getLocalMacroDirectiveHistory(name); directive;
+             directive = directive->getPrevious()) {
+            const auto *definition = llvm::dyn_cast<clang::DefMacroDirective>(directive);
+            if (!definition) {
+                continue;
+            }
+            const auto *info = definition->getInfo();
+            for (const auto &token : info->tokens()) {
+                pastes = pastes || token.is(clang::tok::hashhash);
+                if (const auto *identifier = token.getIdentifierInfo()) {
+                    if (info->getParameterNum(identifier) < 0) {
+                        pieces.insert(identifier->getName().str());
+                    }
+                    addMacro(preprocessor, identifier);
+                }
+            }
+        }
+    }
+};
+
+SkippedCode skippedCodeOf(const Workspace &workspace, const std::vector<TranslationUnitBindings> &units,
+                          const FileOverlay &overlay) {
+    SkippedCode result;
+    for (const auto &unit : units) {
+        for (const auto &[file, ranges] : unit.skippedRanges) {
+            auto text = workspace.read(file, overlay);
+            if (!text) {
+                llvm::consumeError(text.takeError());
+                continue;
+            }
+            for (const auto &[begin, end] : ranges) {
+                auto skipped = llvm::StringRef(*text).slice(begin, end);
+                result.pastes = result.pastes || skipped.contains("##");
+                auto &preprocessor = unit.unit->getPreprocessor();
+                forEachRawIdentifier(skipped, [&](const RawIdentifier &identifier) {
+                    result.pieces.insert(identifier.text.str());
+                    result.addMacro(preprocessor, &preprocessor.getIdentifierTable().get(identifier.text));
+                });
+                // A number can only be joined after an identifier, so its digits are pieces too.
+                llvm::StringRef rest = skipped;
+                while (!(rest = rest.drop_until([](char c) { return clang::isDigit(c); })).empty()) {
+                    auto number = rest.take_while([](char c) { return clang::isAsciiIdentifierContinue(c); });
+                    result.pieces.insert(number.str());
+                    rest = rest.drop_front(number.size());
+                }
+            }
+        }
+    }
+    return result;
+}
+
+// Whether two or more of the pieces, one after another, make the name.
+bool canBePasted(llvm::StringRef name, const std::set<std::string> &pieces) {
+    std::vector<bool> reachable(name.size() + 1, false);
+    reachable[0] = true;
+    for (size_t end = 1; end <= name.size(); ++end) {
+        for (size_t begin = 0; begin < end; ++begin) {
+            bool isWholeName = begin == 0 && end == name.size();
+            if (!isWholeName && reachable[begin] && pieces.contains(name.slice(begin, end).str())) {
+                reachable[end] = true;
+            }
+        }
+    }
+    return reachable[name.size()];
+}
+
+} // namespace
 
 std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &workspace,
                                                            const std::vector<TranslationUnitBindings> &units,
@@ -122,6 +208,284 @@ std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &work
             return refusal;
         }
     }
+    auto skippedCode = skippedCodeOf(workspace, units, overlay);
+    for (const auto &name : names) {
+        if (skippedCode.pastes && canBePasted(name, skippedCode.pieces)) {
+            return makeRefusal(codes::PreprocessorRegion,
+                               "Code that conditional compilation skips joins tokens with `##`, and could make `" +
+                                   name + "`, which the tool cannot tell apart from a reference to it.");
+        }
+    }
     return std::nullopt;
 }
+
+std::optional<RefusalReason> checkNoLinkerTextNames(const Workspace &workspace,
+                                                    const std::vector<TranslationUnitBindings> &units,
+                                                    const std::set<std::string> &names) {
+    for (const auto &unit : units) {
+        for (const auto &[location, text] : unit.linkerTexts) {
+            llvm::StringRef rest = text;
+            while (!(rest = rest.drop_until([](char c) { return clang::isAsciiIdentifierStart(c); })).empty()) {
+                auto symbol = rest.take_while([](char c) { return clang::isAsciiIdentifierContinue(c); });
+                rest = rest.drop_front(symbol.size());
+                for (const auto &name : names) {
+                    // A mangled symbol, `_Z...` or `?...`, holds the names of its function and scopes.
+                    bool isMangled = symbol.contains("_Z") && symbol.contains(std::to_string(name.size()) + name);
+                    if (symbol == name || symbol == "_" + name || isMangled) {
+                        return makeRefusal(codes::LinkerName,
+                                           "Assembler code, a label or an alias names the symbol `" + symbol.str() +
+                                               "`, which the linker would then bind differently.",
+                                           rangeOf(workspace, location));
+                    }
+                }
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// Functions and variables of the C library and POSIX that clang does not know as builtins. A variable of the program
+// with such a name replaces the library's.
+static bool isLibrarySymbol(llvm::StringRef name) {
+    static const std::set<llvm::StringRef> symbols{
+        "abort",
+        "access",
+        "alarm",
+        "asctime",
+        "atexit",
+        "atof",
+        "atoi",
+        "atol",
+        "bind",
+        "bsearch",
+        "chdir",
+        "chmod",
+        "chown",
+        "clock",
+        "close",
+        "closedir",
+        "connect",
+        "creat",
+        "crypt",
+        "ctime",
+        "daylight",
+        "difftime",
+        "div",
+        "dup",
+        "dup2",
+        "environ",
+        "errno",
+        "execl",
+        "execle",
+        "execlp",
+        "execv",
+        "execve",
+        "execvp",
+        "exit",
+        "fclose",
+        "fcntl",
+        "fdopen",
+        "feof",
+        "ferror",
+        "fflush",
+        "fgetc",
+        "fgetpos",
+        "fgets",
+        "fileno",
+        "fopen",
+        "fork",
+        "fputc",
+        "fputs",
+        "fread",
+        "freopen",
+        "fseek",
+        "fsetpos",
+        "fstat",
+        "ftell",
+        "fwrite",
+        "gethostbyname",
+        "getc",
+        "getchar",
+        "getcwd",
+        "getegid",
+        "getenv",
+        "geteuid",
+        "getgid",
+        "getopt",
+        "getpid",
+        "getppid",
+        "gets",
+        "gettimeofday",
+        "getuid",
+        "gmtime",
+        "htonl",
+        "htons",
+        "index",
+        "inet_addr",
+        "ioctl",
+        "isatty",
+        "kill",
+        "labs",
+        "ldiv",
+        "link",
+        "listen",
+        "localeconv",
+        "localtime",
+        "lseek",
+        "lstat",
+        "main",
+        "mblen",
+        "mbstowcs",
+        "mbtowc",
+        "mkdir",
+        "mktime",
+        "mmap",
+        "munmap",
+        "nanosleep",
+        "ntohl",
+        "ntohs",
+        "open",
+        "opendir",
+        "optarg",
+        "opterr",
+        "optind",
+        "optopt",
+        "pause",
+        "perror",
+        "pipe",
+        "poll",
+        "program_invocation_name",
+        "program_invocation_short_name",
+        "putc",
+        "putchar",
+        "putenv",
+        "puts",
+        "qsort",
+        "raise",
+        "rand",
+        "random",
+        "read",
+        "readdir",
+        "readlink",
+        "recv",
+        "recvfrom",
+        "regcomp",
+        "regexec",
+        "remove",
+        "rename",
+        "rewind",
+        "rindex",
+        "rmdir",
+        "scanf",
+        "select",
+        "send",
+        "sendto",
+        "setbuf",
+        "setenv",
+        "setlocale",
+        "setsid",
+        "setsockopt",
+        "setuid",
+        "setvbuf",
+        "shutdown",
+        "sigaction",
+        "signal",
+        "signgam",
+        "sleep",
+        "socket",
+        "srand",
+        "srandom",
+        "stat",
+        "stderr",
+        "stdin",
+        "stdout",
+        "strcoll",
+        "strerror",
+        "strftime",
+        "strsignal",
+        "strtod",
+        "strtok",
+        "strtol",
+        "strtoul",
+        "symlink",
+        "sync",
+        "sysconf",
+        "syslog",
+        "system",
+        "tcgetattr",
+        "time",
+        "timezone",
+        "tmpfile",
+        "tmpnam",
+        "tolower",
+        "toupper",
+        "truncate",
+        "tzname",
+        "tzset",
+        "umask",
+        "uname",
+        "ungetc",
+        "unlink",
+        "unsetenv",
+        "usleep",
+        "vfprintf",
+        "vprintf",
+        "wait",
+        "waitpid",
+        "wcstombs",
+        "wctomb",
+        "write",
+    };
+    return symbols.contains(name);
+}
+
+std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace,
+                                                      const std::vector<TranslationUnitBindings> &units,
+                                                      const std::vector<const clang::NamedDecl *> &targets,
+                                                      const std::set<std::string> &names) {
+    const clang::NamedDecl *plainlyNamed = nullptr;
+    std::set<std::string> targetUsrs;
+    for (const auto *target : targets) {
+        targetUsrs.insert(usrOf(target));
+        const auto *variable = llvm::dyn_cast<clang::VarDecl>(target);
+        if (variable && variable->hasExternalFormalLinkage() &&
+            variable->getDeclContext()->getRedeclContext()->isTranslationUnit()) {
+            plainlyNamed = target;
+        }
+    }
+    if (!plainlyNamed) {
+        return std::nullopt;
+    }
+    auto location = identityOf(plainlyNamed).location;
+    for (const auto &unit : units) {
+        const auto &context = unit.unit->getASTContext();
+        for (const auto &name : names) {
+            auto builtin = context.Idents.get(name).getBuiltinID();
+            if (isLibrarySymbol(name) || (builtin && context.BuiltinInfo.isPredefinedLibFunction(builtin))) {
+                return makeRefusal(codes::LinkerName,
+                                   "`" + name +
+                                       "` is also a symbol of the C library, and the linker knows this variable by its "
+                                       "plain name, so one can take the place of the other.",
+                                   rangeOf(workspace, location));
+            }
+        }
+        for (const auto *declaration : unit.declarations) {
+            if (!declaration->getDeclName().isIdentifier() || !names.contains(declaration->getName().str()) ||
+                declaration->getDeclContext()->isFunctionOrMethod() || targetUsrs.contains(usrOf(declaration))) {
+                continue;
+            }
+            const auto *function = llvm::dyn_cast<clang::FunctionDecl>(declaration);
+            const auto *variable = llvm::dyn_cast<clang::VarDecl>(declaration);
+            if ((function && function->isExternC()) || (variable && variable->isExternC())) {
+                return makeRefusal(codes::LinkerName,
+                                   "`" + declaration->getName().str() +
+                                       "` is also the name of a symbol with C linkage, and the linker knows this "
+                                       "variable by its plain name, so one can take the place of the other.",
+                                   rangeOf(workspace, location));
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 } // namespace riktig

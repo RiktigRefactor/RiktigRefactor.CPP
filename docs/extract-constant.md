@@ -27,7 +27,7 @@ It refuses when it can't prove that the extraction keeps behavior, for example w
 - the selection is not a single literal, or is a larger expression such as `60 * 60`, or a mutable or aggregate literal;
 - the literal is not inside a function body (a global initializer, default argument or member initializer), or is in a template;
 - the literal's context depends on it being a literal: a reference parameter, `sizeof`, an array bound, a template argument, or a null pointer constant `0`;
-- a comment or attribute sits right above the declaration the constant would be placed before;
+- an attribute sits right above the declaration the constant would be placed before;
 - the declaration holding the literal is written with a macro.
 
 After extracting, it re-parses the workspace and checks that the result compiles and that every name binds as before.
@@ -38,7 +38,7 @@ Replacing several occurrences of the same literal at once is not supported.
 Preview an Extract Constant of the literal from line 12, column 19 up to (not including) column 21:
 
 ```shell
-riktig-cpp extract-constant --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:21 --name seconds_per_minute
+riktig-cpp extract-constant --workspace build/compile_commands.json --file src/foo.cpp --from 12:19 --to 12:21 --new-name seconds_per_minute --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

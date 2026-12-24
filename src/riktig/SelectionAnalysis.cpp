@@ -1183,6 +1183,36 @@ bool SelectionAnalysis::mentionsTypeNamedByTheCompiler(QualType type) {
     return finder.found;
 }
 
+namespace {
+
+// What a type's written form names besides types: the locals in its template arguments, and whether an alias is in it.
+struct WrittenTypeParts : RecursiveASTVisitor<WrittenTypeParts> {
+    std::vector<const VarDecl *> locals;
+    bool usesAlias = false;
+    bool VisitDeclRefExpr(DeclRefExpr *reference) {
+        if (const auto *variable = dyn_cast<VarDecl>(reference->getDecl()); variable && variable->isLocalVarDecl()) {
+            locals.push_back(variable);
+        }
+        return true;
+    }
+    bool VisitTypedefType(TypedefType * /*unused*/) { return usesAlias = true; }
+    bool VisitUsingType(UsingType *type) {
+        usesAlias = usesAlias || isa<TypedefNameDecl>(type->getDecl()->getTargetDecl());
+        return true;
+    }
+};
+
+// Its value is written where it is declared, so it is the same on every target.
+bool isInitializedByLiteral(const VarDecl *variable) {
+    const Expr *value = variable->getInit() ? variable->getInit()->IgnoreParenImpCasts() : nullptr;
+    if (const auto *sign = dyn_cast_or_null<UnaryOperator>(value); sign && sign->getOpcode() == UO_Minus) {
+        value = sign->getSubExpr()->IgnoreParenImpCasts();
+    }
+    return isa_and_nonnull<IntegerLiteral, CharacterLiteral, CXXBoolLiteralExpr>(value);
+}
+
+} // namespace
+
 std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, llvm::StringRef name) {
     if (containsUnnameableType(type) || mentionsTypeNamedByTheCompiler(type)) {
         return std::nullopt;
@@ -1213,6 +1243,17 @@ std::optional<std::string> SelectionAnalysis::declarationOfType(QualType type, l
     }
     if (alias) {
         type = withoutAliasesDeclaredInTemplateSpecializations(*context_, type);
+    }
+    WrittenTypeParts parts;
+    parts.TraverseType(type);
+    bool callableSeesLocals = callable_ == "lambda";
+    if (!callableSeesLocals && !parts.locals.empty()) {
+        // The new callable does not see the local constants that the type names, so the type is written with their
+        // values, which its canonical form has. That form would also replace each alias by what it is on this target.
+        if (parts.usesAlias || !llvm::all_of(parts.locals, isInitializedByLiteral)) {
+            return std::nullopt;
+        }
+        type = type.getCanonicalType();
     }
     auto qualified = TypeName::getFullyQualifiedType(type, *context_, /*WithGlobalNsPrefix=*/false);
     auto printed = qualified.getAsString(policy);

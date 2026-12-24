@@ -88,9 +88,12 @@ const Decl *topLevelDeclarationHolding(const FunctionDecl *function) {
 } // namespace
 
 RefactoringResult extractConstant(const Workspace &workspace, const ExtractConstantRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
-    if (!request.naive &&
-        (!isValidIdentifier(request.name) || isCppKeyword(request.name) || isReservedIdentifier(request.name))) {
+    if (!request.naive && (!isValidIdentifier(request.newName) || isCppKeyword(request.newName) ||
+                           isReservedIdentifier(request.newName))) {
         return refuse(
             makeRefusal(codes::InvalidIdentifier, "The name is not an identifier, is a keyword, or is reserved."));
     }
@@ -188,20 +191,20 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
         return problem(codes::MacroInvolved,
                        "The declaration holding the literal is written with a macro, or in another file.");
     }
-    unsigned insertAt = startOfLine(text, holderRange->begin);
+    // Comments right above the declaration stay with it.
+    unsigned insertAt = startOfCommentsAbove(text, startOfLine(text, holderRange->begin));
     if (!request.naive) {
         if (!indentationIfFirstOnLine(text, holderRange->begin)) {
             return problem(codes::UnsupportedContext,
                            "The declaration holding the literal shares its line with another.");
         }
-        // A comment right above the declaration would then seem to describe the constant.
         if (insertAt > 0) {
             auto previousLineEnd = insertAt - 1;
             auto previousLineStart = startOfLine(text, previousLineEnd);
             auto previous = llvm::StringRef(text).slice(previousLineStart, previousLineEnd).trim();
-            if (previous.starts_with("//") || previous.ends_with("*/") || previous.starts_with("[[")) {
+            if (previous.starts_with("[[")) {
                 return problem(codes::UnsupportedContext,
-                               "A comment or attribute right above the declaration would move away from it.");
+                               "An attribute right above the declaration would move away from it.");
             }
         }
         // No workspace file may spell the name anywhere, and no macro or declaration may have it.
@@ -215,22 +218,22 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
                 llvm::consumeError(other.takeError());
                 continue;
             }
-            if (mentionsIdentifier(*other, request.name)) {
-                return problem(codes::NameCollision, "The name `" + request.name + "` is already used in " +
+            if (mentionsIdentifier(*other, request.newName)) {
+                return problem(codes::NameCollision, "The name `" + request.newName + "` is already used in " +
                                                          workspace.displayPath(workspaceFile) + ".");
             }
         }
         for (auto &each : loaded.units) {
-            if (each.macroNames.contains(request.name)) {
-                return problem(codes::MacroInvolved, "The name `" + request.name + "` is a macro.");
+            if (each.macroNames.contains(request.newName)) {
+                return problem(codes::MacroInvolved, "The name `" + request.newName + "` is a macro.");
             }
         }
-        auto declarationName = DeclarationName(&context.Idents.get(request.name));
+        auto declarationName = DeclarationName(&context.Idents.get(request.newName));
         const DeclContext *scope = holder->getLexicalDeclContext();
         for (; scope; scope = scope->getParent()) {
             if (!scope->lookup(declarationName).empty()) {
                 return problem(codes::NameCollision,
-                               "The name `" + request.name + "` is already declared where the constant would be.");
+                               "The name `" + request.newName + "` is already declared where the constant would be.");
             }
         }
     }
@@ -244,16 +247,16 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
     if (const auto *string = dyn_cast<StringLiteral>(literal)) {
         std::string elementType =
             string->getType()->getAsArrayTypeUnsafe()->getElementType().getUnqualifiedType().getAsString(policy);
-        declaration = prefix + elementType + " " + request.name + "[] = " + literalText + ";";
+        declaration = prefix + elementType + " " + request.newName + "[] = " + literalText + ";";
     } else {
-        declaration = prefix + literal->getType().getUnqualifiedType().getAsString(policy) + " " + request.name +
+        declaration = prefix + literal->getType().getUnqualifiedType().getAsString(policy) + " " + request.newName +
                       " = " + literalText + ";";
     }
     std::string newline = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
     std::string inserted = declaration + newline + newline;
     EditMap edits;
     edits.add(file, Replacement{.offset = insertAt, .length = 0, .newText = inserted});
-    edits.add(file, Replacement{.offset = start, .length = end - start, .newText = request.name});
+    edits.add(file, Replacement{.offset = start, .length = end - start, .newText = request.newName});
     if (auto refusal = verifyCompiles(workspace, edits, "extracting the constant")) {
         return refuse(*refusal);
     }
@@ -278,7 +281,7 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

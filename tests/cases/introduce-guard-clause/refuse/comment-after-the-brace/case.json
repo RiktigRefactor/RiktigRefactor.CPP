@@ -1,8 +1,0 @@
-{
-  "refuse": "unsupported-layout",
-  "spec": [
-    "C++ [stmt.if]",
-    "C++ [lex.comment]"
-  ],
-  "notes": "The comment after the opening brace would be lost."
-}

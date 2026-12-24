@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "limit"
+    "newName": "limit"
   },
   "spec": [
     "C++ [basic.scope.declarative]",

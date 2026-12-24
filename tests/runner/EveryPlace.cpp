@@ -152,9 +152,9 @@ RefactoringResult refactorAt(const Workspace &workspace, llvm::StringRef refacto
     auto from = positionOfOffset(text, place.begin);
     auto to = positionOfOffset(text, place.end);
     if (refactoring == "extract-iife") {
-        return extractIife(workspace, ExtractIifeRequest{place.file, from, to});
+        return extractIife(workspace, ExtractIifeRequest{place.file, from, to, /*experimental=*/true});
     }
-    return extractMethod(workspace, ExtractMethodRequest{place.file, from, to, newName});
+    return extractMethod(workspace, ExtractMethodRequest{place.file, from, to, newName, /*experimental=*/true});
 }
 
 struct Tally {

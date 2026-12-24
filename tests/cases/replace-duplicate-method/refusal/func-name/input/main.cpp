@@ -1,4 +1,4 @@
-int /*|*/nameLengthA() {
+int /*keep:|*/nameLengthA() {
     const char *name = __func__;
     int n = 0;
     while (name[n] != 0) {
@@ -7,7 +7,7 @@ int /*|*/nameLengthA() {
     return n;
 }
 
-int nameLengthBeta() {
+int /*|*/nameLengthBeta() {
     const char *name = __func__;
     int n = 0;
     while (name[n] != 0) {

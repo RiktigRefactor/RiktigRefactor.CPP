@@ -1,0 +1,394 @@
+// The command line and the MCP server, run as processes, and writing files through the library.
+#include "Refactorings.h"
+
+#include "llvm/ADT/SmallString.h"
+#include "llvm/Support/FileSystem.h"
+#include "llvm/Support/FormatVariadic.h"
+#include "llvm/Support/JSON.h"
+#include "llvm/Support/MemoryBuffer.h"
+#include "llvm/Support/Path.h"
+#include "llvm/Support/Program.h"
+#include "llvm/Support/raw_ostream.h"
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace riktig;
+using llvm::json::Array;
+using llvm::json::Object;
+using llvm::json::Value;
+
+namespace {
+
+int failures = 0;
+std::string tool;
+
+void check(bool holds, const llvm::Twine &message) {
+    if (!holds) {
+        llvm::errs() << "FAILED: " << message << "\n";
+        ++failures;
+    }
+}
+
+std::string join(llvm::StringRef directory, llvm::StringRef name) {
+    llvm::SmallString<256> path(directory);
+    llvm::sys::path::append(path, name);
+    return std::string(path);
+}
+
+void write(llvm::StringRef path, llvm::StringRef text) {
+    std::error_code error;
+    llvm::raw_fd_ostream out(path, error);
+    out << text;
+}
+
+std::string read(llvm::StringRef path) {
+    auto buffer = llvm::MemoryBuffer::getFile(path);
+    return buffer ? (*buffer)->getBuffer().str() : std::string();
+}
+
+const char *const Program = "int twice(int value) { return value * 2; }\n\nint main() { return twice(0); }\n";
+const char *const Renamed = "int doubled(int value) { return value * 2; }\n\nint main() { return doubled(0); }\n";
+
+// A directory with `root`, holding a one-file workspace, and `outside` beside it.
+struct TestWorkspace {
+    std::string directory;
+    std::string root;
+    std::string outside;
+    std::string main;
+
+    TestWorkspace() {
+        llvm::SmallString<256> unique;
+        llvm::sys::fs::createUniqueDirectory("riktig-interface", unique);
+        llvm::SmallString<256> real;
+        llvm::sys::fs::real_path(unique, real);
+        directory = std::string(real);
+        root = join(directory, "root");
+        outside = join(directory, "outside");
+        llvm::sys::fs::create_directory(root);
+        llvm::sys::fs::create_directory(outside);
+        main = join(root, "main.cpp");
+        write(main, Program);
+        Value commands = Array{Object{{.K = "directory", .V = root},
+                                      {.K = "file", .V = "main.cpp"},
+                                      {.K = "command", .V = "clang++ -std=c++20 -c main.cpp"}}};
+        write(join(root, "compile_commands.json"), llvm::formatv("{0}", commands).str());
+    }
+    ~TestWorkspace() { llvm::sys::fs::remove_directories(directory); }
+};
+
+struct Run {
+    int exitCode;
+    std::string output;
+    std::string errors;
+};
+
+Run run(const TestWorkspace &workspace, const std::vector<std::string> &arguments, llvm::StringRef input = "") {
+    std::string inputPath = join(workspace.directory, "stdin");
+    std::string outputPath = join(workspace.directory, "stdout");
+    std::string errorPath = join(workspace.directory, "stderr");
+    write(inputPath, input);
+    // A redirect writes over an existing file without truncating it.
+    llvm::sys::fs::remove(outputPath);
+    llvm::sys::fs::remove(errorPath);
+    std::vector<llvm::StringRef> argv{tool};
+    argv.insert(argv.end(), arguments.begin(), arguments.end());
+    std::optional<llvm::StringRef> redirects[] = {llvm::StringRef(inputPath), llvm::StringRef(outputPath),
+                                                  llvm::StringRef(errorPath)};
+    int exitCode = llvm::sys::ExecuteAndWait(tool, argv, std::nullopt, redirects, /*SecondsToWait=*/300);
+    return {.exitCode = exitCode, .output = read(outputPath), .errors = read(errorPath)};
+}
+
+// Sends the lines to one server, and returns its responses; anything on stdout that is not a message fails.
+std::vector<Object> serve(const TestWorkspace &workspace, const std::vector<std::string> &lines) {
+    std::string input;
+    for (const auto &line : lines) {
+        input += line + "\n";
+    }
+    auto result = run(workspace, {"mcp"}, input);
+    check(result.exitCode == 0,
+          "the server exits 0 when its input ends, not " + llvm::Twine(result.exitCode) + ": " + result.errors);
+    std::vector<Object> responses;
+    llvm::StringRef rest = result.output;
+    while (!rest.empty()) {
+        auto [line, remainder] = rest.split('\n');
+        rest = remainder;
+        auto message = llvm::json::parse(line.rtrim());
+        if (!message) {
+            llvm::consumeError(message.takeError());
+            check(false, "not a protocol message on stdout: " + line);
+        } else if (auto *object = message->getAsObject()) {
+            check(object->getString("jsonrpc") == "2.0", "a message has jsonrpc 2.0: " + line);
+            responses.push_back(std::move(*object));
+        }
+    }
+    return responses;
+}
+
+std::string current(llvm::StringRef method, Object params, int id) {
+    params["_meta"] = Object{{.K = "io.modelcontextprotocol/protocolVersion", .V = "2026-07-28"},
+                             {.K = "io.modelcontextprotocol/clientCapabilities", .V = Object{}}};
+    Value message = Object{{.K = "jsonrpc", .V = "2.0"},
+                           {.K = "id", .V = id},
+                           {.K = "method", .V = method},
+                           {.K = "params", .V = std::move(params)}};
+    return llvm::formatv("{0}", message).str();
+}
+
+std::string call(llvm::StringRef name, Object arguments, int id = 1) {
+    return current("tools/call", Object{{.K = "name", .V = name}, {.K = "arguments", .V = std::move(arguments)}}, id);
+}
+
+Object renameArguments(const TestWorkspace &workspace, bool apply, bool experimental = true,
+                       llvm::StringRef file = "main.cpp", llvm::StringRef pattern = "int (twice)\\(") {
+    Object options{{.K = "newName", .V = "doubled"}};
+    if (experimental) {
+        options["experimental"] = true;
+    }
+    return Object{
+        {.K = "workspace", .V = workspace.root},
+        {.K = "location", .V = Object{{.K = "file", .V = file}, {.K = "selectionPattern", .V = pattern}}},
+        {.K = "options", .V = std::move(options)},
+        {.K = "apply", .V = apply},
+    };
+}
+
+std::string text(const Object &result) {
+    const auto *content = result.getArray("content");
+    return content && !content->empty() ? (*content)[0].getAsObject()->getString("text").value_or("").str() : "";
+}
+
+// The result of one tool call.
+Object callOnce(const TestWorkspace &workspace, llvm::StringRef name, Object arguments) {
+    auto responses = serve(workspace, {call(name, std::move(arguments))});
+    check(responses.size() == 1 && responses[0].getObject("result"), "a result of " + name);
+    return responses.size() == 1 && responses[0].getObject("result") ? *responses[0].getObject("result") : Object{};
+}
+
+std::string refusalCode(const Object &result) {
+    const auto *structured = result.getObject("structuredContent");
+    const auto *reasons = structured ? structured->getArray("reasons") : nullptr;
+    return reasons ? (*reasons)[0].getAsObject()->getString("code").value_or("").str() : "";
+}
+
+void testProtocol() {
+    TestWorkspace workspace;
+    auto responses = serve(
+        workspace,
+        {
+            R"({"jsonrpc":"2.0","id":0,"method":"tools/list"})",
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}})",
+            R"({"jsonrpc":"2.0","method":"notifications/initialized"})",
+            R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})",
+            "this is not JSON",
+            "[1]",
+            R"({"jsonrpc":"2.0","id":3,"method":"resources/list"})",
+            current("server/discover", Object{}, 4),
+            current("tools/list", Object{}, 5),
+            call("no_such_tool", Object{}, 6),
+            call("list_refactorings", Object{}, 7),
+        });
+    check(responses.size() == 10, "one response for each request, not " + llvm::Twine(responses.size()));
+    if (responses.size() != 10) {
+        return;
+    }
+    auto errorCode = [&](size_t index) {
+        const auto *error = responses[index].getObject("error");
+        return error ? error->getInteger("code").value_or(0) : 0;
+    };
+    check(errorCode(0) == -32602, "a request before initialize is an error");
+    check(responses[1].getObject("result")->getString("protocolVersion") == "2025-11-25", "initialize");
+    const auto *tools = responses[2].getObject("result")->getArray("tools");
+    check(tools->size() == allRefactorings().size() + 2, "a tool for each refactoring, and two more");
+    bool hasRename = false;
+    for (const auto &entry : *tools) {
+        const auto *tool = entry.getAsObject();
+        const auto *schema = tool->getObject("inputSchema");
+        check(schema->getBoolean("additionalProperties") == false, "a schema forbids other properties");
+        if (tool->getString("name") == "rename") {
+            hasRename = true;
+            check(tool->getString("description")->starts_with("Experimental, needs options.experimental: true."),
+                  "the description says that the tool is experimental");
+            check(schema->getObject("properties")
+                      ->getObject("location")
+                      ->getObject("properties")
+                      ->getObject("selectionPattern")
+                      ->getString("description")
+                      ->starts_with("It is important to specify accurately"),
+                  "selectionPattern is explained");
+        }
+    }
+    check(hasRename, "there is a rename tool");
+    check(errorCode(3) == -32700, "text that is not JSON is a parse error");
+    check(errorCode(4) == -32600, "an array is not a request");
+    check(errorCode(5) == -32601, "there are no resources");
+    check(responses[6].getObject("result")->getArray("supportedVersions") != nullptr, "server/discover");
+    check(responses[7].getObject("result")->getString("resultType") == "complete", "tools/list, current version");
+    check(errorCode(8) == -32602, "an unknown tool is invalid parameters");
+    const auto *refactorings =
+        responses[9].getObject("result")->getObject("structuredContent")->getArray("refactorings");
+    check((*refactorings)[1].getAsObject()->getString("name") == "extract_iife", "refactorings are named as tools");
+}
+
+void testToolCalls() {
+    TestWorkspace workspace;
+    auto preview = callOnce(workspace, "rename", renameArguments(workspace, false));
+    check(preview.getBoolean("isError") == false, "a preview succeeds: " + text(preview));
+    check(preview.getObject("structuredContent")->getArray("edits")->size() == 2, "a preview has the edits");
+    check(read(workspace.main) == Program, "a preview writes nothing");
+
+    auto gated = callOnce(workspace, "rename", renameArguments(workspace, true, false));
+    check(gated.getBoolean("isError") == true && refusalCode(gated) == "experimental-refactoring",
+          "without experimental the call is refused");
+    check(read(workspace.main) == Program, "a refused call writes nothing");
+
+    auto mismatch = callOnce(workspace, "rename", renameArguments(workspace, true, true, "main.cpp", "int (value)\\("));
+    check(refusalCode(mismatch) == "pattern-not-found", "a pattern that matches nothing is refused");
+
+    write(join(workspace.outside, "other.cpp"), Program);
+    auto outside = callOnce(workspace, "rename", renameArguments(workspace, true, true, "../outside/other.cpp"));
+    check(outside.getBoolean("isError") == true && !outside.getObject("structuredContent") &&
+              llvm::StringRef(text(outside)).contains("outside the workspace"),
+          "a file outside the workspace is a mistake in the request: " + text(outside));
+    check(read(join(workspace.outside, "other.cpp")) == Program, "and is not written");
+
+    Object misspelled = renameArguments(workspace, true);
+    misspelled.getObject("options")->try_emplace("newNmae", "x");
+    auto wrong = callOnce(workspace, "rename", std::move(misspelled));
+    check(wrong.getBoolean("isError") == true && llvm::StringRef(text(wrong)).contains("newNmae"),
+          "a misspelled option is an error");
+
+    auto explained = callOnce(workspace, "explain_refusal", Object{{.K = "code", .V = "macro-involved"}});
+    check(explained.getObject("structuredContent")->getArray("nextSteps") != nullptr, "explain_refusal");
+    auto unknown = callOnce(workspace, "explain_refusal", Object{{.K = "code", .V = "no-such-code"}});
+    check(unknown.getBoolean("isError") == true && llvm::StringRef(text(unknown)).contains("macro-involved"),
+          "an unknown code gets the codes that there are");
+
+    auto applied = callOnce(workspace, "rename", renameArguments(workspace, true));
+    check(applied.getBoolean("isError") == false, "apply succeeds: " + text(applied));
+    check(read(workspace.main) == Renamed, "apply writes the files");
+}
+
+void testCommandLine() {
+    TestWorkspace workspace;
+    std::vector<std::string> rename{"rename",   "--workspace", workspace.root, "--file",
+                                    "main.cpp", "--new-name",  "doubled",      "--experimental"};
+    auto with = [&](std::vector<std::string> more) {
+        auto arguments = rename;
+        arguments.insert(arguments.end(), more.begin(), more.end());
+        return run(workspace, arguments);
+    };
+    auto unknownOption = with({"--at", "1:5", "--aply"});
+    check(unknownOption.exitCode == 2 && llvm::StringRef(unknownOption.errors).contains("Unknown option --aply"),
+          "an unknown option is a usage error: " + unknownOption.errors);
+    check(!llvm::StringRef(unknownOption.errors).contains("This is a bug"), "and not a bug");
+    check(run(workspace, {"skill", "--verbose"}).exitCode == 2, "an unknown option of skill");
+    check(with({"--range", "1:5-1:10"}).exitCode == 2, "a cursor refactoring takes no range");
+
+    auto byPattern = with({"--selection-pattern", "int (twice)\\("});
+    check(byPattern.exitCode == 0 && llvm::StringRef(byPattern.output).contains("+int doubled"),
+          "a pattern gives the location: " + byPattern.errors);
+    check(with({"--at", "1:5", "--selection-pattern", "twice"}).exitCode == 0, "a pattern that matches");
+    auto mismatch = with({"--at", "1:15", "--selection-pattern", "twice"});
+    check(mismatch.exitCode == 1 && llvm::StringRef(mismatch.errors).contains("selection-pattern-mismatch"),
+          "a pattern that does not match: " + mismatch.errors);
+    check(with({"--at", "1:10", "--selection-pattern", "twice"}).exitCode == 1, "a cursor just after a name");
+    auto ambiguous = with({"--selection-pattern", "(twice)"});
+    check(ambiguous.exitCode == 1 && llvm::StringRef(ambiguous.errors).contains("pattern-ambiguous"),
+          "a pattern that matches twice: " + ambiguous.errors);
+    check(with({"--at", "9:1"}).exitCode == 2, "a position outside the file is a mistake in the request");
+    check(with({"--at", "1:5", "--allow-caller-info-changes"}).exitCode == 2, "rename takes no caller information");
+    check(read(workspace.main) == Program, "nothing was written");
+
+    // Every line break, also a lone carriage return, is `\n` to a pattern.
+    write(workspace.main, "int twice(int value);\rint twice(int value) { return value * 2; }\r\nint main() {}\n");
+    auto carriageReturn = with({"--selection-pattern", ";\\nint (twice)"});
+    check(!llvm::StringRef(carriageReturn.errors).contains("pattern-not-found"),
+          "a lone carriage return matches \\n: " + carriageReturn.errors);
+
+    auto explained = run(workspace, {"explain-refusal", "comment-lost", "--json"});
+    check(explained.exitCode == 0 && llvm::json::parse(explained.output), "explain-refusal --json");
+    check(run(workspace, {"explain-refusal", "nothing"}).exitCode == 2, "explain-refusal of an unknown code");
+}
+
+// Creating a link needs a privilege on Windows that a test may not have.
+bool createLink(const std::string &target, const std::string &link) {
+    std::error_code error;
+    std::filesystem::create_symlink(std::filesystem::path(target), std::filesystem::path(link), error);
+    return !error;
+}
+
+llvm::Expected<Outcome> renameThroughLibrary(const TestWorkspace &workspace) {
+    return runRequest(Request{
+        .refactoring = "rename",
+        .workspace = workspace.root,
+        .location = {.file = "main.cpp", .start = std::nullopt, .end = std::nullopt, .selectionPattern = "int (twice)"},
+        .options = Object{{.K = "newName", .V = "doubled"}, {.K = "experimental", .V = true}},
+    });
+}
+
+// Why writing the edits of the outcome is refused, or nothing.
+std::string writeProblem(Outcome &outcome) {
+    auto files = editedFiles(*outcome.workspace, outcome.result.edits);
+    if (!files) {
+        return llvm::toString(files.takeError());
+    }
+    auto error = writeFiles(*outcome.workspace, *files);
+    return error ? llvm::toString(std::move(error)) : "";
+}
+
+void testChangedFileIsNotWritten() {
+    TestWorkspace workspace;
+    auto outcome = renameThroughLibrary(workspace);
+    check(static_cast<bool>(outcome) && outcome->result.succeeded, "the rename succeeds");
+    std::string changed = "// someone else's change\n" + std::string(Program);
+    write(workspace.main, changed);
+    check(llvm::StringRef(writeProblem(*outcome)).contains("changed"), "a changed file is not written over");
+    check(read(workspace.main) == changed, "the change is kept");
+}
+
+void testLinkOutOfTheWorkspaceIsNotWrittenThrough() {
+    TestWorkspace workspace;
+    std::string target = join(workspace.outside, "main.cpp");
+    write(target, Program);
+    llvm::sys::fs::remove(workspace.main);
+    if (!createLink(target, workspace.main)) {
+        llvm::outs() << "Skipped: this system does not let the test create symbolic links.\n";
+        return;
+    }
+    auto applied = callOnce(workspace, "rename", renameArguments(workspace, true));
+    check(applied.getBoolean("isError") == true && llvm::StringRef(text(applied)).contains("symbolic link"),
+          "MCP does not write through a link out of the workspace: " + text(applied));
+    auto commandLine = run(workspace, {"rename", "--workspace", workspace.root, "--file", "main.cpp", "--at", "1:5",
+                                       "--new-name", "doubled", "--experimental", "--apply"});
+    check(commandLine.exitCode == 2 && llvm::StringRef(commandLine.errors).contains("symbolic link"),
+          "nor does the command line: " + commandLine.errors);
+    check(read(target) == Program, "the file outside is unchanged");
+
+    // A link that stays inside the workspace is fine.
+    std::string inside = join(workspace.root, "real.cpp");
+    write(inside, Program);
+    llvm::sys::fs::remove(workspace.main);
+    createLink(inside, workspace.main);
+    auto kept = callOnce(workspace, "rename", renameArguments(workspace, true));
+    check(kept.getBoolean("isError") == false && read(inside) == Renamed,
+          "a link inside the workspace is written through: " + text(kept));
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+    if (argc != 2) {
+        llvm::errs() << "Usage: interface-test <riktig-cpp>\n";
+        return 2;
+    }
+    tool = argv[1];
+    testProtocol();
+    testToolCalls();
+    testCommandLine();
+    testChangedFileIsNotWritten();
+    testLinkOutOfTheWorkspaceIsNotWrittenThrough();
+    return failures == 0 ? 0 : 1;
+}

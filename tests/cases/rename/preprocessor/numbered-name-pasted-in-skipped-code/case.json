@@ -1,0 +1,11 @@
+{
+  "refuse": "preprocessor-region",
+  "options": {
+    "newName": "guests"
+  },
+  "spec": [
+    "C++ [cpp.concat]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "Another configuration makes the old name from a macro's own text and a number."
+}

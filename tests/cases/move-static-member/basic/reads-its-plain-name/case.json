@@ -1,0 +1,9 @@
+{
+  "options": {
+    "target": "Counters"
+  },
+  "spec": [
+    "C++ [dcl.fct.def.general]"
+  ],
+  "notes": "__func__ is the name without the class."
+}

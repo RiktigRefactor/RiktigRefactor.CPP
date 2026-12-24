@@ -1,5 +1,7 @@
 #include "Doctor.h"
 
+#include "Refactorings.h"
+
 #include "ReportIssue.h"
 #include "Workspace.h"
 
@@ -17,27 +19,6 @@ namespace riktig {
 namespace {
 
 const char *const skipped = "skipped";
-
-// The refactoring commands, in the order of the usage text. This tool has no experimental refactorings.
-const std::vector<DoctorRefactoring> supportedRefactorings = {
-    {.name = "rename", .experimental = false},
-    {.name = "extract-iife", .experimental = false},
-    {.name = "make-method-static", .experimental = false},
-    {.name = "move-static-member", .experimental = false},
-    {.name = "convert-to-instance-method", .experimental = false},
-    {.name = "extract-object-from-arguments", .experimental = false},
-    {.name = "return-from-each-branch", .experimental = false},
-    {.name = "extract-variable", .experimental = false},
-    {.name = "extract-constant", .experimental = false},
-    {.name = "replace-parameter-with-value", .experimental = false},
-    {.name = "inline-function", .experimental = false},
-    {.name = "replace-duplicate-method", .experimental = false},
-    {.name = "remove-dead-assignment", .experimental = false},
-    {.name = "inline-variable", .experimental = false},
-    {.name = "remove-unused-include", .experimental = false},
-    {.name = "introduce-guard-clause", .experimental = false},
-    {.name = "unroll-loop", .experimental = false},
-};
 
 struct ParsedVersion {
     int major;
@@ -352,7 +333,7 @@ DoctorEnvironment currentDoctorEnvironment() {
 DoctorReport checkDoctor(const std::optional<std::string> &workspace, const DoctorEnvironment &environment) {
     DoctorReport report;
     report.environment = environment;
-    report.refactorings = supportedRefactorings;
+    report.refactorings = supportedRefactorings();
     checkNewerVersion(report);
     checkWorkspace(report, workspace);
     checkGit(report, workspace);
@@ -435,6 +416,14 @@ llvm::json::Value DoctorReport::toJson() const {
                 },
         },
     };
+}
+
+std::vector<DoctorRefactoring> supportedRefactorings() {
+    std::vector<DoctorRefactoring> refactorings;
+    for (const auto &refactoring : allRefactorings()) {
+        refactorings.push_back({.name = refactoring.name, .experimental = true});
+    }
+    return refactorings;
 }
 
 } // namespace riktig

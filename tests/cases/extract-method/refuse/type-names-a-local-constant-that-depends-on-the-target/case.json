@@ -1,0 +1,11 @@
+{
+  "refuse": "type-not-nameable",
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [expr.sizeof]"
+  ],
+  "notes": "The new function does not see the constant, whose value on another target is different."
+}

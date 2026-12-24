@@ -1,0 +1,7 @@
+{
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "Deleting the line would leave the end of the comment."
+}

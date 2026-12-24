@@ -2,8 +2,10 @@
 
 #include "FunctionRefactoring.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -69,8 +71,8 @@ OffsetRange removalSpan(const std::vector<OffsetRange> &ranges, unsigned index) 
 
 bool spanIsOnlyItemAndCommas(const std::string &text, const OffsetRange &span, const OffsetRange &item) {
     auto between = [&](unsigned begin, unsigned end) {
-        auto slice = llvm::StringRef(text).slice(begin, end);
-        return slice.find_first_not_of(", \t\r\n") == llvm::StringRef::npos;
+        auto slice = withCommentsBlanked(llvm::StringRef(text).slice(begin, end));
+        return slice.find_first_not_of(", \t\r\n") == std::string::npos;
     };
     return between(span.begin, item.begin) && between(item.end, span.end);
 }
@@ -79,6 +81,9 @@ bool spanIsOnlyItemAndCommas(const std::string &text, const OffsetRange &span, c
 
 RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                                             const ReplaceParameterWithValueRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -259,6 +264,13 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         if (auto refusal = checkEveryMentionIsUnderstood(workspace, loaded.units, {functionName}, {})) {
             return refuse(*refusal);
         }
+        if (auto refusal = checkNoLinkerTextNames(workspace, loaded.units, {functionName})) {
+            return refuse(*refusal);
+        }
+        if (auto refusal =
+                checkFunctionCanChange(workspace, loaded.units, {declarations.begin(), declarations.end()})) {
+            return refuse(*refusal);
+        }
         if (references.empty()) {
             return problem(codes::NoCalls, "Nothing calls `" + functionName + "`, so there is no value to substitute.");
         }
@@ -278,7 +290,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         auto span = removalSpan(ranges, item);
         if (!spanIsOnlyItemAndCommas(*itemText, span, ranges[item])) {
             return makeRefusal(codes::UnsupportedContext,
-                               "A comment or preprocessor line sits next to the removed parameter or argument.",
+                               "A preprocessor line sits next to the removed parameter or argument.",
                                rangeOf(workspace, FileOffset{.file = itemFile, .offset = ranges[item].begin}));
         }
         edits.add(itemFile, Replacement{.offset = span.begin, .length = span.end - span.begin, .newText = ""});
@@ -458,7 +470,11 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    std::vector<const NamedDecl *> changed(declarations.begin(), declarations.end());
+    auto result = successWith(workspace, edits);
+    llvm::append_range(result.warnings, warningsForOutsideUsers(workspace, loaded.units, changed,
+                                                                "would still pass the arguments that it took before"));
+    return result;
 }
 
 } // namespace riktig

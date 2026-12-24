@@ -1,4 +1,4 @@
-int /*|*/sumTo(int limit) {
+int /*keep:|*/sumTo(int limit) {
     int total = 0;
     for (int i = 1; i <= limit; ++i) {
         total += i;
@@ -9,7 +9,7 @@ int /*|*/sumTo(int limit) {
     return total;
 }
 
-int addUpTo(int count) {
+int /*|*/addUpTo(int count) {
     int result = 0;
     for (int k = 1; k <= count; ++k) {
         result += k;

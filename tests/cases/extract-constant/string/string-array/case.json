@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "greeting"
+    "newName": "greeting"
   },
   "spec": [
     "C++ [lex.string]",

@@ -1,6 +1,6 @@
 struct Maths {
-    static int /*|*/triple(int x) { return 3 * x; }
-    static int thrice(int x) { return 3 * x; }
+    static int /*keep:|*/triple(int x) { return 3 * x; }
+    static int /*|*/thrice(int x) { return 3 * x; }
 };
 
 int main() {

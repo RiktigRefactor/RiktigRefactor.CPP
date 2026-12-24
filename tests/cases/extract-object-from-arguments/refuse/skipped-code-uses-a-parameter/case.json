@@ -1,0 +1,14 @@
+{
+  "refuse": "preprocessor-region",
+  "options": {
+    "parameters": [
+      "price",
+      "quantity"
+    ],
+    "typeName": "Line"
+  },
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "In the other configuration, the parameters would be gone."
+}

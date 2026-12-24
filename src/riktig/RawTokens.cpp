@@ -64,6 +64,60 @@ void forEachRawIdentifier(llvm::StringRef unterminatedSource, const std::functio
     }
 }
 
+std::vector<CommentRange> commentsIn(llvm::StringRef unterminatedSource) {
+    std::string terminated = unterminatedSource.str();
+    auto options = cppLanguageOptions();
+    clang::Lexer lexer(clang::SourceLocation::getFromRawEncoding(1), options, terminated.c_str(), terminated.c_str(),
+                       terminated.c_str() + terminated.size());
+    lexer.SetCommentRetentionState(true);
+    std::vector<CommentRange> comments;
+    clang::Token token;
+    while (!lexer.LexFromRawLexer(token) && token.isNot(clang::tok::eof)) {
+        if (token.is(clang::tok::comment)) {
+            unsigned begin = token.getLocation().getRawEncoding() - 1;
+            comments.push_back(CommentRange{.begin = begin, .end = begin + token.getLength()});
+        }
+    }
+    // The lexer says that it is at the end together with the last token.
+    if (token.is(clang::tok::comment)) {
+        unsigned begin = token.getLocation().getRawEncoding() - 1;
+        if (comments.empty() || comments.back().begin != begin) {
+            comments.push_back(CommentRange{.begin = begin, .end = begin + token.getLength()});
+        }
+    }
+    return comments;
+}
+
+std::string withCommentsBlanked(llvm::StringRef source) {
+    std::string text = source.str();
+    for (const auto &comment : commentsIn(source)) {
+        for (unsigned index = comment.begin; index < comment.end; ++index) {
+            if (text[index] != '\n' && text[index] != '\r') {
+                text[index] = ' ';
+            }
+        }
+    }
+    return text;
+}
+
+unsigned startOfCommentsAbove(llvm::StringRef source, unsigned lineStart) {
+    auto comments = commentsIn(source.take_front(lineStart));
+    unsigned start = lineStart;
+    while (!comments.empty()) {
+        auto comment = comments.back();
+        comments.pop_back();
+        auto lineOfComment = source.take_front(comment.begin).rfind('\n');
+        unsigned commentLine = lineOfComment == llvm::StringRef::npos ? 0 : static_cast<unsigned>(lineOfComment) + 1;
+        bool endsRightAbove = source.slice(comment.end, start).trim(" \t\r") == "\n";
+        bool startsItsLine = source.slice(commentLine, comment.begin).trim(" \t").empty();
+        if (!endsRightAbove || !startsItsLine) {
+            break;
+        }
+        start = commentLine;
+    }
+    return start;
+}
+
 static bool isIdentifierCharacter(char character) {
     return clang::isAsciiIdentifierContinue(character) || static_cast<unsigned char>(character) >= 0x80;
 }

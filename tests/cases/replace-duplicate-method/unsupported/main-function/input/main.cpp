@@ -1,7 +1,7 @@
-int /*|*/zero() {
+int /*keep:|*/zero() {
     return 0;
 }
 
-int main() {
+int /*|*/main() {
     return 0;
 }

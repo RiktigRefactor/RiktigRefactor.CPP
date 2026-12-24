@@ -1,0 +1,17 @@
+# riktig-cpp
+
+> riktig-cpp makes behavior-preserving refactorings of C++, and refuses when it cannot prove that a change is safe.
+
+Install: there are no release binaries yet; build it from a clone of <https://github.com/RiktigRefactor/RiktigRefactor.Cpp> with `./build-and-test`, which leaves `build/riktig-cpp`.
+Run `riktig-cpp skill` for the instructions for AI agents.
+Start the MCP server, on stdio, with `riktig-cpp mcp`.
+
+## Docs
+
+- [SKILL.md](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Cpp/main/src/cli/SKILL.md): how an AI agent uses the tool
+- [Command line](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Cpp/main/docs/command-line.md): commands, options and exit codes
+- [MCP server](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Cpp/main/docs/mcp.md): setup and tools
+- [Refactorings](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Cpp/main/README.md): the refactorings with their status
+- [Refusal codes](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Cpp/main/refusal-codes.md): what each refusal and warning means
+- [Limitations](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Spec/main/limitations.md): what is out of scope
+- [When and why to refactor](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Spec/main/refactorings/when-and-why.md): which refactoring to use

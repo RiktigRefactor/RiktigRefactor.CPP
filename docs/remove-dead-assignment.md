@@ -35,8 +35,7 @@ It refuses, with a refusal code, when it can't prove that deleting the statement
 - `variable-is-read`: the variable is read, modified, borrowed or captured elsewhere, is named through a macro, or is spelled where the tool cannot tell what it refers to.
   A declaration is also kept while any other assignment exists.
 - `value-has-effect`: the variable has a class type (its constructors, destructor and `operator=` may have effects), or the value could do something or fail: a call, `++`, a dereference, a read of a global or of an uninitialized variable, signed arithmetic that may overflow, division, a shift, an array index.
-- `comment-would-be-lost`: the statement has a comment, follows a comment line, or shares its line with other code.
-- `unsupported-context`: the statement is not directly in a block (an unbraced `if` body, a `for` header, a label), the declaration declares several names, or translation units see the statement differently.
+- `unsupported-context`: the statement is not directly in a block (an unbraced `if` body, a `for` header, a label), the statement shares its line with other code, the declaration declares several names, or translation units see the statement differently.
 - `macro-involved`: the statement or the function is written with a macro.
 - `preprocessor-region`: the function contains a preprocessor directive.
 - `template-involved`: the variable is in a template.
@@ -50,7 +49,7 @@ Whole lines are deleted, so the indentation and line endings of the neighbouring
 Preview removing the assignment whose target is at line 12, column 9:
 
 ```shell
-riktig-cpp remove-dead-assignment --workspace build/compile_commands.json --file src/foo.cpp --at 12:9
+riktig-cpp remove-dead-assignment --workspace build/compile_commands.json --file src/foo.cpp --at 12:9 --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

@@ -227,6 +227,9 @@ std::optional<RefusalReason> IifePlanner::verify() {
 }
 
 RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     IifePlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -246,7 +249,7 @@ RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeReque
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.edits()));
+    return successWith(workspace, planner.edits());
 }
 
 } // namespace riktig

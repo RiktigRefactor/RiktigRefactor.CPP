@@ -261,6 +261,9 @@ bool surroundingSyntaxDelimits(ASTContext &context, const DeclRefExpr *use, cons
 } // namespace
 
 RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariableRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -418,9 +421,6 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
             return problemAt(codes::ValueNotStable, "The initializer reads a volatile object.",
                              initializerRange->begin);
         }
-        if (containsComment(declarationText)) {
-            return problemAt(codes::CommentWouldBeLost, "The declaration contains a comment.", declarationBegin);
-        }
         if (hasPreprocessorDirective(declarationText)) {
             return problemAt(codes::PreprocessorRegion, "The declaration contains a preprocessor directive.",
                              declarationBegin);
@@ -432,12 +432,8 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         return problemAt(codes::UnsupportedContext, "The declaration shares its line with earlier code.",
                          declarationBegin);
     }
-    if (!restOfLineIsBlank(text, declarationEnd)) {
-        auto rest = llvm::StringRef(text).substr(declarationEnd, endOfLine(text, declarationEnd) - declarationEnd);
-        rest = rest.ltrim(" \t");
-        return problemAt(rest.starts_with("//") || rest.starts_with("/*") ? codes::CommentWouldBeLost
-                                                                          : codes::UnsupportedContext,
-                         "The declaration shares its line with a comment or other code.", declarationEnd);
+    if (!restOfLineHasOnlyComments(text, declarationEnd)) {
+        return problemAt(codes::UnsupportedContext, "The declaration shares its line with other code.", declarationEnd);
     }
 
     std::vector<const DeclRefExpr *> uses = usesOf(variable, block);
@@ -565,7 +561,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
         return problemAt(codes::UnsupportedContext, "The edits overlap.", declarationBegin);
     }
     if (!checked) {
-        return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+        return successWith(workspace, edits);
     }
     if (auto compileProblem = verifyCompiles(workspace, edits, "inlining the variable")) {
         return refuse(*compileProblem);
@@ -655,7 +651,7 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
             }
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

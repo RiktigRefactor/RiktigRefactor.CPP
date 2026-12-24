@@ -1,4 +1,7 @@
 {
+  "warnings": [
+    "visible-outside-workspace"
+  ],
   "spec": [
     "C++ [class.static.mfct]",
     "C++ [class.mfct]",

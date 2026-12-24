@@ -1,0 +1,11 @@
+{
+  "refuse": "type-not-nameable",
+  "options": {
+    "newName": "sum"
+  },
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [dcl.typedef]"
+  ],
+  "notes": "Writing the type without the constant would also replace std::size_t by the type it is on this target."
+}

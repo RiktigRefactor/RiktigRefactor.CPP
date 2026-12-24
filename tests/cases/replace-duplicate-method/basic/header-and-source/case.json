@@ -1,11 +1,7 @@
 {
-  "options": {
-    "duplicate": {
-      "file": "shapes.cpp",
-      "line": 7,
-      "column": 5
-    }
-  },
+  "warnings": [
+    "visible-outside-workspace"
+  ],
   "spec": [
     "C++ [basic.def.odr]",
     "C++ [lex.phases]"

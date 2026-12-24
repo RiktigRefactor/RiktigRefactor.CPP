@@ -1,4 +1,7 @@
 {
+  "warnings": [
+    "visible-outside-workspace"
+  ],
   "options": {
     "newName": "sum"
   },

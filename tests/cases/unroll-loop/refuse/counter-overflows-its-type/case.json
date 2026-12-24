@@ -1,0 +1,8 @@
+{
+  "refuse": "not-an-unrollable-loop",
+  "spec": [
+    "C++ [conv.integral]",
+    "C++ [stmt.for]"
+  ],
+  "notes": "The increment converts 32768 to short, which is -32768, so the loop goes on."
+}

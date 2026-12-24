@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "half"
+    "newName": "half"
   },
   "spec": [
     "C++ [lex.fcon]"

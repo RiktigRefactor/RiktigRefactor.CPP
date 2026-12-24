@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/ExprConcepts.h"
 #include "clang/AST/RecursiveASTVisitor.h"
@@ -209,8 +210,34 @@ class BindingVisitor : public RecursiveASTVisitor<BindingVisitor> {
         return result;
     }
 
+    bool VisitFileScopeAsmDecl(FileScopeAsmDecl *declaration) {
+        recordLinkerText(declaration->getBeginLoc(), declaration->getAsmString());
+        return true;
+    }
+
+    bool VisitGCCAsmStmt(GCCAsmStmt *statement) {
+        recordLinkerText(statement->getBeginLoc(), statement->getAsmString());
+        return true;
+    }
+
+    bool VisitMSAsmStmt(MSAsmStmt *statement) {
+        recordLinkerText(statement->getBeginLoc(), statement->getAsmString().str());
+        return true;
+    }
+
     bool VisitNamedDecl(NamedDecl *declaration) {
         out_.declarations.push_back(declaration);
+        for (const auto *attribute : declaration->attrs()) {
+            if (const auto *label = dyn_cast<AsmLabelAttr>(attribute)) {
+                recordLinkerText(declaration->getLocation(), label->getLabel().str());
+            } else if (const auto *alias = dyn_cast<AliasAttr>(attribute)) {
+                recordLinkerText(declaration->getLocation(), alias->getAliasee().str());
+            } else if (const auto *indirect = dyn_cast<IFuncAttr>(attribute)) {
+                recordLinkerText(declaration->getLocation(), indirect->getResolver().str());
+            } else if (const auto *weak = dyn_cast<WeakRefAttr>(attribute)) {
+                recordLinkerText(declaration->getLocation(), weak->getAliasee().str());
+            }
+        }
         auto location = declaration->getLocation();
         record(location, "decl", declaration);
         if (auto *method = dyn_cast<CXXMethodDecl>(declaration)) {
@@ -387,6 +414,13 @@ class BindingVisitor : public RecursiveASTVisitor<BindingVisitor> {
     }
 
   private:
+    void recordLinkerText(SourceLocation location, const std::string &text) {
+        auto offset = fileOffsetOf(sourceManager_, sourceManager_.getExpansionLoc(location));
+        if (offset && workspace_.contains(offset->file)) {
+            out_.linkerTexts[*offset] += "\n" + text;
+        }
+    }
+
     void record(SourceLocation location, llvm::StringRef role, const NamedDecl *declaration) {
         if (!declaration) {
             return;

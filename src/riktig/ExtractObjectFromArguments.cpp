@@ -4,8 +4,10 @@
 
 #include "Independence.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclCXX.h"
@@ -278,6 +280,9 @@ void ExtractObjectPlanner::checkPreconditions() {
     if (auto refusal = checkEveryMentionIsUnderstood(workspace_, loaded_.units, {name}, {})) {
         brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
     }
+    if (auto refusal = checkNoLinkerTextNames(workspace_, loaded_.units, {name})) {
+        brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
+    }
     for (const auto &reference : references_) {
         const auto &referenceContext = *reference.context;
         auto at = reference.expression->getExprLoc();
@@ -317,6 +322,9 @@ void ExtractObjectPlanner::checkPreconditions() {
                 }
             }
         }
+    }
+    if (auto refusal = checkFunctionCanChange(workspace_, loaded_.units, changedDeclarations())) {
+        brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
     }
 }
 
@@ -627,6 +635,9 @@ std::optional<RefusalReason> ExtractObjectPlanner::verify() {
 
 RefactoringResult extractObjectFromArguments(const Workspace &workspace,
                                              const ExtractObjectFromArgumentsRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     ExtractObjectPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {
@@ -645,7 +656,11 @@ RefactoringResult extractObjectFromArguments(const Workspace &workspace,
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
+    auto result = successWith(workspace, planner.plan().edits());
+    llvm::append_range(result.warnings,
+                       warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
+                                               "would still pass the arguments that it took before"));
+    return result;
 }
 
 } // namespace riktig

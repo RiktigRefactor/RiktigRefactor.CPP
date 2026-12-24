@@ -1,5 +1,7 @@
 {
   "refuse": "constant-evaluation",
+  "naiveShouldFail": true,
+  "compiler": "gcc",
   "spec": [
     "C++ [expr.prim.lambda.closure]",
     "C++ [dcl.constexpr]",

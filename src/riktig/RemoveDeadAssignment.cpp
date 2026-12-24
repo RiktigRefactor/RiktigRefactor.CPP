@@ -8,6 +8,7 @@
 #include "Verification.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
@@ -256,20 +257,6 @@ const Expr *initializerValue(const Expr *initializer) {
     return initializer;
 }
 
-bool isCommentLine(llvm::StringRef line) {
-    line = line.trim();
-    return line.starts_with("//") || line.starts_with("/*") || line.ends_with("*/");
-}
-
-bool previousLineIsComment(const std::string &text, unsigned offset) {
-    unsigned lineStart = startOfLine(text, offset);
-    if (lineStart == 0) {
-        return false;
-    }
-    unsigned previousStart = startOfLine(text, lineStart - 1);
-    return isCommentLine(llvm::StringRef(text).slice(previousStart, lineStart - 1));
-}
-
 // The end of the statement, after its semicolon.
 std::optional<unsigned> endAfterSemicolon(const std::string &text, unsigned end) {
     if (end > 0 && text[end - 1] == ';') {
@@ -401,6 +388,13 @@ class UnitAnalysis {
             return problem(codes::ValueHasEffect,
                            "The variable has a class type, so constructing or assigning it may have effects.");
         }
+        for (const auto *attribute : variable->attrs()) {
+            if (!isa<UnusedAttr>(attribute)) {
+                return problem(codes::ValueHasEffect,
+                               "The variable has the attribute `" + attribute->getNormalizedFullName() +
+                                   "`, which may use the variable, as `cleanup` does at the end of its scope.");
+            }
+        }
         auto body = fileRangeOf(context_, function->getBody()->getSourceRange());
         if (!body || body->file != file_) {
             return problem(codes::MacroInvolved, "The function is written with a macro.");
@@ -469,17 +463,14 @@ class UnitAnalysis {
         }
         auto end = endAfterSemicolon(text_, range->end);
         if (!end) {
-            return problem(codes::CommentWouldBeLost, "The statement is not followed directly by its semicolon.");
+            return problem(codes::UnsupportedContext, "The statement is not followed directly by its semicolon.");
         }
         std::string statementText = text_.substr(range->begin, *end - range->begin);
-        if (containsComment(statementText) || hasPreprocessorDirective(statementText)) {
-            return problem(codes::CommentWouldBeLost, "The statement contains a comment or a directive.");
+        if (hasPreprocessorDirective(statementText)) {
+            return problem(codes::PreprocessorRegion, "The statement contains a directive.");
         }
-        if (!indentationIfFirstOnLine(text_, range->begin) || !restOfLineIsBlank(text_, *end)) {
-            return problem(codes::CommentWouldBeLost, "The statement shares its line with other text.");
-        }
-        if (previousLineIsComment(text_, range->begin)) {
-            return problem(codes::CommentWouldBeLost, "A comment on the previous line may describe the statement.");
+        if (!indentationIfFirstOnLine(text_, range->begin) || !restOfLineHasOnlyComments(text_, *end)) {
+            return problem(codes::UnsupportedContext, "The statement shares its line with other code.");
         }
         return std::nullopt;
     }
@@ -494,7 +485,7 @@ class UnitAnalysis {
             return problem(codes::UnsupportedContext, "The statement is not followed directly by its semicolon.");
         }
         Deletion deletion{.file = file_, .begin = range->begin, .end = *end};
-        if (indentationIfFirstOnLine(text_, range->begin) && restOfLineIsBlank(text_, *end)) {
+        if (indentationIfFirstOnLine(text_, range->begin) && restOfLineHasOnlyComments(text_, *end)) {
             deletion.begin = startOfLine(text_, range->begin);
             deletion.end = std::min<unsigned>(endOfLine(text_, *end) + 1, text_.size());
         }
@@ -515,6 +506,9 @@ class UnitAnalysis {
 } // namespace
 
 RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveDeadAssignmentRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -577,7 +571,7 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
     EditMap edits;
     edits.add(file, Replacement{.offset = deletion->begin, .length = deletion->end - deletion->begin, .newText = ""});
     if (request.naive) {
-        return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+        return successWith(workspace, edits);
     }
     if (auto refusal = verifyCompiles(workspace, edits, "removing the dead assignment")) {
         return refuse(*refusal);
@@ -598,7 +592,7 @@ RefactoringResult removeDeadAssignment(const Workspace &workspace, const RemoveD
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

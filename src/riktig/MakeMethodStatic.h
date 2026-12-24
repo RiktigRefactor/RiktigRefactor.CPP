@@ -19,6 +19,7 @@ struct MakeMethodStaticRequest {
     Position at;
     std::string receiverName = "self";
     std::string pass = "receiver";
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodStaticRequest &request);
@@ -37,6 +38,10 @@ class MakeMethodStaticPlanner {
     std::optional<RefusalReason> verify();
 
     [[nodiscard]] const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const std::vector<TranslationUnitBindings> &units() const { return loaded_.units; }
+    [[nodiscard]] std::vector<const clang::NamedDecl *> changedDeclarations() const {
+        return {declarations_.begin(), declarations_.end()};
+    }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,

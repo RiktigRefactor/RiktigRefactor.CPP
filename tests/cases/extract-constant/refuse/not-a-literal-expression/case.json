@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "seconds_per_hour"
+    "newName": "seconds_per_hour"
   },
   "spec": [
     "C++ [expr.mul]"

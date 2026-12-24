@@ -13,6 +13,7 @@ struct InlineFunctionRequest {
     Position at;
     // Skips the preconditions, for the tests' deliberately naive implementation.
     bool naive = false;
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctionRequest &request);

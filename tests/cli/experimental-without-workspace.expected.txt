@@ -1,0 +1,11 @@
+{
+  "reasons": [
+    {
+      "code": "experimental-refactoring",
+      "message": "This refactoring is experimental: it might change behavior in cases that nobody has found yet.",
+      "suggestion": "Pass `--experimental` to run it anyway."
+    }
+  ],
+  "status": "refused",
+  "workspaceRoot": "<workspace>/missing"
+}

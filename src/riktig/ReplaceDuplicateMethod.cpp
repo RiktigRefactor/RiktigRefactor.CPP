@@ -2,8 +2,10 @@
 
 #include "FunctionRefactoring.h"
 #include "NameChecks.h"
+#include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -212,6 +214,9 @@ struct Hazards : RecursiveASTVisitor<Hazards> {
 } // namespace
 
 RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const ReplaceDuplicateMethodRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -219,11 +224,10 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
     }
     const NamedDecl *keepDeclaration = nullptr;
     const NamedDecl *duplicateDeclaration = nullptr;
-    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.file, request.at, keepDeclaration)) {
+    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.keepFile, request.keepAt, keepDeclaration)) {
         return refuse(*refusal);
     }
-    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.duplicateFile, request.duplicateAt,
-                                               duplicateDeclaration)) {
+    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.file, request.at, duplicateDeclaration)) {
         return refuse(*refusal);
     }
     auto problem = [&](const char *code, std::string message, const NamedDecl *at = nullptr) {
@@ -319,6 +323,24 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         if (auto refusal = checkEveryMentionIsUnderstood(workspace, loaded.units, {duplicateName}, {})) {
             return refuse(*refusal);
         }
+        if (auto refusal = checkNoLinkerTextNames(workspace, loaded.units, {duplicateName})) {
+            return refuse(*refusal);
+        }
+        if (auto refusal = checkFunctionCanChange(workspace, loaded.units, {duplicate, duplicateDefinition})) {
+            return refuse(*refusal);
+        }
+        if (auto keepFile = fileOffsetOfLocation(keepDefinition->getASTContext(), keepDefinition->getLocation())) {
+            auto keepText = workspace.read(keepFile->file);
+            if (!keepText) {
+                llvm::consumeError(keepText.takeError());
+            } else if (functionAroundHasDirective(keepDefinition->getASTContext(),
+                                                  DynTypedNode::create(*keepDefinition->getBody()), *keepText)) {
+                return problem(codes::PreprocessorRegion,
+                               "The function to keep has a preprocessor directive, so it may differ from the duplicate "
+                               "in another configuration.",
+                               keepDefinition);
+            }
+        }
         for (const auto &reference : references) {
             if (isInsideFunction(reference, duplicate)) {
                 continue;
@@ -389,23 +411,13 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
             }
         }
         if (!request.naive) {
-            if (!indentationIfFirstOnLine(*fileText, begin) || !restOfLineIsBlank(*fileText, end)) {
+            if (!indentationIfFirstOnLine(*fileText, begin) || !restOfLineHasOnlyComments(*fileText, end)) {
                 return problem(codes::UnsupportedContext,
                                "A declaration of the duplicate shares its line with other code.", duplicate);
             }
-            auto lineStart = startOfLine(*fileText, begin);
-            if (lineStart > 0) {
-                auto previousEnd = lineStart - 1;
-                auto previous =
-                    llvm::StringRef(*fileText).slice(startOfLine(*fileText, previousEnd), previousEnd).trim();
-                if (previous.starts_with("//") || previous.ends_with("*/")) {
-                    return problem(codes::UnsupportedContext,
-                                   "A comment right above the duplicate would then describe the next declaration.",
-                                   duplicate);
-                }
-            }
         }
-        unsigned deleteBegin = startOfLine(*fileText, begin);
+        // Comments right above it describe it, and would then seem to describe the next declaration.
+        unsigned deleteBegin = startOfCommentsAbove(*fileText, startOfLine(*fileText, begin));
         unsigned deleteEnd = endOfLine(*fileText, end);
         if (deleteEnd < fileText->size()) {
             ++deleteEnd;
@@ -455,14 +467,13 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
-    if (duplicate->isExternallyVisible()) {
-        result.warnings.push_back(Warning{
-            .code = "visible-outside-workspace",
-            .message = "`" + duplicateName + "` has external linkage, so code outside the workspace may still call it.",
-            .location = std::nullopt,
-        });
+    auto result = successWith(workspace, edits);
+    std::vector<const NamedDecl *> deleted;
+    for (const auto *declaration : declarationsOf(loaded, duplicate)) {
+        deleted.push_back(declaration);
     }
+    llvm::append_range(result.warnings,
+                       warningsForOutsideUsers(workspace, loaded.units, deleted, "would no longer find it"));
     return result;
 }
 

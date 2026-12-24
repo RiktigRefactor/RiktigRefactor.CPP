@@ -1,4 +1,7 @@
 {
+  "warnings": [
+    "visible-outside-workspace"
+  ],
   "options": {},
   "spec": [
     "C++ [basic.def.odr]",

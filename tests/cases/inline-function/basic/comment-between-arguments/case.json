@@ -1,0 +1,9 @@
+{
+  "warnings": [
+    "comment-lost"
+  ],
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The comment is not part of an argument, so it is dropped, with a warning."
+}

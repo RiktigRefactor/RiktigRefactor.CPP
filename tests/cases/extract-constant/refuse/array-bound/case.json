@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "slots"
+    "newName": "slots"
   },
   "spec": [
     "C++ [dcl.array]"

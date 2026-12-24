@@ -1,0 +1,9 @@
+{
+  "refuse": "include-has-side-effects",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.pragma.op]",
+    "C++ [cpp.replace]"
+  ],
+  "notes": "A macro that the header defines and uses expands to the operator."
+}

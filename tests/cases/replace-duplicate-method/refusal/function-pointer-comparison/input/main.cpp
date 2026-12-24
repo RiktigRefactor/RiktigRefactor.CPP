@@ -1,8 +1,8 @@
-int /*|*/original(int x) {
+int /*keep:|*/original(int x) {
     return x;
 }
 
-int copy(int x) {
+int /*|*/copy(int x) {
     return x;
 }
 

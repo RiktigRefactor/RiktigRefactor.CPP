@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "offset"
+    "newName": "offset"
   },
   "spec": [
     "C++ [expr.unary.op]",
