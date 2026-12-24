@@ -77,7 +77,7 @@ jobs:
             arch: arm64
             cpack: TGZ
             ext: tar.gz
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             os: macos
             arch: x64
             cpack: TGZ
