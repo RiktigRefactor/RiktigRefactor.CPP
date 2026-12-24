@@ -42,7 +42,10 @@ struct ProgramOutcome {
     std::string log;
 };
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard);
+enum class Compiler { Clang, Gcc };
+bool isGccAvailable();
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
+                           Compiler compiler = Compiler::Clang);
 
 void applyResult(const RefactoringResult &result, const std::string &workspaceDirectory);
 std::string describeRefusal(const RefactoringResult &result);

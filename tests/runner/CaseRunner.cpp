@@ -48,7 +48,15 @@ struct CaseDefinition {
     std::optional<std::string> refuse;
     bool naiveShouldFail = false;
     std::string languageStandard = DefaultLanguageStandard;
+    Compiler compiler = Compiler::Clang;
 };
+
+// Thrown when the machine lacks the compiler that the case needs.
+struct Skipped {
+    std::string message;
+};
+
+constexpr int ExitSkipped = 77;
 
 CaseDefinition readCase(const std::string &caseDirectory) {
     auto text = readFile(caseDirectory + "/case.json");
@@ -76,6 +84,12 @@ CaseDefinition readCase(const std::string &caseDirectory) {
     definition.naiveShouldFail = object->getBoolean("naiveShouldFail").value_or(false);
     if (auto languageStandard = object->getString("languageStandard")) {
         definition.languageStandard = languageStandard->str();
+    }
+    if (auto compiler = object->getString("compiler")) {
+        if (*compiler != "gcc") {
+            throw Failure{"`compiler` in case.json can only be `gcc`"};
+        }
+        definition.compiler = Compiler::Gcc;
     }
     auto *spec = object->getArray("spec");
     if (!spec || spec->empty()) {
@@ -271,11 +285,14 @@ void compareWithExpected(const std::string &outputDirectory, const std::string &
 
 void runCase(const std::string &caseDirectory, const std::string &temporaryDirectory) {
     auto definition = readCase(caseDirectory);
+    if (definition.compiler == Compiler::Gcc && !isGccAvailable()) {
+        throw Skipped{"The case needs GCC, which CMake did not find"};
+    }
     auto workspaceDirectory = temporaryDirectory + "/workspace";
     auto markers = copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
     writeCompileCommands(workspaceDirectory, definition.languageStandard);
 
-    auto input = buildAndRun(workspaceDirectory, definition.languageStandard);
+    auto input = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler);
     if (!input.passed) {
         throw Failure{"The input program does not pass its own assertion, so the test is wrong:\n" + input.log};
     }
@@ -301,7 +318,7 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
         }
         applyResult(result, workspaceDirectory);
         compareWithExpected(workspaceDirectory, caseDirectory + "/expected");
-        auto output = buildAndRun(workspaceDirectory, definition.languageStandard);
+        auto output = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler);
         if (!output.passed) {
             throw Failure{"CORRECTNESS BUG: the refactored program does not pass its assertion:\n" + output.log};
         }
@@ -315,7 +332,7 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
                           describeRefusal(naiveResult)};
         }
         applyResult(naiveResult, naiveDirectory);
-        auto naive = buildAndRun(naiveDirectory, definition.languageStandard);
+        auto naive = buildAndRun(naiveDirectory, definition.languageStandard, definition.compiler);
         if (naive.passed) {
             throw Failure{"The naive implementation passes this edge case, so its assertion cannot detect the "
                           "problem"};
@@ -342,6 +359,9 @@ int main(int argc, char **argv) {
     try {
         runCase(std::string(caseDirectory), std::string(temporaryDirectory));
         llvm::outs() << "PASS " << caseDirectory << "\n";
+    } catch (const Skipped &skipped) {
+        llvm::outs() << "SKIP " << caseDirectory << "\n" << skipped.message << "\n";
+        status = ExitSkipped;
     } catch (const Failure &failure) {
         llvm::errs() << "FAIL " << caseDirectory << "\n" << failure.message << "\n";
         status = 1;

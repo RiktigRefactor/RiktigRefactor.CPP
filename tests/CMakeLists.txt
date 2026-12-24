@@ -1,3 +1,17 @@
+# Some cases need GCC, whose output differs from clang's; without it they are skipped. On macOS `g++` is clang.
+set(RIKTIG_TEST_GXX "")
+if(NOT WIN32)
+    foreach(name IN ITEMS g++ g++-16 g++-15 g++-14 g++-13)
+        find_program(RIKTIG_FOUND_${name} ${name})
+        if(RIKTIG_FOUND_${name} AND NOT RIKTIG_TEST_GXX)
+            execute_process(COMMAND ${RIKTIG_FOUND_${name}} --version OUTPUT_VARIABLE version ERROR_QUIET)
+            if(version MATCHES "Free Software Foundation")
+                set(RIKTIG_TEST_GXX "${RIKTIG_FOUND_${name}}")
+            endif()
+        endif()
+    endforeach()
+endif()
+
 add_executable(riktig-cpp-case-runner
     runner/CaseFiles.cpp
     runner/CaseRunner.cpp
@@ -10,7 +24,8 @@ add_executable(riktig-cpp-case-runner
     runner/NaiveRename.cpp
 )
 target_link_libraries(riktig-cpp-case-runner PRIVATE riktigrefactor-cpp)
-target_compile_definitions(riktig-cpp-case-runner PRIVATE RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}")
+target_compile_definitions(riktig-cpp-case-runner PRIVATE
+    RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}" RIKTIG_TEST_GXX="${RIKTIG_TEST_GXX}")
 
 # Commands that print fixed text: the whole output is compared with a file.
 add_test(NAME cli/skill
@@ -29,7 +44,8 @@ add_test(NAME cli/help
 # RIKTIG_EVERY_PLACE=1 and is otherwise reported as skipped.
 add_executable(riktig-cpp-every-place runner/CaseFiles.cpp runner/EveryPlace.cpp)
 target_link_libraries(riktig-cpp-every-place PRIVATE riktigrefactor-cpp)
-target_compile_definitions(riktig-cpp-every-place PRIVATE RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}")
+target_compile_definitions(riktig-cpp-every-place PRIVATE
+    RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}" RIKTIG_TEST_GXX="${RIKTIG_TEST_GXX}")
 foreach(refactoring IN ITEMS extract-method extract-iife)
     add_test(NAME every-place/${refactoring}
         COMMAND riktig-cpp-every-place "${CMAKE_CURRENT_SOURCE_DIR}/cases/${refactoring}")
@@ -49,4 +65,5 @@ foreach(case_file IN LISTS case_files)
     get_filename_component(case_directory "${case_file}" DIRECTORY)
     file(RELATIVE_PATH case_name "${CMAKE_CURRENT_SOURCE_DIR}/cases" "${case_directory}")
     add_test(NAME "${case_name}" COMMAND riktig-cpp-case-runner "${case_directory}")
+    set_tests_properties("${case_name}" PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()

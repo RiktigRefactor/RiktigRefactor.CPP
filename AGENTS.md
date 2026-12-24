@@ -21,6 +21,7 @@ Each holds a `case.json`, an `input/` directory of `.cpp` and `.h` files, and an
 The runner writes a `compile_commands.json` for the case's `.cpp` files, compiles and runs the input, applies the refactoring, compares with `expected/`, and compiles and runs the output.
 Every input and expected file set is a complete program whose `main` returns non-zero if its behavior is wrong.
 A case is compiled as C++20 unless its `case.json` has a `languageStandard`, such as `"c++14"`.
+It is compiled with clang unless its `case.json` has `"compiler": "gcc"`, for behavior that only the output of GCC shows; it is skipped where there is no GCC.
 The cursor is marked with `/*|*/` and a selection with `/*[*/` and `/*]*/`.
 To create the `expected/` directory for a new case, run the case once with `RIKTIG_WRITE_EXPECTED=1`, then read the output and confirm it is correct and behavior-preserving before keeping it.
 Edge cases set `"naiveShouldFail": true` so the tests prove the assertion can detect the problem: the deliberately naive implementation must produce a program that fails to compile or fails its assertion.

@@ -108,11 +108,15 @@ void writeCompileCommands(const std::string &workspaceDirectory, const std::stri
     writeFile(workspaceDirectory + "/compile_commands.json", out.str());
 }
 
-ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard) {
+bool isGccAvailable() { return !llvm::StringRef(RIKTIG_TEST_GXX).empty(); }
+
+ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
+                           Compiler compiler) {
+    const std::string program = compiler == Compiler::Gcc ? RIKTIG_TEST_GXX : RIKTIG_TEST_CXX;
     ProgramOutcome outcome;
     std::string executable = workspaceDirectory + ".program";
     std::string logFile = workspaceDirectory + ".log";
-    std::vector<std::string> arguments{RIKTIG_TEST_CXX, "-std=" + languageStandard, "-w", "-o", executable};
+    std::vector<std::string> arguments{program, "-std=" + languageStandard, "-w", "-o", executable};
     for (const auto &file : listFiles(workspaceDirectory)) {
         if (llvm::StringRef(file).ends_with(".cpp")) {
             arguments.push_back(workspaceDirectory + "/" + file);
@@ -120,7 +124,7 @@ ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::str
     }
     std::vector<llvm::StringRef> argumentRefs(arguments.begin(), arguments.end());
     std::optional<llvm::StringRef> redirects[] = {std::nullopt, llvm::StringRef(logFile), llvm::StringRef(logFile)};
-    int compileStatus = llvm::sys::ExecuteAndWait(RIKTIG_TEST_CXX, argumentRefs, std::nullopt, redirects);
+    int compileStatus = llvm::sys::ExecuteAndWait(program, argumentRefs, std::nullopt, redirects);
     outcome.log = readFile(logFile);
     if (compileStatus != 0) {
         return outcome;
