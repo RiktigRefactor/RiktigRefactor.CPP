@@ -1,0 +1,10 @@
+{
+  "refuse": "constant-evaluation",
+  "spec": [
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]",
+    "C++ [basic.start.static]"
+  ],
+  "notes": "Compilers could differ on whether the lambda is constexpr."
+}

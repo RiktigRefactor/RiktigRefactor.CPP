@@ -11,7 +11,7 @@ auto total = [](double price, int qty) { return price * qty; }(price, qty);
 ```
 
 Local variables used in the selection become parameters with the same names.
-A variable is passed by value only when it is a scalar that the selection only reads and that the function never aliases (no address taken, no reference bound to it, no lambda capturing it by reference, also in a constructor's member initializers); otherwise it is passed by reference, so writes and object identity are kept.
+A variable is passed by value only when it is a scalar that the selection only reads and that the function never aliases (no address taken, no reference bound to it, no lambda capturing it by reference, also in a constructor's member initializers), and, in a `constexpr` function, that is declared with a value; otherwise it is passed by reference, so writes and object identity are kept.
 Members are reached through `[this]`.
 An lvalue or xvalue expression returns `decltype(auto)`, so assigning to the result or taking its address works as before.
 Selected statements are re-indented one level inside the lambda's braces.
@@ -70,9 +70,11 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, also through casts and signs;
 - the selection uses `__func__` or `std::source_location::current()`, a macro, or a variable inside `decltype` or a `static_assert`;
 - the selection calls `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, which answer what the compiler knows about a local constant where they are called;
-- the selection is in a template, a constant expression, or a lambda that captures the variables it uses.
+- the selection is in a template, a constant expression, or a lambda that captures the variables it uses;
+- the selection is in a `constexpr` function, or initializes a constant, and the language version is older than C++17, where no lambda is evaluated at compile time;
+- the selection could be evaluated at compile time where it is, and a compiler could find that the lambda is not `constexpr`, because every path through it uses what compilers evaluate only as an extension, such as `strlen` or a `const double`, or reaches a call of a function that is not `constexpr` under a condition the compiler knows.
 
-After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), and that the call has the expression's type and value category.
+After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), that the call has the expression's type and value category, and that no variable of the workspace went from constant to dynamic initialization.
 
 ## Command
 

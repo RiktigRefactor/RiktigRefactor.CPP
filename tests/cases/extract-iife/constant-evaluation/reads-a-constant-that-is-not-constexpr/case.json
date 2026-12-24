@@ -1,0 +1,9 @@
+{
+  "refuse": "constant-evaluation",
+  "spec": [
+    "C++ [expr.prim.lambda.closure]",
+    "C++ [dcl.constexpr]",
+    "C++ [expr.const]"
+  ],
+  "notes": "Compilers evaluate the function at compile time as an extension, but GCC does not make the lambda constexpr, so the variable would be initialized at run time there."
+}
