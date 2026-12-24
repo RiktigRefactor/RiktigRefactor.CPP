@@ -154,6 +154,18 @@ bool isTriviallyCopiedAggregate(const ASTContext &context, QualType type) {
     return record && record->isAggregate() && type.isTriviallyCopyableType(context);
 }
 
+const Stmt *withoutLabels(const Stmt *statement) {
+    while (true) {
+        if (const auto *label = dyn_cast<SwitchCase>(statement)) {
+            statement = label->getSubStmt();
+        } else if (const auto *label = dyn_cast<LabelStmt>(statement)) {
+            statement = label->getSubStmt();
+        } else {
+            return statement;
+        }
+    }
+}
+
 const DeclRefExpr *variableNamedBy(const Expr *expression) {
     return expression ? dyn_cast<DeclRefExpr>(expression->IgnoreUnlessSpelledInSource()->IgnoreParens()) : nullptr;
 }
@@ -338,20 +350,20 @@ bool SelectionAnalysis::callIsReturned() const {
 }
 
 void SelectionAnalysis::checkReturns() {
-    if (returns_.empty()) {
-        return;
+    if (!returns_.empty()) {
+        checkReturnType();
+        if (!returnedType_->isVoidType() && canRunOffTheEnd(*context_, enclosingFunction_, statements_)) {
+            breakPrecondition(codes::MissingReturn,
+                              "A path through the selection can reach its end without a `return`: the enclosing "
+                              "function returns a value, and running off the end of the new " +
+                                  callable_ + " would not return the same one.",
+                              statements_.back()->getBeginLoc(), "End every path with a `return` or a `throw`.");
+        }
+        checkReturnedVariables();
+        checkCopyElision();
+        checkDestructorsThatThrowAfterTheResult();
     }
-    checkReturnType();
-    if (!returnedType_->isVoidType() && canRunOffTheEnd(*context_, enclosingFunction_, statements_)) {
-        breakPrecondition(codes::MissingReturn,
-                          "A path through the selection can reach its end without a `return`: the enclosing function "
-                          "returns a value, and running off the end of the new " +
-                              callable_ + " would not return the same one.",
-                          statements_.back()->getBeginLoc(), "End every path with a `return` or a `throw`.");
-    }
-    checkReturnedVariables();
-    checkCopyElision();
-    checkDestructionAroundReturn();
+    checkStorageReadByOuterDestructors();
 }
 
 std::optional<RefusalReason> SelectionAnalysis::verifyReturns(const FunctionDecl *newCallable) const {
@@ -591,13 +603,11 @@ bool SelectionAnalysis::addressCanBeKept(const VarDecl *variable) {
     return finder.found || constructionCanKeepItsAddress(variable->getInit());
 }
 
-void SelectionAnalysis::checkDestructionAroundReturn() {
+void SelectionAnalysis::checkDestructorsThatThrowAfterTheResult() {
     struct Finder : OwnCodeVisitor<Finder> {
-        std::vector<const VarDecl *> variables;
         SourceLocation throwingDestruction;
         bool VisitVarDecl(VarDecl *variable) {
             if (variable->hasLocalStorage()) {
-                variables.push_back(variable);
                 check(variable->getType(), variable->getLocation());
             }
             return true;
@@ -623,21 +633,41 @@ void SelectionAnalysis::checkDestructionAroundReturn() {
             "result could then be destroyed before, instead of after, the enclosing function's variables.",
             finder.throwingDestruction);
     }
+}
 
-    // The enclosing function's own objects are destroyed after the call, where the storage of the selection's
-    // variables has ended.
+void SelectionAnalysis::checkStorageReadByOuterDestructors() {
+    if (expression_ || !selectionEndsBlock_ || !enclosingFunction_) {
+        return;
+    }
+    struct Finder : OwnCodeVisitor<Finder> {
+        std::vector<const VarDecl *> variables;
+        bool VisitVarDecl(VarDecl *variable) {
+            if (variable->hasLocalStorage()) {
+                variables.push_back(variable);
+            }
+            return true;
+        }
+    } finder;
+    for (const auto *statement : statements_) {
+        finder.TraverseStmt(const_cast<Stmt *>(statement));
+    }
+
+    // The objects declared before the selection in its block are destroyed after the call, where the storage of the
+    // selection's variables has ended.
     const VarDecl *destroyedLater = nullptr;
     auto consider = [&](const VarDecl *variable) {
         if (!destroyedLater && variable->hasLocalStorage() && !isDestroyedWithoutReadingOtherObjects(variable)) {
             destroyedLater = variable;
         }
     };
-    llvm::for_each(enclosingFunction_->parameters(), consider);
+    if (block_ == enclosingBody_) {
+        llvm::for_each(enclosingFunction_->parameters(), consider);
+    }
     for (const auto *statement : block_->body()) {
         if (statement == statements_.front()) {
             break;
         }
-        if (const auto *declarations = dyn_cast<DeclStmt>(statement)) {
+        if (const auto *declarations = dyn_cast<DeclStmt>(withoutLabels(statement))) {
             for (const auto *declaration : declarations->decls()) {
                 if (const auto *variable = dyn_cast<VarDecl>(declaration)) {
                     consider(variable);
@@ -663,6 +693,7 @@ void SelectionAnalysis::checkDestructionAroundReturn() {
             refuse("`" + variable->getNameAsString() + "`", variable->getLocation());
         }
     }
+    const auto *returnedClass = returns_.empty() ? nullptr : returnedType_->getAsCXXRecordDecl();
     if (returnedClass && returnedClass->canPassInRegisters()) {
         for (const auto *statement : returns_) {
             if (constructionCanKeepItsAddress(statement->getRetValue())) {

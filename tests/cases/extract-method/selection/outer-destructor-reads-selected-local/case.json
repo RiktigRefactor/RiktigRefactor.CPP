@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.stc.auto]",
+    "C++ [class.dtor]"
+  ],
+  "notes": "The selection has no `return`. The storage of `result` lasts until the block around it ends, but only until the new callable returns."
+}

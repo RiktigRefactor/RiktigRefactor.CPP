@@ -1,0 +1,9 @@
+{
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.stc.auto]",
+    "C++ [class.dtor]"
+  ],
+  "notes": "The `case` label is part of the statement that declares the object with the destructor, and the object lives until the block around both ends."
+}

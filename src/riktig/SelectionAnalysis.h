@@ -104,7 +104,8 @@ class SelectionAnalysis {
     void checkReturnedVariables();
     void checkBracedConstants(const clang::ReturnStmt *statement);
     void checkCopyElision();
-    void checkDestructionAroundReturn();
+    void checkDestructorsThatThrowAfterTheResult();
+    void checkStorageReadByOuterDestructors();
     bool addressCanBeKept(const clang::VarDecl *variable);
     std::optional<std::string> typeForParameter(const clang::VarDecl *variable, bool byReference);
 };
