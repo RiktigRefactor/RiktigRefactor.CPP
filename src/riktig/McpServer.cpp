@@ -355,12 +355,41 @@ struct ProtocolError {
     std::optional<Value> data = std::nullopt;
 };
 
+// The JSON parser recurses, so a message nested deeper than any request needs could overflow the stack.
+bool isNestedTooDeeply(llvm::StringRef json) {
+    constexpr int DeepestNesting = 100;
+    int depth = 0;
+    bool inString = false;
+    for (size_t index = 0; index < json.size(); ++index) {
+        char character = json[index];
+        if (inString) {
+            if (character == '\\') {
+                ++index;
+            } else if (character == '"') {
+                inString = false;
+            }
+        } else if (character == '"') {
+            inString = true;
+        } else if (character == '[' || character == '{') {
+            if (++depth > DeepestNesting) {
+                return true;
+            }
+        } else if (character == ']' || character == '}') {
+            --depth;
+        }
+    }
+    return false;
+}
+
 class Server {
   public:
     explicit Server(std::string toolVersion) : toolVersion_(std::move(toolVersion)) {}
 
     // The response to one line, or nothing when the line needs none.
     std::optional<Value> answer(llvm::StringRef line) {
+        if (isNestedTooDeeply(line)) {
+            return error(nullptr, {.code = InvalidRequest, .message = "The message is nested too deeply"});
+        }
         auto message = llvm::json::parse(line);
         if (!message) {
             return error(nullptr, {.code = ParseError, .message = llvm::toString(message.takeError())});
