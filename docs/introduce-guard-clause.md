@@ -54,7 +54,7 @@ It refuses when it can't prove that the rewrite keeps behavior.
 | `contains-coroutine-keyword` | The function is a coroutine. |
 | `macro-involved` | The `if` header contains a macro, a brace is written by a macro, or the body uses `__LINE__` or `__COUNTER__` and removing a brace line would change it. |
 | `preprocessor-region` | A preprocessor directive is inside the `if` or between it and the end of its block, so another configuration may have code after it. |
-| `unsupported-layout` | The `if` has a comment in its header or next to its braces, does not start its line, has no braces or an empty body, a brace shares its line with other text, or the body has a raw string, a string spanning lines or a line continuation that un-indenting would change. |
+| `unsupported-layout` | The condition has a `//` comment, or the `if` does not start its line, has no braces or an empty body, a brace shares its line with other code, or the body has a raw string, a string spanning lines or a line continuation that un-indenting would change. |
 | `would-introduce-errors` | The rewritten code does not compile, for example because a local declared in the body would clash with a parameter, another local of the block, or a loop variable. |
 | `binding-would-change` | After un-nesting, a name binds to something else. |
 

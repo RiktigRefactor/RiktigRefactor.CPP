@@ -42,7 +42,7 @@ It refuses when it can't prove that the change keeps behaviour, for example when
 - the function's return type differs from the variable's type, so the conversion could change;
 - the variable is used other than by reading it or assigning it with `=`: its address is taken, or a lambda captures it, so something could observe it after the return value is computed;
 - the function is a template or a member of one, or an assignment or the `return` is written with a macro;
-- the `return` shares its line with a comment, or is otherwise not alone on its line.
+- the `return` shares its line with other code.
 
 After the change, it re-parses the workspace and checks that the result compiles.
 

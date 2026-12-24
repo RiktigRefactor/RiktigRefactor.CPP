@@ -37,7 +37,6 @@ It refuses, among others, when:
 - the variable is volatile, static, thread-local, `constexpr`, a reference or has attributes, shares its line with other code, is declared with other variables, is in a `for` header, or is used in a lambda, or the value is a floating-point multiplication that an addition or subtraction at a use could fuse with into one multiply-add (`unsupported-context`);
 - a use is in `sizeof`, `decltype`, `noexcept` or `typeid` (`unevaluated-operand`);
 - the declaration, the initializer or a use involves a macro, or the block has a preprocessor directive (`macro-involved`, `preprocessor-region`);
-- a comment on the declaration would be deleted (`comment-would-be-lost`);
 - the initializer creates a temporary with a destructor, or binds a reference to a temporary (`destructor-timing`, `temporary-lifetime`);
 - the variable is in a function template (`template-involved`), or in an instantiated one (`ambiguous-symbol`);
 - a name in the copied value would find another declaration at a use (`binding-would-change`), or the result would not compile (`would-introduce-errors`).

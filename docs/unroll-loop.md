@@ -39,7 +39,7 @@ It refuses when it can't prove that unrolling keeps behaviour, for example when:
 - the body has a lambda or declares a class or enumeration, which would be a different type in each copy, with its own instantiations of templates;
 - the body has a `break` or `continue` that leaves the loop, or a `goto`, label or `case` that would be repeated;
 - the body declares a static local, uses `__LINE__` or `__COUNTER__`, contains a preprocessor directive or uses a coroutine keyword;
-- the loop is in a template, is the unbraced branch of an `if` or similar, shares its lines with other code, or has a comment in its header.
+- the loop is in a template, is the unbraced branch of an `if` or similar, or shares its lines with other code.
 
 After unrolling, it re-parses the workspace and checks that the result compiles.
 

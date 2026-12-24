@@ -191,20 +191,20 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
         return problem(codes::MacroInvolved,
                        "The declaration holding the literal is written with a macro, or in another file.");
     }
-    unsigned insertAt = startOfLine(text, holderRange->begin);
+    // Comments right above the declaration stay with it.
+    unsigned insertAt = startOfCommentsAbove(text, startOfLine(text, holderRange->begin));
     if (!request.naive) {
         if (!indentationIfFirstOnLine(text, holderRange->begin)) {
             return problem(codes::UnsupportedContext,
                            "The declaration holding the literal shares its line with another.");
         }
-        // A comment right above the declaration would then seem to describe the constant.
         if (insertAt > 0) {
             auto previousLineEnd = insertAt - 1;
             auto previousLineStart = startOfLine(text, previousLineEnd);
             auto previous = llvm::StringRef(text).slice(previousLineStart, previousLineEnd).trim();
-            if (previous.starts_with("//") || previous.ends_with("*/") || previous.starts_with("[[")) {
+            if (previous.starts_with("[[")) {
                 return problem(codes::UnsupportedContext,
-                               "A comment or attribute right above the declaration would move away from it.");
+                               "An attribute right above the declaration would move away from it.");
             }
         }
         // No workspace file may spell the name anywhere, and no macro or declaration may have it.
@@ -281,7 +281,7 @@ RefactoringResult extractConstant(const Workspace &workspace, const ExtractConst
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

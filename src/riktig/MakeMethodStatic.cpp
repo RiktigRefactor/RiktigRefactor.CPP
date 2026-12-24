@@ -673,9 +673,10 @@ RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodS
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
-    result.warnings = warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
-                                              "would still call it on an object");
+    auto result = successWith(workspace, planner.plan().edits());
+    llvm::append_range(result.warnings,
+                       warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
+                                               "would still call it on an object"));
     return result;
 }
 

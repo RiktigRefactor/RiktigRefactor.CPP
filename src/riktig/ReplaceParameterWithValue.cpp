@@ -70,8 +70,8 @@ OffsetRange removalSpan(const std::vector<OffsetRange> &ranges, unsigned index) 
 
 bool spanIsOnlyItemAndCommas(const std::string &text, const OffsetRange &span, const OffsetRange &item) {
     auto between = [&](unsigned begin, unsigned end) {
-        auto slice = llvm::StringRef(text).slice(begin, end);
-        return slice.find_first_not_of(", \t\r\n") == llvm::StringRef::npos;
+        auto slice = withCommentsBlanked(llvm::StringRef(text).slice(begin, end));
+        return slice.find_first_not_of(", \t\r\n") == std::string::npos;
     };
     return between(span.begin, item.begin) && between(item.end, span.end);
 }
@@ -285,7 +285,7 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         auto span = removalSpan(ranges, item);
         if (!spanIsOnlyItemAndCommas(*itemText, span, ranges[item])) {
             return makeRefusal(codes::UnsupportedContext,
-                               "A comment or preprocessor line sits next to the removed parameter or argument.",
+                               "A preprocessor line sits next to the removed parameter or argument.",
                                rangeOf(workspace, FileOffset{.file = itemFile, .offset = ranges[item].begin}));
         }
         edits.add(itemFile, Replacement{.offset = span.begin, .length = span.end - span.begin, .newText = ""});
@@ -466,9 +466,9 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
         }
     }
     std::vector<const NamedDecl *> changed(declarations.begin(), declarations.end());
-    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
-    result.warnings =
-        warningsForOutsideUsers(workspace, loaded.units, changed, "would still pass the arguments that it took before");
+    auto result = successWith(workspace, edits);
+    llvm::append_range(result.warnings, warningsForOutsideUsers(workspace, loaded.units, changed,
+                                                                "would still pass the arguments that it took before"));
     return result;
 }
 

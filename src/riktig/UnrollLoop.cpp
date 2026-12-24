@@ -413,24 +413,20 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
     if (!variableBegin || !variableNameAt || variableBegin->file != file || variableName.empty()) {
         return problem(codes::NotAnUnrollableLoop, "The loop variable is not written plainly.", loopRange->begin);
     }
-    declaredType = llvm::StringRef(text).slice(variableBegin->offset, variableNameAt->offset).rtrim().str();
+    declaredType = withCommentsBlanked(llvm::StringRef(text).slice(variableBegin->offset, variableNameAt->offset));
+    declaredType = llvm::StringRef(declaredType).rtrim().str();
     if (declaredType.empty() || declaredType.find_first_of("&*[(") != std::string::npos) {
         return problem(codes::NotAnUnrollableLoop, "The loop variable's type is not a plain value type.",
                        loopRange->begin);
     }
 
     if (!request.naive) {
-        auto headerEnd = bodyRange->begin;
-        if (containsComment(text.substr(loopRange->begin, headerEnd - loopRange->begin))) {
-            return problem(codes::UnsupportedContext, "The loop header has a comment, which would be lost.",
-                           loopRange->begin);
-        }
         auto parents = context.getParents(*loop);
         if (parents.size() != 1 || !parents[0].get<CompoundStmt>()) {
             return problem(codes::UnsupportedContext, "The loop must be a statement of a block, not a branch or label.",
                            loopRange->begin);
         }
-        if (!indentationIfFirstOnLine(text, loopRange->begin) || !restOfLineIsBlank(text, loopRange->end)) {
+        if (!indentationIfFirstOnLine(text, loopRange->begin) || !restOfLineHasOnlyComments(text, loopRange->end)) {
             return problem(codes::UnsupportedContext, "The loop must start and end on its own lines.",
                            loopRange->begin);
         }
@@ -489,7 +485,7 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
     if (auto refusal = verifyCompiles(workspace, edits, "unrolling the loop")) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

@@ -1451,7 +1451,7 @@ RefactoringResult extractMethod(const Workspace &workspace, const ExtractMethodR
     if (refusal) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.edits()));
+    return successWith(workspace, planner.edits());
 }
 
 } // namespace riktig

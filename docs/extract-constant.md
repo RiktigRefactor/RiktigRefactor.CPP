@@ -27,7 +27,7 @@ It refuses when it can't prove that the extraction keeps behavior, for example w
 - the selection is not a single literal, or is a larger expression such as `60 * 60`, or a mutable or aggregate literal;
 - the literal is not inside a function body (a global initializer, default argument or member initializer), or is in a template;
 - the literal's context depends on it being a literal: a reference parameter, `sizeof`, an array bound, a template argument, or a null pointer constant `0`;
-- a comment or attribute sits right above the declaration the constant would be placed before;
+- an attribute sits right above the declaration the constant would be placed before;
 - the declaration holding the literal is written with a macro.
 
 After extracting, it re-parses the workspace and checks that the result compiles and that every name binds as before.

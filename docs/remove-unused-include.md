@@ -35,7 +35,6 @@ Headers outside the workspace are refused unless they are on a short list of sta
 It also refuses when:
 
 - the cursor is not on an `#include` line, or the directive is `#include_next`, `#import`, spans lines, or shares its line with other text;
-- a comment shares the line, since the comment would be deleted;
 - the header name comes from a macro;
 - the directive is inside `#if`, `#ifdef` or `#ifndef` (the guard around a whole header does not count), because another configuration may need it;
 - code after the directive uses `__LINE__`, `__COUNTER__` or `source_location`, which change when a line is removed.

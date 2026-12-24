@@ -29,7 +29,6 @@ It refuses when it can't prove that the redirect keeps behaviour, for example wh
 - a body uses a function-local `static`, `__func__` or a lambda;
 - the duplicate is used other than by calling it, for example by taking its address;
 - a call of the duplicate is in a macro or a template, or code outside the workspace uses it;
-- a comment sits directly above the duplicate;
 - the name of the function to keep would bind to something else at a call site, or would not yet be declared there.
 
 It warns when [code outside the workspace](command-line.md#warnings) could be using the duplicate.

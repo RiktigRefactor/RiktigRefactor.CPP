@@ -30,7 +30,7 @@ It refuses when it can't prove that the change keeps behavior, for example when:
 - a call passes something other than a literal, or the calls pass different literals;
 - the parameter's name is used in the function's declaration outside the parameter (a trailing return type or `noexcept` specification);
 - removing the parameter would give the function the signature of another overload, or make a call bind to a different overload;
-- a declaration or call is written with a macro, or a comment or preprocessor line sits next to the removed parameter or argument;
+- a declaration or call is written with a macro, or a preprocessor line sits next to the removed parameter or argument;
 - code outside the workspace refers to the function, which this tool cannot see: callers outside the workspace are a known limitation.
 
 After the change, it re-parses the workspace and checks that the result compiles and that every name binds as before.

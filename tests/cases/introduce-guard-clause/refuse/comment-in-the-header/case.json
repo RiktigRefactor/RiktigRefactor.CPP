@@ -1,8 +1,0 @@
-{
-  "refuse": "unsupported-layout",
-  "spec": [
-    "C++ [stmt.if]",
-    "C++ [lex.comment]"
-  ],
-  "notes": "The comment would end up in the wrong place."
-}

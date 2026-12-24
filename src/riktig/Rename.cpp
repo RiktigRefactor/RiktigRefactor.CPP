@@ -529,9 +529,9 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         reason.code = codes::BindingWouldChange;
         return refuse(reason);
     }
-    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
-    result.warnings =
-        warningsForOutsideUsers(workspace, before, planner.targetDeclarations(), "would still use the old name");
+    auto result = successWith(workspace, edits);
+    llvm::append_range(result.warnings, warningsForOutsideUsers(workspace, before, planner.targetDeclarations(),
+                                                                "would still use the old name"));
     return result;
 }
 

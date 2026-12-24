@@ -62,6 +62,20 @@ bool restOfLineIsBlank(const std::string &text, unsigned offset) {
     return rest.find_first_not_of(" \t\r") == llvm::StringRef::npos;
 }
 
+bool restOfLineHasOnlyComments(const std::string &text, unsigned offset) {
+    unsigned end = endOfLine(text, offset);
+    auto rest = llvm::StringRef(text).slice(offset, end);
+    // A comment that goes on after the line isn't a whole one, and lexing the line alone leaves its text as it is.
+    auto comments = commentsIn(rest);
+    if (!comments.empty()) {
+        auto last = rest.slice(comments.back().begin, comments.back().end);
+        if (last.starts_with("/*") && (last.size() < 4 || !last.ends_with("*/"))) {
+            return false;
+        }
+    }
+    return llvm::StringRef(withCommentsBlanked(rest)).trim(" \t\r").empty();
+}
+
 bool containsComment(const std::string &text) {
     llvm::StringRef rest = text;
     return rest.contains("/*") || rest.contains("//");

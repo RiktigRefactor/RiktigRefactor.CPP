@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "step"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The comment stays."
+}

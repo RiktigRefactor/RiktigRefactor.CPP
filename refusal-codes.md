@@ -81,7 +81,6 @@ A new code is listed in the release notes.
 | `not-a-dead-assignment` | Remove Dead Assignment: the cursor is not on an assigned local variable or its declaration, or the variable is a parameter, reference, array, `volatile`, static, thread-local, global or member, or is declared without a value. |
 | `variable-is-read` | Remove Dead Assignment: the variable is read, modified, borrowed or captured anywhere in its function, in a macro, or in text the tool cannot account for. A declaration is also kept while any other assignment to the variable exists. |
 | `value-has-effect` | Remove Dead Assignment: the variable has a class type, or evaluating the value could do something or fail (a call, an increment, a dereference, a global or uninitialized read, signed arithmetic that may overflow, division, a shift). |
-| `comment-would-be-lost` | Remove Dead Assignment: the statement has a comment, a comment on the previous line, or other code on its line. Inline Variable: the declaration has a comment, or a comment follows it on its line. Remove Unused Include: a comment shares the directive's line. |
 | `no-guard-form` | Introduce Guard Clause: the cursor is not on an `if` without `else` that is the last statement of a block, or the block is not the body of a loop or of a function returning void (a value-returning function, a `try`, a `switch`, a nested block, a lambda). |
 | `unsupported-layout` | Introduce Guard Clause: the `if` has a comment in its header or next to its braces, does not start its line, has no braces or an empty body, the braces are not alone on their lines, or the body has a raw string, a string spanning lines, or a line continuation that un-indenting would change. |
 | `not-assigned-once` | Inline Variable: the variable has no initializer, or is assigned, incremented, has its address taken or is bound to a reference. |
@@ -100,6 +99,7 @@ A new code is listed in the release notes.
 | Code | Meaning |
 |---|---|
 | `visible-outside-workspace` | A declaration that is renamed, removed, moved, or given another signature is in a header, has external linkage and is not private, so code outside the workspace could be using it, and is not updated. |
+| `comment-lost` | A comment in code that the refactoring deletes or replaces is dropped. |
 
 ## Existing codes used by the newer refactorings
 

@@ -258,7 +258,7 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

@@ -18,5 +18,7 @@ std::optional<FileRange> rangeOf(const Workspace &workspace, const FileOffset &l
                                  const FileOverlay &overlay = {});
 FileOverlay applyEdits(const Workspace &workspace, const EditMap &edits);
 std::vector<TextEdit> protocolEdits(const Workspace &workspace, const EditMap &edits);
+// The result with these edits, and the warning `comment-lost` for each comment that they delete and write nowhere.
+RefactoringResult successWith(const Workspace &workspace, const EditMap &edits);
 
 } // namespace riktig

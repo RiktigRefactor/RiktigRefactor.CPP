@@ -395,23 +395,13 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
             }
         }
         if (!request.naive) {
-            if (!indentationIfFirstOnLine(*fileText, begin) || !restOfLineIsBlank(*fileText, end)) {
+            if (!indentationIfFirstOnLine(*fileText, begin) || !restOfLineHasOnlyComments(*fileText, end)) {
                 return problem(codes::UnsupportedContext,
                                "A declaration of the duplicate shares its line with other code.", duplicate);
             }
-            auto lineStart = startOfLine(*fileText, begin);
-            if (lineStart > 0) {
-                auto previousEnd = lineStart - 1;
-                auto previous =
-                    llvm::StringRef(*fileText).slice(startOfLine(*fileText, previousEnd), previousEnd).trim();
-                if (previous.starts_with("//") || previous.ends_with("*/")) {
-                    return problem(codes::UnsupportedContext,
-                                   "A comment right above the duplicate would then describe the next declaration.",
-                                   duplicate);
-                }
-            }
         }
-        unsigned deleteBegin = startOfLine(*fileText, begin);
+        // Comments right above it describe it, and would then seem to describe the next declaration.
+        unsigned deleteBegin = startOfCommentsAbove(*fileText, startOfLine(*fileText, begin));
         unsigned deleteEnd = endOfLine(*fileText, end);
         if (deleteEnd < fileText->size()) {
             ++deleteEnd;
@@ -461,12 +451,13 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
                 rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    auto result = successWith(workspace, edits);
     std::vector<const NamedDecl *> deleted;
     for (const auto *declaration : declarationsOf(loaded, duplicate)) {
         deleted.push_back(declaration);
     }
-    result.warnings = warningsForOutsideUsers(workspace, loaded.units, deleted, "would no longer find it");
+    llvm::append_range(result.warnings,
+                       warningsForOutsideUsers(workspace, loaded.units, deleted, "would no longer find it"));
     return result;
 }
 

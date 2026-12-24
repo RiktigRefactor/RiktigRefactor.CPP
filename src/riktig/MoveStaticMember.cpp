@@ -757,9 +757,10 @@ RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticM
     if (auto refusal = planner.verify()) {
         return refuse(*refusal);
     }
-    auto result = RefactoringResult::success(workspace.root(), protocolEdits(workspace, planner.plan().edits()));
-    result.warnings = warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
-                                              "would still look for it where it was");
+    auto result = successWith(workspace, planner.plan().edits());
+    llvm::append_range(result.warnings,
+                       warningsForOutsideUsers(workspace, planner.units(), planner.changedDeclarations(),
+                                               "would still look for it where it was"));
     return result;
 }
 

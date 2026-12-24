@@ -24,6 +24,7 @@ There are no release binaries yet; build from a clone and run `build/riktig-cpp`
 
 - `visible-outside-workspace`: a declaration that is renamed, removed, moved, or given another signature is in a header, has external linkage and is not private, so code outside the workspace could be using it.
   The tool does not update such code; it never refuses for this reason.
+- `comment-lost`: a comment in code that the refactoring deletes or replaces is dropped.
 
 ## Reporting an issue
 

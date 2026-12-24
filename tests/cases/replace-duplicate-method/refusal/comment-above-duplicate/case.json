@@ -1,7 +1,0 @@
-{
-  "spec": [
-    "C++ [lex.comment]"
-  ],
-  "refuse": "unsupported-context",
-  "notes": "A comment sits right above the duplicate and would be orphaned or lost."
-}

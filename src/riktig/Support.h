@@ -34,6 +34,9 @@ bool restOfLineIsBlank(const std::string &text, unsigned offset);
 unsigned startOfLine(const std::string &text, unsigned offset);
 unsigned endOfLine(const std::string &text, unsigned offset);
 
+// True when only whitespace and whole comments follow `offset` on its line.
+bool restOfLineHasOnlyComments(const std::string &text, unsigned offset);
+
 bool containsComment(const std::string &text);
 bool mentionsIdentifier(const std::string &text, const std::string &name);
 

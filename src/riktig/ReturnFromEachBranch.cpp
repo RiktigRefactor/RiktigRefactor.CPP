@@ -1,6 +1,7 @@
 #include "ReturnFromEachBranch.h"
 
 #include "FunctionRefactoring.h"
+#include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
 #include "Support.h"
@@ -279,9 +280,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         returnEnd = afterSemicolon->end;
     }
     if (!request.naive &&
-        (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineIsBlank(text, returnEnd))) {
-        return problem(codes::UnsupportedContext,
-                       "The return statement must be alone on its line, so no comment is lost.",
+        (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineHasOnlyComments(text, returnEnd))) {
+        return problem(codes::UnsupportedContext, "The return statement must be alone on its line.",
                        candidate.returnStatement->getSourceRange());
     }
 
@@ -293,7 +293,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
             return problem(codes::MacroInvolved, "An assignment is written with a macro.",
                            assignment->getSourceRange());
         }
-        std::string between = text.substr(assignmentRange->begin, valueRange->begin - assignmentRange->begin);
+        std::string between =
+            withCommentsBlanked(text.substr(assignmentRange->begin, valueRange->begin - assignmentRange->begin));
         std::string squeezed;
         for (char character : between) {
             if (!isspace(static_cast<unsigned char>(character)) && character != '(' && character != ')') {
@@ -301,7 +302,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
             }
         }
         if (squeezed != name + "=") {
-            return problem(codes::UnsupportedContext, "An assignment has a comment or unusual syntax before its value.",
+            return problem(codes::UnsupportedContext, "An assignment has unusual syntax before its value.",
                            assignment->getSourceRange());
         }
         // The value's own parentheses are not part of the span before the value.
@@ -316,7 +317,8 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
     if (deleteEnd < text.size()) {
         ++deleteEnd;
     }
-    if (request.naive && (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineIsBlank(text, returnEnd))) {
+    if (request.naive &&
+        (!indentationIfFirstOnLine(text, returnRange->begin) || !restOfLineHasOnlyComments(text, returnEnd))) {
         deleteBegin = returnRange->begin;
         deleteEnd = returnEnd;
     }
@@ -324,7 +326,7 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
     if (auto refusal = verifyCompiles(workspace, edits, "returning from each branch")) {
         return refuse(*refusal);
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

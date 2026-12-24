@@ -321,7 +321,7 @@ class GuardClauseIntroducer {
         layout.conditionBegin = layout.openParenthesis + 1 + (conditionText.size() - trimmed.size());
         layout.conditionEnd = layout.conditionBegin + trimmed.rtrim(" \t\r\n").size();
         auto betweenParenthesisAndBrace = llvm::StringRef(text_).slice(layout.closeParenthesis + 1, layout.openBrace);
-        if (betweenParenthesisAndBrace.find_first_not_of(" \t\r\n") != llvm::StringRef::npos) {
+        if (!llvm::StringRef(withCommentsBlanked(betweenParenthesisAndBrace)).trim().empty()) {
             refuse(codes::UnsupportedLayout, "Something other than whitespace is between the condition and the brace.");
         }
         layout.braceOnItsOwnLine = betweenParenthesisAndBrace.contains('\n');
@@ -329,9 +329,11 @@ class GuardClauseIntroducer {
     }
 
     void checkLayoutSafety(const IfLayout &layout) const {
-        auto header = text_.substr(layout.ifKeyword, layout.openBrace - layout.ifKeyword);
-        if (containsComment(header)) {
-            refuse(codes::UnsupportedLayout, "The if statement has a comment in its header.");
+        auto condition = text_.substr(layout.conditionBegin, layout.conditionEnd - layout.conditionBegin);
+        for (const auto &comment : commentsIn(condition)) {
+            if (llvm::StringRef(condition).substr(comment.begin).starts_with("//")) {
+                refuse(codes::UnsupportedLayout, "The condition has a `//` comment, which would hide what follows it.");
+            }
         }
         for (auto [begin, end] : unit_.macroExpansionRanges[file_]) {
             if (begin < layout.openBrace + 1 && layout.ifKeyword < end) {
@@ -351,21 +353,21 @@ class GuardClauseIntroducer {
             refuse(codes::UnsupportedLayout,
                    "The if statement has a string literal that spans lines, which un-indenting would change.");
         }
-        if (llvm::StringRef(text_)
-                .slice(layout.closeBrace + 1, layout.enclosingCloseBrace)
-                .find_first_not_of(" \t\r\n") != llvm::StringRef::npos) {
+        auto afterIf = llvm::StringRef(text_).slice(layout.closeBrace + 1, layout.enclosingCloseBrace);
+        if (!llvm::StringRef(withCommentsBlanked(afterIf)).trim().empty()) {
             refuse(codes::UnsupportedLayout, "Something other than whitespace follows the if statement in its block.");
         }
     }
 
     void checkBraceLines(const IfLayout &layout) const {
-        if (!restOfLineIsBlank(text_, layout.openBrace + 1)) {
+        if (!restOfLineHasOnlyComments(text_, layout.openBrace + 1)) {
             refuse(codes::UnsupportedLayout, "The opening brace is not last on its line.");
         }
         if (layout.braceOnItsOwnLine && !indentationIfFirstOnLine(text_, layout.openBrace)) {
             refuse(codes::UnsupportedLayout, "The opening brace shares its line with other text.");
         }
-        if (!indentationIfFirstOnLine(text_, layout.closeBrace) || !restOfLineIsBlank(text_, layout.closeBrace + 1)) {
+        if (!indentationIfFirstOnLine(text_, layout.closeBrace) ||
+            !restOfLineHasOnlyComments(text_, layout.closeBrace + 1)) {
             refuse(codes::UnsupportedLayout, "The closing brace is not alone on its line.");
         }
     }
@@ -480,7 +482,7 @@ class GuardClauseIntroducer {
                 return RefactoringResult::refused(workspace_.root(), *refusal);
             }
         }
-        return RefactoringResult::success(workspace_.root(), protocolEdits(workspace_, plan.edits()));
+        return successWith(workspace_, plan.edits());
     }
 };
 

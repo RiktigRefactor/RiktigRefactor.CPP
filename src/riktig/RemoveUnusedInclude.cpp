@@ -1,6 +1,7 @@
 #include "RemoveUnusedInclude.h"
 
 #include "FunctionRefactoring.h"
+#include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "SourceText.h"
 #include "Support.h"
@@ -51,9 +52,22 @@ bool isBlankOrCommentLine(llvm::StringRef line) {
     return text.empty() || text.starts_with("//") || text.starts_with("/*") || text.starts_with("*");
 }
 
+bool commentGoesOnAfter(llvm::StringRef line) {
+    auto comments = commentsIn(line);
+    if (comments.empty()) {
+        return false;
+    }
+    auto last = line.slice(comments.back().begin, comments.back().end);
+    return last.starts_with("/*") && (last.size() < 4 || !last.ends_with("*/"));
+}
+
 // Why the line the cursor is on is not a plain #include directive that can be deleted as a whole line.
 std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previousLineContinues) {
-    auto text = trimmed(line);
+    if (commentGoesOnAfter(line)) {
+        return Problem{.code = codes::NotAnInclude, .message = "A comment on the line goes on after it."};
+    }
+    const std::string withoutComments = withCommentsBlanked(line);
+    auto text = trimmed(withoutComments);
     if (text.empty()) {
         return Problem{
             .code = codes::NoSymbol,
@@ -61,12 +75,6 @@ std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previ
         };
     }
     if (!text.starts_with("#")) {
-        if (text.contains("#include") && text.contains("/*")) {
-            return Problem{
-                .code = codes::CommentWouldBeLost,
-                .message = "A comment shares the line with the #include directive.",
-            };
-        }
         return Problem{.code = codes::NoSymbol, .message = "The cursor is not on an #include directive."};
     }
     if (previousLineContinues || text.ends_with("\\")) {
@@ -87,12 +95,6 @@ std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previ
         };
     }
     auto operand = afterHash.drop_front(word.size()).ltrim(" \t");
-    if (operand.starts_with("//") || operand.starts_with("/*")) {
-        return Problem{
-            .code = codes::CommentWouldBeLost,
-            .message = "A comment shares the line with the #include directive.",
-        };
-    }
     if (!operand.starts_with("\"") && !operand.starts_with("<")) {
         return Problem{.code = codes::MacroInvolved, .message = "The header name is produced by a macro."};
     }
@@ -104,12 +106,6 @@ std::optional<Problem> problemWithDirectiveLine(llvm::StringRef line, bool previ
     auto rest = operand.substr(closingAt + 1).ltrim(" \t");
     if (rest.empty()) {
         return std::nullopt;
-    }
-    if (rest.starts_with("//") || rest.starts_with("/*")) {
-        return Problem{
-            .code = codes::CommentWouldBeLost,
-            .message = "A comment shares the line with the #include directive.",
-        };
     }
     return Problem{.code = codes::NotAnInclude, .message = "Other text shares the line with the #include directive."};
 }
@@ -579,7 +575,7 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
     unsigned removedEnd = lineEnd < text.size() ? lineEnd + 1 : lineEnd;
     edits.add(file, Replacement{.offset = lineStart, .length = removedEnd - lineStart, .newText = ""});
     if (request.naive) {
-        return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+        return successWith(workspace, edits);
     }
 
     unsigned lineIndex = static_cast<unsigned>(std::count(text.begin(), text.begin() + lineStart, '\n'));
@@ -722,7 +718,7 @@ RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUn
                         "Without the include, a name would bind differently: " + difference->description + ".",
                         rangeOf(workspace, edits.unmap(difference->location))));
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig

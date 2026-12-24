@@ -91,7 +91,6 @@ inline constexpr const char *NotEquivalent = "not-equivalent";
 inline constexpr const char *NotADeadAssignment = "not-a-dead-assignment";
 inline constexpr const char *VariableIsRead = "variable-is-read";
 inline constexpr const char *ValueHasEffect = "value-has-effect";
-inline constexpr const char *CommentWouldBeLost = "comment-would-be-lost";
 
 // Inline Variable
 inline constexpr const char *NotAssignedOnce = "not-assigned-once";

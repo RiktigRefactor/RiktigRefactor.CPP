@@ -481,7 +481,7 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                                       rangeOf(workspace, edits.unmap(difference->location))));
         }
     }
-    return RefactoringResult::success(workspace.root(), protocolEdits(workspace, edits));
+    return successWith(workspace, edits);
 }
 
 } // namespace riktig
