@@ -9,7 +9,6 @@ ninja = "latest"
 "conda:clang-tools" = "23.1.7"
 node = "26.15.1"
 "npm:markdownlint-cli2" = "0.25.0"
-gh = "2.108.0"
 
 [env]
 RIKTIG_LLVM_ROOT = { value = "{{ tools['conda:clangdev'].path }}", tools = true }
@@ -25,7 +24,3 @@ run = [
   "cmake --build build",
   "ctest --test-dir build --output-on-failure --parallel",
 ]
-
-[tasks.release]
-description = "Publish from main on origin: X.Y.Z or prerelease"
-run = "bash scripts/release.sh"

@@ -6,6 +6,8 @@ Everything else is updated by hand:
 - The tools in `.mise.toml` and `mise.lock`.
   `mise lock --bump` moves those requested as `latest`; for the others, change the version and run `mise lock`.
   Keep the .NET SDK in `mise.lock` in step with `global.json`.
+- `gh` in `.mise.release.toml` and `mise.release.lock`, which only `./release` uses.
+  Change the version and run `mise -E release lock gh`.
 - clang and LLVM, as below.
 - `VCPKG_COMMIT` in `.github/actions/build-and-test-with-static-llvm/action.yml`, the commit of the latest [vcpkg release](https://github.com/microsoft/vcpkg/releases).
 - The runner images named in `.github/workflows`.

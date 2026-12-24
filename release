@@ -8,5 +8,7 @@ if ! command -v mise >/dev/null 2>&1; then
     exit 127
 fi
 
+# gh and the release task are in .mise.release.toml, apart from .mise.toml, which keys the static LLVM cache.
+export MISE_ENV=release
 mise --quiet install
 mise task run release -- "$@"

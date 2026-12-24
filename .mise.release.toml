@@ -1,0 +1,6 @@
+[tools]
+gh = "2.108.0"
+
+[tasks.release]
+description = "Publish from main on origin: X.Y.Z or prerelease"
+run = "bash scripts/release.sh"

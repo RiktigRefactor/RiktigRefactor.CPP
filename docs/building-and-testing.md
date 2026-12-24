@@ -38,7 +38,7 @@ Stable names follow the C++20 standard (ISO/IEC 14882:2020) as listed at [eel.is
 ./release prerelease  # a prerelease, such as v0.1.0-main.9
 ```
 
-It needs a GitHub login: run `mise exec -- gh auth login` once.
+It needs a GitHub login: run `mise -E release exec -- gh auth login` once.
 
 ## Limitations
 
