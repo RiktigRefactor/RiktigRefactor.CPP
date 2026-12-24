@@ -24,7 +24,6 @@ runs:
       # conda-forge has no clangdev for Windows on Arm, so the lock file can't cover that platform, and mise would try
       # to lock it there. The build needs only cmake and ninja; the static build replaces conda's LLVM, which a config
       # for this job alone replaces with the system's, so that .mise.toml's RIKTIG_LLVM_ROOT can still name its path.
-      # .mise.toml stays as it is, since the static LLVM cache key hashes it.
       if: inputs.os == 'windows' && inputs.arch == 'arm64'
       shell: bash
       run: |
@@ -72,22 +71,34 @@ runs:
         ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
         ./vcpkg/vcpkg install --triplet "$TRIPLET" zlib zstd
         echo "RIKTIG_DEPS_PREFIX=$(cygpath -m "$PWD/vcpkg/installed/$TRIPLET")" >> "$GITHUB_ENV"
+    - name: LLVM version (macOS)
+      id: llvm-version
+      if: inputs.os == 'macos'
+      shell: bash
+      # Read as fetch-static-llvm reads it.
+      run: |
+        version=$(sed -n 's/^"conda:clangdev" = "\(.*\)"$/\1/p' .mise.toml)
+        if [ -z "$version" ]; then echo "::error::.mise.toml names no LLVM version"; exit 1; fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
     - name: Restore static LLVM (macOS)
       id: llvm-cache
       if: inputs.os == 'macos'
       uses: actions/cache/restore@v6
       with:
         path: static-llvm
-        key: static-llvm-${{ inputs.os }}-${{ inputs.arch }}-${{ hashFiles('.github/scripts/fetch-static-llvm', '.mise.toml') }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}
+        key: static-llvm-${{ inputs.os }}-${{ inputs.arch }}-${{ steps.llvm-version.outputs.version }}-${{ hashFiles('.github/scripts/fetch-static-llvm') }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}
+        # The key that hashed all of .mise.toml, so that the builds cached under it are not built again. It matches only
+        # a build from this very script and .mise.toml, and the save step then stores it under the key above.
+        restore-keys: static-llvm-${{ inputs.os }}-${{ inputs.arch }}-${{ hashFiles('.github/scripts/fetch-static-llvm', '.mise.toml') }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}
     - name: No static LLVM to build with (macOS)
       id: no-llvm
-      if: inputs.os == 'macos' && steps.llvm-cache.outputs.cache-hit != 'true' && inputs.build-llvm-on-cache-miss != 'true'
+      if: inputs.os == 'macos' && !steps.llvm-cache.outputs.cache-matched-key && inputs.build-llvm-on-cache-miss != 'true'
       shell: bash
       run: |
         echo "::warning::No cache holds the static LLVM build for macOS, so this job skips the build and the tests. The Release workflow on main builds and caches it."
         echo "skip=true" >> "$GITHUB_OUTPUT"
     - name: Fetch static LLVM
-      if: steps.llvm-cache.outputs.cache-hit != 'true' && steps.no-llvm.outputs.skip != 'true'
+      if: ${{ !steps.llvm-cache.outputs.cache-matched-key && steps.no-llvm.outputs.skip != 'true' }}
       shell: bash
       env:
         OS: ${{ inputs.os }}

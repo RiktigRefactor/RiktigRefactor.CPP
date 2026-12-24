@@ -7,6 +7,12 @@ on:
   schedule:
     - cron: '13 6 * * 0'
 
+concurrency:
+  # A newer run of a branch or pull request cancels the older one. Each run on main has a group of its own, so none
+  # is cancelled or dropped while it waits.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   link-check:
     runs-on: ubuntu-slim
