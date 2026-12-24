@@ -154,6 +154,12 @@ bool isTriviallyCopiedAggregate(const ASTContext &context, QualType type) {
     return record && record->isAggregate() && type.isTriviallyCopyableType(context);
 }
 
+bool isCopiedJustAsItIsMoved(const ASTContext &context, QualType type) {
+    const auto *record = type->getAsCXXRecordDecl();
+    return isTriviallyCopiedAggregate(context, type) && record->hasSimpleCopyConstructor() &&
+           record->hasSimpleMoveConstructor();
+}
+
 const Stmt *withoutLabels(const Stmt *statement) {
     while (true) {
         if (const auto *label = dyn_cast<SwitchCase>(statement)) {
@@ -385,6 +391,22 @@ void SelectionAnalysis::checkReturns() {
     checkStorageReadByOuterDestructors();
 }
 
+std::optional<DeclIdentity> SelectionAnalysis::copyInsteadOfMove(const BindingKey &key,
+                                                                 const DeclIdentity &identity) const {
+    llvm::StringRef tag = identity.tag;
+    if (key.role != "construct" || !copiedInsteadOfMoved_.contains(key.location) ||
+        !tag.consume_back(":implicit:move-constructor")) {
+        return std::nullopt;
+    }
+    return DeclIdentity{.location = identity.location, .tag = tag.str() + ":implicit:copy-constructor"};
+}
+
+bool SelectionAnalysis::isInMoveConstructorNoLongerUsed(const EditMap &edits, const BindingKey &keyAfter) const {
+    return keyAfter.role == "type" && llvm::any_of(classesCopiedInsteadOfMoved_, [&](const DeclIdentity &identity) {
+               return moved(edits, identity).location == keyAfter.location;
+           });
+}
+
 std::optional<RefusalReason> SelectionAnalysis::verifyReturns(const FunctionDecl *newCallable) const {
     auto range = rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_);
     auto expected = returnedType_.getCanonicalType().getAsString();
@@ -502,6 +524,14 @@ void SelectionAnalysis::checkOperandThatIsMovedFrom(const Expr *operand, QualTyp
     }
     auto type = variable->getType().getNonReferenceType();
     if (!type->isRecordType() && !result->isRecordType() && !result->isReferenceType()) {
+        return;
+    }
+    if (context_->hasSameUnqualifiedType(type, result) && isCopiedJustAsItIsMoved(*context_, type) &&
+        !addressCanBeKept(variable)) {
+        if (auto offset = fileOffsetOf(context_->getSourceManager(), reference->getLocation())) {
+            copiedInsteadOfMoved_.insert(*offset);
+            classesCopiedInsteadOfMoved_.insert(identityOf(type->getAsCXXRecordDecl()));
+        }
         return;
     }
     breakPrecondition(codes::TargetTypedExpression,

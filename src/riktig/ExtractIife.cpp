@@ -148,6 +148,9 @@ std::optional<RefusalReason> IifePlanner::verify() {
         if (auto found = parameterOf.find(identity); found != parameterOf.end()) {
             return found->second;
         }
+        if (auto copy = copyInsteadOfMove(key, identity)) {
+            return moved(edits_, *copy);
+        }
         return std::nullopt;
     };
     expectations.isNew = [&](const BindingKey &key) {
@@ -157,6 +160,7 @@ std::optional<RefusalReason> IifePlanner::verify() {
         auto offset = key.location.offset;
         return (headerBegin <= offset && offset < headerEnd) || (footerBegin <= offset && offset < footerEnd);
     };
+    expectations.mayDisappear = [&](const BindingKey &key) { return isInMoveConstructorNoLongerUsed(edits_, key); };
     if (auto difference = compareBindings(translationUnits_, after, edits_, expectations)) {
         return failed("A reference would bind differently: " + difference->description + ".");
     }

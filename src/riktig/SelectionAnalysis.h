@@ -10,6 +10,7 @@
 #include "clang/AST/Stmt.h"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -54,6 +55,12 @@ class SelectionAnalysis {
     // Whether the selection is the end of the enclosing function's body and holds a `return` of that function, so that
     // the call ends the function too.
     [[nodiscard]] bool returnsFromTheEnclosingFunction() const { return !returns_.empty(); }
+    // The copy constructor that the result uses for a returned or thrown variable, where the selection used the move
+    // constructor and both do the same.
+    [[nodiscard]] std::optional<DeclIdentity> copyInsteadOfMove(const BindingKey &key,
+                                                                const DeclIdentity &identity) const;
+    // An implicit move constructor names its class, at the class's own name, only where something uses it.
+    [[nodiscard]] bool isInMoveConstructorNoLongerUsed(const EditMap &edits, const BindingKey &keyAfter) const;
     // Whether the call is written `return f(...);`: always, but for constructors and destructors, which can't.
     [[nodiscard]] bool callIsReturned() const;
     // Checks the return type and the paths of the new callable, as parsed from the result.
@@ -92,6 +99,8 @@ class SelectionAnalysis {
     clang::QualType returnedType_; // set when there are returns
     std::string returnedTypeAsWritten_;
     bool needsThis_ = false;
+    std::set<FileOffset> copiedInsteadOfMoved_; // names of returned or thrown variables
+    std::set<DeclIdentity> classesCopiedInsteadOfMoved_;
     std::vector<const clang::VarDecl *> passedVariables_;
     std::vector<ExtractedParameter> parameters_;
     std::optional<RefusalReason> brokenPrecondition_;
