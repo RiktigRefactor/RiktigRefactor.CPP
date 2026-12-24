@@ -1,0 +1,7 @@
+{
+  "refuse": "conventional-name",
+  "spec": [
+    "C++ [range.prim.size]"
+  ],
+  "notes": "The standard library asks whether a type has a size member, so its absence is no error."
+}

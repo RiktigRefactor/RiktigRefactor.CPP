@@ -3,6 +3,7 @@
 #include "NameChecks.h"
 #include "OutsideVisibility.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclTemplate.h"
@@ -460,6 +461,12 @@ void MoveStaticMemberPlanner::checkPreconditions() {
                               "`" + request_.target + "` is not declared where `" + name + "` is used.",
                               &referenceContext, at);
         }
+    }
+    auto sourceFile = fileOffsetOfLocation(context, location);
+    auto targetFile = fileOffsetOfLocation(context, cast<Decl>(target_)->getLocation());
+    bool movesToAnotherFile = !sourceFile || !targetFile || sourceFile->file != targetFile->file;
+    if (auto refusal = checkFunctionCanChange(workspace_, loaded_.units, changedDeclarations(), movesToAnotherFile)) {
+        brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
     }
 }
 

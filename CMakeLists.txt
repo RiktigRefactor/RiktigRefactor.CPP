@@ -86,6 +86,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/RemoveUnusedInclude.cpp
     src/riktig/IntroduceGuardClause.cpp
     src/riktig/SelectionAnalysis.cpp
+    src/riktig/SharedRules.cpp
     src/riktig/SourceText.cpp
     src/riktig/TailReturn.cpp
     src/riktig/Verification.cpp

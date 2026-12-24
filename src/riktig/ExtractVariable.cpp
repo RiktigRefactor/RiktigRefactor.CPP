@@ -5,6 +5,7 @@
 #include "NameChecks.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -129,8 +130,11 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         if (placement.refusal) {
             return problem(placement.refusal->code, placement.refusal->message);
         }
-        if (hasPreprocessorDirective(selectedText)) {
-            return problem(codes::PreprocessorRegion, "The selection contains a preprocessor directive.");
+        if (functionAroundHasDirective(context, DynTypedNode::create(*selected), text)) {
+            return problem(
+                codes::PreprocessorRegion,
+                "The function has a preprocessor directive, so the statement may have other code around it in "
+                "another configuration.");
         }
         if (!selected->isPRValue() || !selected->getType()->isScalarType() || selected->getType()->isUndeducedType()) {
             return problem(codes::TargetTypedExpression,

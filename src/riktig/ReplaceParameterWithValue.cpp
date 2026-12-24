@@ -5,6 +5,7 @@
 #include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -264,6 +265,10 @@ RefactoringResult replaceParameterWithValue(const Workspace &workspace,
             return refuse(*refusal);
         }
         if (auto refusal = checkNoLinkerTextNames(workspace, loaded.units, {functionName})) {
+            return refuse(*refusal);
+        }
+        if (auto refusal =
+                checkFunctionCanChange(workspace, loaded.units, {declarations.begin(), declarations.end()})) {
             return refuse(*refusal);
         }
         if (references.empty()) {

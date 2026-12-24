@@ -35,8 +35,7 @@ It refuses, with a refusal code, when it can't prove that deleting the statement
 - `variable-is-read`: the variable is read, modified, borrowed or captured elsewhere, is named through a macro, or is spelled where the tool cannot tell what it refers to.
   A declaration is also kept while any other assignment exists.
 - `value-has-effect`: the variable has a class type (its constructors, destructor and `operator=` may have effects), or the value could do something or fail: a call, `++`, a dereference, a read of a global or of an uninitialized variable, signed arithmetic that may overflow, division, a shift, an array index.
-- `unsupported-context`: the statement shares its line with other code.
-- `unsupported-context`: the statement is not directly in a block (an unbraced `if` body, a `for` header, a label), the declaration declares several names, or translation units see the statement differently.
+- `unsupported-context`: the statement is not directly in a block (an unbraced `if` body, a `for` header, a label), the statement shares its line with other code, the declaration declares several names, or translation units see the statement differently.
 - `macro-involved`: the statement or the function is written with a macro.
 - `preprocessor-region`: the function contains a preprocessor directive.
 - `template-involved`: the variable is in a template.

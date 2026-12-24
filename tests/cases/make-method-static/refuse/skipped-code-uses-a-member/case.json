@@ -1,0 +1,7 @@
+{
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "In the other configuration, the static function would use a member without an object."
+}

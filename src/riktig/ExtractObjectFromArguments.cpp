@@ -7,6 +7,7 @@
 #include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclCXX.h"
@@ -321,6 +322,9 @@ void ExtractObjectPlanner::checkPreconditions() {
                 }
             }
         }
+    }
+    if (auto refusal = checkFunctionCanChange(workspace_, loaded_.units, changedDeclarations())) {
+        brokenPrecondition_ = brokenPrecondition_ ? brokenPrecondition_ : refusal;
     }
 }
 

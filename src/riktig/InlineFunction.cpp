@@ -4,6 +4,7 @@
 #include "Independence.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -277,6 +278,10 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
     }
     if (!placement.containing) {
         return problem(codes::UnsupportedContext, "No statement of a block holds the call.");
+    }
+    if (!request.naive && functionAroundHasDirective(context, DynTypedNode::create(*placement.containing), text)) {
+        return problem(codes::PreprocessorRegion, "The function has a preprocessor directive, so the statement may "
+                                                  "have other code around it in another configuration.");
     }
     if (!request.naive) {
         IndependenceAnalysis independence(context, caller);

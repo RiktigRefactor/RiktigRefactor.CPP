@@ -3,6 +3,7 @@
 #include "FunctionRefactoring.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 
@@ -435,8 +436,11 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
                            "A break or continue leaves the loop, or a label, goto or case would be repeated.",
                            bodyRange->begin);
         }
-        if (hasPreprocessorDirective(bodyText)) {
-            return problem(codes::PreprocessorRegion, "The body contains a preprocessor directive.", bodyRange->begin);
+        if (functionAroundHasDirective(context, DynTypedNode::create(*loop), text)) {
+            return problem(codes::PreprocessorRegion,
+                           "The function has a preprocessor directive, so the statement may have other code around it "
+                           "in another configuration.",
+                           bodyRange->begin);
         }
         if (textUsesLineOrCounterMacros(unit->unit->getPreprocessor(), bodyText)) {
             return problem(codes::MacroInvolved,

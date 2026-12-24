@@ -3,6 +3,7 @@
 #include "FunctionRefactoring.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 
@@ -225,6 +226,10 @@ RefactoringResult returnFromEachBranch(const Workspace &workspace, const ReturnF
         }
         if (isInTemplate(context, DynTypedNode::create(*candidate.returnStatement))) {
             return problem(codes::TemplateInvolved, "The function is a template or a member of one.");
+        }
+        if (functionAroundHasDirective(context, DynTypedNode::create(*candidate.returnStatement), text)) {
+            return problem(codes::PreprocessorRegion, "The function has a preprocessor directive, so the statement may "
+                                                      "have other code around it in another configuration.");
         }
         if (isa<CoroutineBodyStmt>(function->getBody())) {
             return problem(codes::ContainsCoroutineKeyword, "The function is a coroutine.");

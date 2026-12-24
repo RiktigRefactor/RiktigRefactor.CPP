@@ -3,6 +3,7 @@
 #include "NameChecks.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "Support.h"
 #include "Verification.h"
 
@@ -27,85 +28,6 @@ using namespace clang;
 namespace codes = refusal_codes;
 
 namespace {
-
-// Names that the language, the standard library or a common framework looks up without the program spelling them
-// at the place of use: entry points, the range and tuple protocols, coroutine promises, and customization points
-// found by argument-dependent lookup.
-const std::set<std::string> &namesWithARoleByConvention() {
-    static const std::set<std::string> names{
-        "main",
-        "wmain",
-        "WinMain",
-        "wWinMain",
-        "DllMain",
-        "begin",
-        "end",
-        "cbegin",
-        "cend",
-        "rbegin",
-        "rend",
-        "crbegin",
-        "crend",
-        "size",
-        "ssize",
-        "data",
-        "empty",
-        "swap",
-        "get",
-        "tuple_size",
-        "tuple_element",
-        "await_ready",
-        "await_suspend",
-        "await_resume",
-        "await_transform",
-        "initial_suspend",
-        "final_suspend",
-        "return_void",
-        "return_value",
-        "yield_value",
-        "promise_type",
-        "hash_value",
-        "iter_move",
-        "iter_swap",
-        "tag_invoke",
-        "to_json",
-        "from_json",
-        "to_string",
-        "format_as",
-        "format",
-        "parse",
-        "what",
-        "PrintTo",
-        "SetUp",
-        "TearDown",
-        "TestBody",
-        "get_return_object",
-        "unhandled_exception",
-        "get_return_object_on_allocation_failure",
-        "intrusive_ptr_add_ref",
-        "intrusive_ptr_release",
-        // Serialization libraries (Boost.Serialization, cereal) call these members through a class that the
-        // serialized class befriends, so a private member with the name is found.
-        "serialize",
-        "save",
-        "load",
-        "save_minimal",
-        "load_minimal",
-        "load_and_construct",
-        "save_construct_data",
-        "load_construct_data",
-        "prologue",
-        "epilogue",
-        "AbslHashValue",
-        "AbslStringify",
-        "AbslParseFlag",
-        "AbslUnparseFlag",
-        "qHash",
-        "range_begin",
-        "range_end",
-    };
-    return names;
-}
 
 struct TokenBefore {
     bool exists = false;

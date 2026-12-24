@@ -5,6 +5,7 @@
 #include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Support.h"
 #include "Verification.h"
@@ -324,6 +325,21 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
         }
         if (auto refusal = checkNoLinkerTextNames(workspace, loaded.units, {duplicateName})) {
             return refuse(*refusal);
+        }
+        if (auto refusal = checkFunctionCanChange(workspace, loaded.units, {duplicate, duplicateDefinition})) {
+            return refuse(*refusal);
+        }
+        if (auto keepFile = fileOffsetOfLocation(keepDefinition->getASTContext(), keepDefinition->getLocation())) {
+            auto keepText = workspace.read(keepFile->file);
+            if (!keepText) {
+                llvm::consumeError(keepText.takeError());
+            } else if (functionAroundHasDirective(keepDefinition->getASTContext(),
+                                                  DynTypedNode::create(*keepDefinition->getBody()), *keepText)) {
+                return problem(codes::PreprocessorRegion,
+                               "The function to keep has a preprocessor directive, so it may differ from the duplicate "
+                               "in another configuration.",
+                               keepDefinition);
+            }
         }
         for (const auto &reference : references) {
             if (isInsideFunction(reference, duplicate)) {
