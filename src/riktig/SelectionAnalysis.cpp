@@ -441,6 +441,21 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
         --staticAssertDepth_;
         return result;
     }
+    bool TraverseConstantExpr(ConstantExpr *expression) {
+        return constant([&] { return Base::TraverseConstantExpr(expression); });
+    }
+    bool TraverseConstantArrayTypeLoc(ConstantArrayTypeLoc type, bool traverseQualifier) {
+        return constant([&] { return Base::TraverseConstantArrayTypeLoc(type, traverseQualifier); });
+    }
+    bool TraverseTemplateArgumentLoc(const TemplateArgumentLoc &argument) {
+        return constant([&] { return Base::TraverseTemplateArgumentLoc(argument); });
+    }
+    bool TraverseVarDecl(VarDecl *variable) {
+        bool isInitializedAtCompileTime = variable->isUsableInConstantExpressions(context_) ||
+                                          (variable->hasGlobalStorage() && variable->hasConstantInitialization());
+        return isInitializedAtCompileTime ? constant([&] { return Base::TraverseVarDecl(variable); })
+                                          : Base::TraverseVarDecl(variable);
+    }
     bool TraverseCXXNoexceptExpr(CXXNoexceptExpr *expression) {
         return unevaluated([&] { return Base::TraverseCXXNoexceptExpr(expression); });
     }
@@ -513,6 +528,14 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                        "`" + variable->getNameAsString() +
                                            "` is used in an unevaluated operand, such as `decltype`, where the "
                                            "parameter's type could differ from the variable's.",
+                                       reference->getLocation());
+        }
+        if (constantDepth_ > 0) {
+            planner_.breakPrecondition(codes::ConstantEvaluation,
+                                       "`" + variable->getNameAsString() +
+                                           "` is used in what is evaluated at compile time, such as an array bound or "
+                                           "the initializer of a constant; in the new " +
+                                           planner_.callable() + " it would be a parameter, which is not a constant.",
                                        reference->getLocation());
         }
         if (isDeducedAsDecltypeAuto(context_, reference)) {
@@ -619,6 +642,13 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
         return result;
     }
 
+    template <class Traverse> bool constant(Traverse traverse) {
+        ++constantDepth_;
+        bool result = traverse();
+        --constantDepth_;
+        return result;
+    }
+
     template <class Traverse> bool loop(Traverse traverse) {
         ++loopDepth_;
         bool result = traverse();
@@ -639,6 +669,7 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
     int nestedFunctionDepth_ = 0;
     int unevaluatedDepth_ = 0;
     int staticAssertDepth_ = 0;
+    int constantDepth_ = 0;
     int loopDepth_ = 0;
     int switchDepth_ = 0;
 };

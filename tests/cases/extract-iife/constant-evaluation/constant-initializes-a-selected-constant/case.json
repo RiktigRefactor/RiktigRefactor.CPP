@@ -1,0 +1,9 @@
+{
+  "refuse": "constant-evaluation",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [meta.const.eval]"
+  ],
+  "notes": "`limit` is initialized at compile time only while `base` is a constant, not a parameter."
+}

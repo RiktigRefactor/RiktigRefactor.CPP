@@ -71,6 +71,7 @@ It refuses when it can't prove that wrapping keeps behavior, for example when:
 - the expression is a null pointer constant `0`, a lambda expression, a function name, a string literal initializing an array, a throw-expression in a conditional expression, or a variable or member whose declared type `decltype(auto)` deduces;
 - the expression is a floating-point multiplication that the addition or subtraction around it could fuse with into one multiply-add, also through casts and signs;
 - the selection uses `__func__` or `std::source_location::current()`, a macro, or a variable inside `decltype` or a `static_assert`;
+- the selection uses a variable declared before it in what is evaluated at compile time, such as an array bound, a template argument or the initializer of a constant: the parameter that takes its place is not a constant;
 - the selection calls `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, which answer what the compiler knows about a local constant where they are called;
 - the selection is in a template, a constant expression, or a lambda that captures the variables it uses;
 - the selection is in a `constexpr` function, or initializes a constant, and the language version is older than C++17, where no lambda is evaluated at compile time;

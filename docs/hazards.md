@@ -77,6 +77,7 @@ In a `constexpr` function, a variable declared without a value is passed by refe
 A selection that could be a constant is also **Refused** when a compiler might reject the new function as `constexpr`, because all paths use what is evaluated only as an extension, or reach a call of a function that is not `constexpr` under a condition the compiler knows.
 `verify` checks that no variable of the workspace lost its constant initialization.
 **Limitation**: the call uses up one more level of the compiler's limit on nested `constexpr` calls, so a recursion that is just within the limit can exceed it; `verify` sees that only for Clang's limit and for the variables of the workspace.
+A variable declared before the selection that is used in what the compiler evaluates (an array bound, a template argument, the initializer of a selected constant) is **Refused**, since the parameter that takes its place is not a constant.
 A constant in a returned braced list, which could be narrowed only as a constant, is **Refused**.
 The compiler rejects whatever else stops being a constant.
 Cases: `constant-evaluation/*`, `tail-return/constant-in-returned-braces`, `tail-return/constexpr-function-with-a-call-that-is-not`, `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.

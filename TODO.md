@@ -10,6 +10,3 @@
 - Accept a selection that returns, by name, an outer variable of a trivially copyable aggregate type, as the specification allows: the check of the result sees the copy constructor take the place of the move constructor.
 - Add a case for the `copy-elision` refusal before C++17, with `"languageStandard": "c++14"`.
 - Let the test runner compile a case with GCC, so that cases can show the two refusals of `tail-return`, and `constant-evaluation/reads-a-constant-that-is-not-constexpr`, that only GCC's output shows.
-- Extract Method and Extract Non-capturing Lambda / IIFE make a local constant a parameter, which changes what is evaluated at compile time:
-  `const int k = 5; /*[*/const int m = k + (std::is_constant_evaluated() ? 1 : 2); r = m;/*]*/` is accepted and gives 7 instead of 6, with or without `return`,
-  and `/*[*/int a[k]; a[0] = 1; return a[0];/*]*/` is accepted with a variable-length array, which is not standard C++.

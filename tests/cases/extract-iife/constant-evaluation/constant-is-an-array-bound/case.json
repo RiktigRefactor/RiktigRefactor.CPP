@@ -1,0 +1,8 @@
+{
+  "refuse": "constant-evaluation",
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [dcl.array]"
+  ],
+  "notes": "The bound would be a parameter, and an array whose bound is not a constant is an extension that some compilers reject."
+}
