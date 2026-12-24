@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [except.spec]"
+  ],
+  "notes": "Nothing in the body can throw, so the `noexcept` adds nothing to the call."
+}

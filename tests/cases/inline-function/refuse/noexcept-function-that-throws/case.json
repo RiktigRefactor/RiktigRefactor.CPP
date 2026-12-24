@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-method",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [except.spec]",
+    "C++ [except.terminate]"
+  ],
+  "notes": "An exception that leaves a `noexcept` function ends the program; inlined, the caller's handler would catch it."
+}

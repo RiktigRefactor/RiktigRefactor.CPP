@@ -9,6 +9,7 @@
 #include "Verification.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/ExprCXX.h"
@@ -58,6 +59,34 @@ struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
     bool VisitStmtExpr(StmtExpr * /*unused*/) { return hazard = true, true; }
     bool VisitBlockExpr(BlockExpr * /*unused*/) { return hazard = true, true; }
 };
+
+bool endsTheProgramOrChangesWhatIsThrown(const FunctionDecl *function) {
+    const auto *prototype = function->getType()->getAs<FunctionProtoType>();
+    if (!prototype || function->hasAttr<NoThrowAttr>()) {
+        return true;
+    }
+    auto specification = prototype->getExceptionSpecType();
+    return specification != EST_None && specification != EST_MSAny && specification != EST_NoexceptFalse;
+}
+
+// Whether evaluating the scalar expression runs only built-in operations and calls of functions that can't throw.
+bool cannotThrow(const Stmt *expression) {
+    if (const auto *call = dyn_cast<CallExpr>(expression)) {
+        const auto *callee = call->getDirectCallee();
+        const auto *prototype = callee ? callee->getType()->getAs<FunctionProtoType>() : nullptr;
+        if (!prototype || isUnresolvedExceptionSpec(prototype->getExceptionSpecType()) || !prototype->isNothrow()) {
+            return false;
+        }
+    } else if (isa<UnaryExprOrTypeTraitExpr>(expression)) {
+        return true;
+    } else if (!isa<ParenExpr, DeclRefExpr, MemberExpr, ArraySubscriptExpr, IntegerLiteral, FloatingLiteral,
+                    CharacterLiteral, CXXBoolLiteralExpr, CXXNullPtrLiteralExpr, StringLiteral, ImplicitCastExpr,
+                    CStyleCastExpr, CXXFunctionalCastExpr, CXXStaticCastExpr, UnaryOperator, BinaryOperator,
+                    ConditionalOperator>(expression)) {
+        return false;
+    }
+    return llvm::all_of(expression->children(), cannotThrow);
+}
 
 struct Segment {
     unsigned afterStart = 0;
@@ -203,6 +232,13 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
             return problem(codes::FunctionNameObserved,
                            "The returned expression uses a lambda, `this`, `__func__`, a source location or typeid, "
                            "which mean something else where the call is.");
+        }
+        if (endsTheProgramOrChangesWhatIsThrown(definition) && !cannotThrow(value)) {
+            return problem(codes::UnsupportedMethod,
+                           "`" + calleeName +
+                               "` has an exception specification, and its returned expression could throw: the "
+                               "exception would end the program in the function, and reach the caller's handlers "
+                               "where the call is.");
         }
         if (isFloatingPointMultiplication(value) && isOperandOfAddition(context, call)) {
             return problem(codes::UnsupportedContext,
