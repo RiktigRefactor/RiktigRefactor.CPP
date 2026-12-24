@@ -253,14 +253,14 @@ Array textContent(const std::string &text) {
 Object structured(Value content, bool isError) {
     std::string text = llvm::formatv("{0}", content).str();
     return Object{
-        {.K = "content", .V = textContent(std::move(text))},
+        {.K = "content", .V = textContent(text)},
         {.K = "structuredContent", .V = std::move(content)},
         {.K = "isError", .V = isError},
     };
 }
 
-Object failure(std::string message) {
-    return Object{{.K = "content", .V = textContent(std::move(message))}, {.K = "isError", .V = true}};
+Object failure(const std::string &message) {
+    return Object{{.K = "content", .V = textContent(message)}, {.K = "isError", .V = true}};
 }
 
 RequestedLocation requestedLocation(const Object &location) {
