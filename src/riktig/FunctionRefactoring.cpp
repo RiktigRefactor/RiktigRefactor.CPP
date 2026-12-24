@@ -202,6 +202,20 @@ class ReferenceFinder : public RecursiveASTVisitor<ReferenceFinder> {
         return true;
     }
 
+    // A name in a template whose overload each instantiation chooses. A concept, a `requires` expression or a template
+    // that is never instantiated keeps no instantiation, so this is the only sign that it refers to the target.
+    bool VisitOverloadExpr(OverloadExpr *expression) {
+        for (const auto *candidate : expression->decls()) {
+            candidate = candidate->getUnderlyingDecl();
+            if (const auto *value = dyn_cast<ValueDecl>(candidate)) {
+                ++instantiationDepth_;
+                consider(expression, value, expression->getNameLoc());
+                --instantiationDepth_;
+            }
+        }
+        return true;
+    }
+
   private:
     bool isTarget(const ValueDecl *declaration) {
         if (!isa<FunctionDecl, VarDecl>(declaration) || !declaration->getDeclName().isIdentifier() ||

@@ -1,0 +1,7 @@
+{
+  "refuse": "template-involved",
+  "spec": [
+    "C++ [temp.dep]"
+  ],
+  "notes": "An instantiation in code to come would not compile."
+}

@@ -1,0 +1,8 @@
+{
+  "refuse": "template-involved",
+  "spec": [
+    "C++ [expr.prim.req]",
+    "C++ [temp.constr]"
+  ],
+  "notes": "With one parameter less, the call in the concept no longer compiles, which makes the concept false without an error."
+}

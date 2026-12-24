@@ -49,13 +49,14 @@ std::optional<OffsetRange> nextTokenAfter(const clang::ASTContext &context, clan
 struct Reference {
     TranslationUnitBindings *unit = nullptr;
     clang::ASTContext *context = nullptr;
-    // A DeclRefExpr or MemberExpr naming the target.
+    // A DeclRefExpr or MemberExpr naming the target, or an OverloadExpr in a template that may choose it.
     const clang::Expr *expression = nullptr;
     // The call whose callee is the reference, if any.
     const clang::CallExpr *call = nullptr;
     // The innermost semantic context of the reference, and the function whose body holds it, if any.
     const clang::DeclContext *semanticContext = nullptr;
     const clang::FunctionDecl *enclosingFunction = nullptr;
+    // In an instantiation, or in a template's own text where each instantiation chooses what the name refers to.
     bool inTemplateInstantiation = false;
     bool inWorkspace = true;
     bool inMacro = false;
