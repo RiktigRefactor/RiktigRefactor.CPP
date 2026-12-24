@@ -61,6 +61,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/EditMap.cpp
     src/riktig/Explanations.cpp
     src/riktig/Locations.cpp
+    src/riktig/McpServer.cpp
     src/riktig/PatternRegex.cpp
     src/riktig/Refactorings.cpp
     src/riktig/NameChecks.cpp

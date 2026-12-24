@@ -1,5 +1,6 @@
 #include "Doctor.h"
 #include "Explanations.h"
+#include "McpServer.h"
 #include "Refactorings.h"
 #include "ReportIssue.h"
 #include "Results.h"
@@ -45,6 +46,7 @@ const char *usage = R"(Usage:
   riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp explain-refusal <code> [--json]
+  riktig-cpp mcp
   riktig-cpp skill
   riktig-cpp install
   riktig-cpp report-issue
@@ -58,6 +60,7 @@ replace-duplicate-method deletes the function at --at, and calls the one at --ke
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
 explain-refusal says what a refusal or warning code means, and what to do about it.
+mcp runs a Model Context Protocol server on stdin and stdout.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
 doctor checks whether the tool can work in the workspace, and changes nothing; it exits 2 when the workspace does not load.
 
@@ -448,7 +451,7 @@ int run(int argc, char **argv) {
     if (command == "explain-refusal") {
         return explainRefusal(given);
     }
-    if (command != "install" && command != "skill" && command != "report-issue") {
+    if (command != "install" && command != "skill" && command != "report-issue" && command != "mcp") {
         return usageError("Unknown command " + command);
     }
     Arguments arguments;
@@ -459,8 +462,10 @@ int run(int argc, char **argv) {
         printInstallInstructions();
     } else if (command == "skill") {
         llvm::outs() << skillText;
-    } else {
+    } else if (command == "report-issue") {
         llvm::outs() << draftIssue(currentEnvironment());
+    } else {
+        serveMcp(currentEnvironment().toolVersion);
     }
     return ExitSuccess;
 }
