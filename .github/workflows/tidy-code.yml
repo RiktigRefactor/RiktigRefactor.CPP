@@ -6,7 +6,8 @@ on:
 
 jobs:
   tidy-code:
-    runs-on: ubuntu-slim
+    # ubuntu-latest, not ubuntu-slim: clang-tidy takes longer than the 15 minutes that ubuntu-slim allows.
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
