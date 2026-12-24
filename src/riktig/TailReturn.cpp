@@ -526,7 +526,7 @@ void SelectionAnalysis::checkOperandThatIsMovedFrom(const Expr *operand, QualTyp
     if (!type->isRecordType() && !result->isRecordType() && !result->isReferenceType()) {
         return;
     }
-    if (context_->hasSameUnqualifiedType(type, result) && isCopiedJustAsItIsMoved(*context_, type) &&
+    if (clang::ASTContext::hasSameUnqualifiedType(type, result) && isCopiedJustAsItIsMoved(*context_, type) &&
         !addressCanBeKept(variable)) {
         if (auto offset = fileOffsetOf(context_->getSourceManager(), reference->getLocation())) {
             copiedInsteadOfMoved_.insert(*offset);
