@@ -8,3 +8,5 @@
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
 - Add a case for the `copy-elision` refusal before C++17, with `"languageStandard": "c++14"`.
 - Let the test runner compile a case with GCC, so that cases can show the two refusals of `tail-return`, and `constant-evaluation/reads-a-constant-that-is-not-constexpr`, that only GCC's output shows.
+- Extract Method gives `internal-verification-failed` for a selection that uses a variable whose type names a local constant, such as `values` after `constexpr int length = 3; std::array<int, length> values;`: the parameter's type is written with `length`, which the new function doesn't see.
+  Write the constant's value, or refuse as `type-not-nameable`.
