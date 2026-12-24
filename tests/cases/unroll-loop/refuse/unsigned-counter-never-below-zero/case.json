@@ -1,0 +1,9 @@
+{
+  "refuse": "iteration-count",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.fundamental]",
+    "C++ [stmt.for]"
+  ],
+  "notes": "The counter wraps from 0 to the largest value, so the loop never ends by itself."
+}

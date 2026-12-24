@@ -1,0 +1,9 @@
+{
+  "refuse": "iteration-count",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.arith.conv]",
+    "C++ [stmt.for]"
+  ],
+  "notes": "-1 converts to the largest unsigned value, so the loop never runs."
+}

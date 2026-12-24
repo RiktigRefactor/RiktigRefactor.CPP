@@ -11,6 +11,8 @@
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/StmtCXX.h"
+#include "llvm/ADT/APSInt.h"
+#include "llvm/ADT/StringExtras.h"
 
 namespace riktig {
 
@@ -264,20 +266,64 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
                            "Only counting loops over integer literals are supported: for (int i = 0; i < 3; ++i).",
                            loopRange->begin);
         }
-        std::vector<long long> values;
-        long long current = *first;
-        auto holds = [&](long long value) {
+        QualType counterType = variable->getType();
+        if (!request.naive && counterType->getContainedDeducedType() &&
+            !context.hasSameUnqualifiedType(counterType, context.IntTy)) {
+            return problem(codes::NotAnUnrollableLoop,
+                           "The counter's type is deduced from a literal with a suffix, which the copies would not "
+                           "repeat.",
+                           loopRange->begin);
+        }
+        // The compiler converts both sides of the comparison to one type, such as `unsigned`, in which -1 is large.
+        QualType comparedType = condition->getLHS()->getType();
+        if (!request.naive && !comparedType->isIntegerType()) {
+            return problem(codes::NotAnUnrollableLoop, "The loop condition does not compare integers.",
+                           loopRange->begin);
+        }
+        auto valueIn = [&](QualType type, long long value) {
+            llvm::APSInt wide(llvm::APInt(256, static_cast<uint64_t>(value), /*isSigned=*/true), /*isUnsigned=*/false);
+            if (request.naive) {
+                return wide;
+            }
+            auto converted = wide.extOrTrunc(context.getIntWidth(type));
+            converted.setIsUnsigned(type->isUnsignedIntegerOrEnumerationType());
+            return converted;
+        };
+        auto converted = [&](QualType type, const llvm::APSInt &value) {
+            if (request.naive) {
+                return value;
+            }
+            auto result = value.extOrTrunc(context.getIntWidth(type));
+            result.setIsUnsigned(type->isUnsignedIntegerOrEnumerationType());
+            return result;
+        };
+        const llvm::APSInt comparedLimit = valueIn(comparedType, *limit);
+        std::vector<llvm::APSInt> values;
+        llvm::APSInt current = valueIn(counterType, *first);
+        bool overflowed = false;
+        auto advance = [&] {
+            // Wide enough for any counter plus a step, so the sum is exact before it is converted back.
+            auto exact = current.extOrTrunc(256);
+            exact.setIsUnsigned(false);
+            exact += llvm::APSInt(llvm::APInt(256, static_cast<uint64_t>(*step), /*isSigned=*/true), false);
+            auto next = converted(counterType, exact);
+            overflowed = !request.naive && counterType->isSignedIntegerOrEnumerationType() &&
+                         !llvm::APSInt::isSameValue(next, exact);
+            current = next;
+        };
+        auto holds = [&](const llvm::APSInt &counter) {
+            auto value = converted(comparedType, counter);
             switch (condition->getOpcode()) {
             case BO_LT:
-                return value < *limit;
+                return value < comparedLimit;
             case BO_LE:
-                return value <= *limit;
+                return value <= comparedLimit;
             case BO_GT:
-                return value > *limit;
+                return value > comparedLimit;
             case BO_GE:
-                return value >= *limit;
+                return value >= comparedLimit;
             case BO_NE:
-                return value != *limit;
+                return value != comparedLimit;
             default:
                 return false;
             }
@@ -287,9 +333,12 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
             return problem(codes::NotAnUnrollableLoop, "The loop condition is not a comparison with a literal.",
                            loopRange->begin);
         }
-        while (holds(current) && values.size() <= MaximumIterations) {
+        while (holds(current) && values.size() <= MaximumIterations && !overflowed) {
             values.push_back(current);
-            current += *step;
+            advance();
+        }
+        if (overflowed) {
+            return problem(codes::NotAnUnrollableLoop, "The counter overflows its type.", loopRange->begin);
         }
         if (values.empty() || (values.size() > MaximumIterations && !request.naive)) {
             return problem(codes::IterationCount,
@@ -300,8 +349,8 @@ RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest
         if (values.size() > MaximumIterations) {
             values.resize(MaximumIterations);
         }
-        for (long long value : values) {
-            bindings.push_back(std::to_string(value));
+        for (const auto &value : values) {
+            bindings.push_back(llvm::toString(value, 10));
         }
         if (!request.naive) {
             VariableUses uses;

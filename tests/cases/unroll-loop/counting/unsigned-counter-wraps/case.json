@@ -1,0 +1,8 @@
+{
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [basic.fundamental]",
+    "C++ [stmt.for]"
+  ],
+  "notes": "The counter goes from 0 to the largest value, which ends the loop."
+}
