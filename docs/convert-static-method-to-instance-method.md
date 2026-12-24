@@ -19,6 +19,7 @@ To use a parameter of another class, first move the function into that class wit
 
 It refuses when, for example:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the receiver is not the first argument, or it and another argument both may have effects, since the receiver would be evaluated first;
 - the parameter is a pointer or a copy;
 - a call converts its argument to the class, such as through a converting constructor;

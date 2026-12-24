@@ -20,6 +20,7 @@ Calls from other members pass `*this`.
 
 It refuses when, for example:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the method is virtual, a template or a member of one, or a template instantiation calls it;
 - the method is used other than by calling it, such as `&Order::total`;
 - a non-`const` method is called on a temporary;

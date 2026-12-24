@@ -20,6 +20,7 @@ It does not look for other occurrences of the expression.
 
 It refuses when it can't prove that the variable keeps behavior, for example when:
 
+- the function has a preprocessor directive, so the statement may have other code around it in another configuration;
 - the selection is not one complete expression (such as `b + c` out of `a + b + c`), is in a macro argument, or contains a preprocessor directive;
 - the expression might run zero or several times: the right operand of `&&` or `||`, a branch of `?:`, a loop condition, or after a `case` label;
 - something the statement evaluates earlier, such as an earlier operand, an argument or the object of a member call, may depend on the expression;

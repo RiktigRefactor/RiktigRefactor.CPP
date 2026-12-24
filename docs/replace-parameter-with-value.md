@@ -23,6 +23,7 @@ The new variable is an ordinary local, so the body may still assign to it or cap
 
 It refuses when it can't prove that the change keeps behavior, for example when:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the cursor is not on a function parameter;
 - the parameter is a reference, a class type or a member pointer, or has a default argument;
 - the function is virtual or overrides one, is a template or a member of a template, is `main`, has C linkage, or is a constructor, destructor, conversion or operator;

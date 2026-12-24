@@ -1,0 +1,10 @@
+{
+  "refuse": "conventional-name",
+  "options": {
+    "newName": "begin"
+  },
+  "spec": [
+    "C++ [range.range]"
+  ],
+  "notes": "With the member begin, the concept becomes true, and no error says so."
+}

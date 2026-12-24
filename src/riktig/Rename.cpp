@@ -4,6 +4,7 @@
 #include "OutsideVisibility.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
+#include "SharedRules.h"
 #include "SourceText.h"
 #include "Verification.h"
 
@@ -468,6 +469,18 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         return refuse(*refusal);
     }
 
+    for (const auto *target : planner.targetDeclarations()) {
+        for (const auto &name : {planner.oldName(), request.newName}) {
+            if (hasRoleByConvention(target, name)) {
+                return refuse(makeRefusal(codes::ConventionalName,
+                                          "`" + name +
+                                              "` is a name that the language, the standard library or a common "
+                                              "framework looks up by convention, so code that does not name this "
+                                              "declaration could depend on it.",
+                                          rangeOf(workspace, identityOf(target).location, planner.oldName().size())));
+            }
+        }
+    }
     bool hasLinkage =
         llvm::any_of(planner.targetDeclarations(), [](const NamedDecl *target) { return target->hasLinkage(); });
     if (hasLinkage) {

@@ -7,6 +7,7 @@
 #include "Support.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/DeclTemplate.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 
@@ -89,6 +90,39 @@ const std::set<std::string> &namesWithARoleByConvention() {
         "range_end",
     };
     return names;
+}
+
+bool hasRoleByConvention(const NamedDecl *declaration, const std::string &name) {
+    static const std::set<std::string> memberTypes{
+        "allocator_type",
+        "char_type",
+        "const_iterator",
+        "const_pointer",
+        "const_reference",
+        "difference_type",
+        "element_type",
+        "is_always_equal",
+        "is_transparent",
+        "iterator",
+        "iterator_category",
+        "iterator_concept",
+        "key_type",
+        "mapped_type",
+        "pointer",
+        "promise_type",
+        "rebind",
+        "reference",
+        "result_type",
+        "size_type",
+        "traits_type",
+        "type",
+        "value_type",
+    };
+    if (isa<FunctionDecl, FunctionTemplateDecl>(declaration)) {
+        return namesWithARoleByConvention().contains(name);
+    }
+    bool isType = isa<TypeDecl, ClassTemplateDecl, TypeAliasTemplateDecl>(declaration);
+    return isType && declaration->getDeclContext()->isRecord() && memberTypes.contains(name);
 }
 
 namespace {

@@ -20,6 +20,10 @@ namespace riktig {
 // found by argument-dependent lookup.
 const std::set<std::string> &namesWithARoleByConvention();
 
+// Whether a declaration of the same kind with this name would have a role by convention: a function with one of the
+// names above, or a type that is a member with a name that the standard library's traits look up, such as `value_type`.
+bool hasRoleByConvention(const clang::NamedDecl *declaration, const std::string &name);
+
 // For a refactoring that gives a function another signature or container, or deletes it. Refuses when the function has
 // a role by convention, when its body has code that conditional compilation skips, and when its body reads its own
 // signature, as `__PRETTY_FUNCTION__` and `std::source_location` do, or, when `movesToAnotherFile`, its file.

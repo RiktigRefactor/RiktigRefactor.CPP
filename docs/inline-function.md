@@ -18,6 +18,7 @@ The definition stays, and only the call under the cursor is inlined.
 
 It refuses when it can't prove that inlining keeps behaviour, for example when:
 
+- the function has a preprocessor directive, so the statement may have other code around it in another configuration;
 - the function is a template, an instance method, `constexpr`, `extern "C"`, or defined outside the workspace;
 - the body has other statements, returns a converted value or an lvalue, or uses a lambda, `this` or `__func__`;
 - a parameter is a reference, a class object, unnamed, or has a default argument;

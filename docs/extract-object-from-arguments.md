@@ -20,6 +20,7 @@ int r = total(1, Steps{.count = 3, .step = 2});
 Uses of a grouped parameter in the body become `steps.count`, and a recursive call builds the object from the members.
 It refuses when, for example:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the grouped parameters are not next to each other;
 - a grouped parameter is a reference, an array, a function pointer, `volatile`, or has a non-trivial destructor;
 - the function is virtual, or its address is taken;

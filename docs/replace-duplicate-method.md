@@ -22,6 +22,7 @@ The functions' own names may differ, so two recursive functions that each call t
 
 It refuses when it can't prove that the redirect keeps behaviour, for example when:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the two functions are the same function, are not both free functions in the same namespace, or are templates, `main`, variadic or `extern "C"`;
 - either function is an instance method or a static member function;
 - either function has default arguments;

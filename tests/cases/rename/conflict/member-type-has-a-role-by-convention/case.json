@@ -1,0 +1,11 @@
+{
+  "refuse": "conventional-name",
+  "naiveShouldFail": true,
+  "options": {
+    "newName": "difference_type"
+  },
+  "spec": [
+    "C++ [incrementable.traits]"
+  ],
+  "notes": "With the member type, the concept becomes true, and no error says so."
+}

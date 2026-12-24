@@ -24,6 +24,7 @@ Together with Make Method Static, this moves a method to another class.
 
 It refuses when, for example:
 
+- the function has a role by convention, such as `begin` or `swap`, its body has code that conditional compilation skips, or it reads its own signature, as with `__PRETTY_FUNCTION__` or `std::source_location`;
 - the target, or a base class of it, already has a member with that name (other than overloads that keep every call's choice);
 - a call would choose another overload after the move;
 - a variable is not `constexpr`, so when it is initialized would depend on where it is defined;

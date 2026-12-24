@@ -36,6 +36,7 @@ Follow it with Inline Variable or Remove Dead Assignment to remove what is left 
 
 It refuses when it can't prove that the change keeps behaviour, for example when:
 
+- the function has a preprocessor directive, so the statement may have other code around it in another configuration;
 - the cursor is not on the returned variable or on the target of a branch's last assignment;
 - the `if` has no `else`, a branch ends with anything other than a plain `=` assignment (a compound assignment, `++`, another statement), the `else` holds a nested `if` block, or the `if` is `if constexpr`;
 - the variable is not a scalar local variable: it is a reference, a `static` local, a global, or of class type;
