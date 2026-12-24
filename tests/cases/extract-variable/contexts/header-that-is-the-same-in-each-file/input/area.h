@@ -2,4 +2,6 @@
 
 #include <string>
 
-inline int framedArea(int width, int height) { return /*[*/width * height/*]*/ + 1; }
+inline int framedArea(int width, int height) {
+    return /*[*/width * height/*]*/ + 1;
+}
