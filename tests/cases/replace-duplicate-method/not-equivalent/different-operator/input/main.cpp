@@ -1,8 +1,8 @@
-int /*|*/combine(int a, int b) {
+int /*keep:|*/combine(int a, int b) {
     return a + b;
 }
 
-int scale(int a, int b) {
+int /*|*/scale(int a, int b) {
     return a * b;
 }
 

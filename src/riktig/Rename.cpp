@@ -431,6 +431,9 @@ std::optional<RefusalReason> RenamePlanner::collectEdits(bool refuseUnsafeTokens
 }
 
 RefactoringResult rename(const Workspace &workspace, const RenameRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!isValidIdentifier(request.newName)) {
         return refuse(*validateNewName("", request.newName));

@@ -65,9 +65,24 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
             text.erase(at, marker.size());
             return static_cast<unsigned>(at);
         };
-        auto cursor = takeMarker("/*|*/");
-        auto start = takeMarker("/*[*/");
-        auto end = takeMarker("/*]*/");
+        auto keep = takeMarker("/*keep:|*/");
+        auto takeMainMarker = [&](llvm::StringRef marker) {
+            auto at = takeMarker(marker);
+            if (at && keep && *at < *keep) {
+                *keep -= marker.size();
+            }
+            return at;
+        };
+        auto cursor = takeMainMarker("/*|*/");
+        auto start = takeMainMarker("/*[*/");
+        auto end = takeMainMarker("/*]*/");
+        if (keep) {
+            if (markers.keepFile) {
+                throw Failure{"Only one /*keep:|*/ marker is allowed"};
+            }
+            markers.keepFile = file;
+            markers.keep = *keep;
+        }
         if (cursor || start || end) {
             if (markers.found) {
                 throw Failure{"Only one file may hold markers"};

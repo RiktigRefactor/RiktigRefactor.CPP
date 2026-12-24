@@ -1,8 +1,8 @@
-int /*|*/id(int x) {
+int /*keep:|*/id(int x) {
     return x;
 }
 
-int same(int x) {
+int /*|*/same(int x) {
     return x;
 }
 

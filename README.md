@@ -360,11 +360,11 @@ Replace Duplicate Method redirects every call of a function to an identical func
 <!-- snippet: replace-duplicate-method-before -->
 <a id='snippet-replace-duplicate-method-before'></a>
 ```cpp
-int /*|*/area(int width, int height) {
+int /*keep:|*/area(int width, int height) {
     return width * height;
 }
 
-int surface(int w, int h) {
+int /*|*/surface(int w, int h) {
     return w * h;
 }
 
@@ -519,7 +519,7 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 ## Using it
 
 ```shell
-riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count
+riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count --experimental
 ```
 
 `riktig-cpp install` prints instructions for your AI agent to install a `riktig-cpp` skill, so it knows to use the tool; give them to your agent.

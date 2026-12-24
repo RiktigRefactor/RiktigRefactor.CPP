@@ -735,6 +735,9 @@ std::optional<RefusalReason> MoveStaticMemberPlanner::verify() {
 }
 
 RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticMemberRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     MoveStaticMemberPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {

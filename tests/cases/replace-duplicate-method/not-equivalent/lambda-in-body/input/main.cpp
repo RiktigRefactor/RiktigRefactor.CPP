@@ -1,9 +1,9 @@
-int /*|*/applyTwice(int x) {
+int /*keep:|*/applyTwice(int x) {
     auto add = [](int v) { return v + 1; };
     return add(add(x));
 }
 
-int plusTwoViaLambda(int x) {
+int /*|*/plusTwoViaLambda(int x) {
     auto add = [](int v) { return v + 1; };
     return add(add(x));
 }

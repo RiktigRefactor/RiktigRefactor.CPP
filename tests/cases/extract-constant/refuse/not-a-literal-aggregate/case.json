@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "pair"
+    "newName": "pair"
   },
   "spec": [
     "C++ [dcl.init.aggr]"

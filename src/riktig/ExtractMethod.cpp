@@ -1409,6 +1409,9 @@ std::optional<RefusalReason> MethodPlanner::verify() {
 }
 
 RefactoringResult extractMethod(const Workspace &workspace, const ExtractMethodRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (auto refusal = validateNewName("", request.newName)) {
         return refuse(*refusal);

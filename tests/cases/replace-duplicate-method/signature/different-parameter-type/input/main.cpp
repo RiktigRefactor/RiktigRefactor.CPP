@@ -1,8 +1,8 @@
-int /*|*/keep(int x) {
+int /*keep:|*/keep(int x) {
     return 1;
 }
 
-int keepLong(long x) {
+int /*|*/keepLong(long x) {
     return 1;
 }
 

@@ -1,8 +1,8 @@
-int /*|*/half(int x) {
+int /*keep:|*/half(int x) {
     return x / 2;
 }
 
-long halfLong(int x) {
+long /*|*/halfLong(int x) {
     return x / 2;
 }
 

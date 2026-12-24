@@ -212,6 +212,9 @@ struct Hazards : RecursiveASTVisitor<Hazards> {
 } // namespace
 
 RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const ReplaceDuplicateMethodRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {
@@ -219,11 +222,10 @@ RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const Repla
     }
     const NamedDecl *keepDeclaration = nullptr;
     const NamedDecl *duplicateDeclaration = nullptr;
-    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.file, request.at, keepDeclaration)) {
+    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.keepFile, request.keepAt, keepDeclaration)) {
         return refuse(*refusal);
     }
-    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.duplicateFile, request.duplicateAt,
-                                               duplicateDeclaration)) {
+    if (auto refusal = findDeclarationAtCursor(workspace, loaded, request.file, request.at, duplicateDeclaration)) {
         return refuse(*refusal);
     }
     auto problem = [&](const char *code, std::string message, const NamedDecl *at = nullptr) {

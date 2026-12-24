@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "five"
+    "newName": "five"
   },
   "spec": [
     "C++ [dcl.init.ref]"

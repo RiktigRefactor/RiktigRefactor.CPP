@@ -18,25 +18,26 @@ namespace {
 
 const char *const skipped = "skipped";
 
-// The refactoring commands, in the order of the usage text. This tool has no experimental refactorings.
-const std::vector<DoctorRefactoring> supportedRefactorings = {
-    {.name = "rename", .experimental = false},
-    {.name = "extract-iife", .experimental = false},
-    {.name = "make-method-static", .experimental = false},
-    {.name = "move-static-member", .experimental = false},
-    {.name = "convert-to-instance-method", .experimental = false},
-    {.name = "extract-object-from-arguments", .experimental = false},
-    {.name = "return-from-each-branch", .experimental = false},
-    {.name = "extract-variable", .experimental = false},
-    {.name = "extract-constant", .experimental = false},
-    {.name = "replace-parameter-with-value", .experimental = false},
-    {.name = "inline-function", .experimental = false},
-    {.name = "replace-duplicate-method", .experimental = false},
-    {.name = "remove-dead-assignment", .experimental = false},
-    {.name = "inline-variable", .experimental = false},
-    {.name = "remove-unused-include", .experimental = false},
-    {.name = "introduce-guard-clause", .experimental = false},
-    {.name = "unroll-loop", .experimental = false},
+// The refactoring commands, in the order of the usage text. All of them are experimental.
+const std::vector<DoctorRefactoring> refactoringCommands = {
+    {.name = "rename", .experimental = true},
+    {.name = "extract-iife", .experimental = true},
+    {.name = "extract-method", .experimental = true},
+    {.name = "make-method-static", .experimental = true},
+    {.name = "move-static-member", .experimental = true},
+    {.name = "convert-to-instance-method", .experimental = true},
+    {.name = "extract-object-from-arguments", .experimental = true},
+    {.name = "return-from-each-branch", .experimental = true},
+    {.name = "extract-variable", .experimental = true},
+    {.name = "extract-constant", .experimental = true},
+    {.name = "replace-parameter-with-value", .experimental = true},
+    {.name = "inline-function", .experimental = true},
+    {.name = "replace-duplicate-method", .experimental = true},
+    {.name = "remove-dead-assignment", .experimental = true},
+    {.name = "inline-variable", .experimental = true},
+    {.name = "remove-unused-include", .experimental = true},
+    {.name = "introduce-guard-clause", .experimental = true},
+    {.name = "unroll-loop", .experimental = true},
 };
 
 struct ParsedVersion {
@@ -352,7 +353,7 @@ DoctorEnvironment currentDoctorEnvironment() {
 DoctorReport checkDoctor(const std::optional<std::string> &workspace, const DoctorEnvironment &environment) {
     DoctorReport report;
     report.environment = environment;
-    report.refactorings = supportedRefactorings;
+    report.refactorings = refactoringCommands;
     checkNewerVersion(report);
     checkWorkspace(report, workspace);
     checkGit(report, workspace);
@@ -436,5 +437,7 @@ llvm::json::Value DoctorReport::toJson() const {
         },
     };
 }
+
+std::vector<DoctorRefactoring> supportedRefactorings() { return refactoringCommands; }
 
 } // namespace riktig

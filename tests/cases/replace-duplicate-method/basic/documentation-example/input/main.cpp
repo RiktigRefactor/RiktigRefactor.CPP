@@ -1,9 +1,9 @@
 // begin-snippet: replace-duplicate-method-before
-int /*|*/area(int width, int height) {
+int /*keep:|*/area(int width, int height) {
     return width * height;
 }
 
-int surface(int w, int h) {
+int /*|*/surface(int w, int h) {
     return w * h;
 }
 

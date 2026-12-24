@@ -8,7 +8,8 @@ namespace riktig {
 struct ExtractIifeRequest {
     std::string file; // relative to the workspace root, or absolute
     Position from;
-    Position to; // exclusive
+    Position to;               // exclusive
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeRequest &request);

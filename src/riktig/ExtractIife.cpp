@@ -227,6 +227,9 @@ std::optional<RefusalReason> IifePlanner::verify() {
 }
 
 RefactoringResult extractIife(const Workspace &workspace, const ExtractIifeRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     IifePlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {

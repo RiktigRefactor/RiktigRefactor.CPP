@@ -16,6 +16,7 @@ struct RenameRequest {
     std::string file; // relative to the workspace root, or absolute
     Position at;
     std::string newName;
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult rename(const Workspace &workspace, const RenameRequest &request);
@@ -34,7 +35,9 @@ class RenamePlanner {
     [[nodiscard]] const EditMap &edits() const { return edits_; }
     [[nodiscard]] const std::string &oldName() const { return oldName_; }
     [[nodiscard]] const std::set<DeclIdentity> &targets() const { return targets_; }
-    [[nodiscard]] const std::vector<const clang::NamedDecl *> &targetDeclarations() const { return targetDeclarations_; }
+    [[nodiscard]] const std::vector<const clang::NamedDecl *> &targetDeclarations() const {
+        return targetDeclarations_;
+    }
     ParsedWorkspace &parsed() { return parsed_; }
     std::vector<TranslationUnitBindings> &translationUnits() { return translationUnits_; }
     [[nodiscard]] const RenameRequest &request() const { return request_; }

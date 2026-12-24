@@ -1,5 +1,6 @@
 #include "Results.h"
 
+#include "RefusalCodes.h"
 #include "SourceText.h"
 
 #include "llvm/Support/raw_ostream.h"
@@ -14,6 +15,12 @@ RefusalReason makeRefusal(const char *code, std::string message, std::optional<F
         .location = std::move(location),
         .suggestion = std::move(suggestion),
     };
+}
+
+RefusalReason experimentalRefusal() {
+    return makeRefusal(refusal_codes::ExperimentalRefactoring,
+                       "This refactoring is experimental: it might change behavior in cases that nobody has found yet.",
+                       std::nullopt, "Set the option `experimental` to true to run it anyway.");
 }
 
 std::optional<FileRange> rangeOf(const Workspace &workspace, const FileOffset &location, unsigned length,

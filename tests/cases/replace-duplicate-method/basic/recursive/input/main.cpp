@@ -1,8 +1,8 @@
-int /*|*/factorial(int n) {
+int /*keep:|*/factorial(int n) {
     return n <= 1 ? 1 : n * factorial(n - 1);
 }
 
-int product_to(int n) {
+int /*|*/product_to(int n) {
     return n <= 1 ? 1 : n * product_to(n - 1);
 }
 

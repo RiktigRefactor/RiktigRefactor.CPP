@@ -1,10 +1,10 @@
 int count = 100;
 
-int /*|*/bump() {
+int /*keep:|*/bump() {
     return count + 1;
 }
 
-int bumpLocal() {
+int /*|*/bumpLocal() {
     int count = 5;
     return count + 1;
 }

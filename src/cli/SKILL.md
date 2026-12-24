@@ -8,7 +8,7 @@ description: Use when renaming, extracting, inlining, or moving C++ code. riktig
 For the refactorings below, prefer this tool over editing by hand.
 It checks each change and refuses when it cannot show that the change preserves behavior; a hand edit might not.
 
-Every refactoring is still a prototype, so it might change behavior in cases that nobody has found yet.
+Every refactoring is still experimental, so it might change behavior in cases that nobody has found yet, and needs `--experimental`.
 Review the diff, then build and run the tests after using one.
 
 ## Refactorings
@@ -22,9 +22,9 @@ Review the diff, then build and run the tests after using one.
 | `move-static-member --target QUALIFIED_NAME` | cursor on the member | Moves a static member, or a namespace-scope function or variable, to another class or namespace and updates every reference. |
 | `convert-to-instance-method --receiver PARAMETER` | cursor on the method | Makes a static method an instance method of the class that its parameter `PARAMETER` refers to. |
 | `extract-object-from-arguments --parameters A,B --type-name NAME [--parameter-name NAME]` | cursor on the function | Groups adjacent parameters into a new aggregate type and updates the calls. |
-| `replace-duplicate-method --duplicate-at LINE:COLUMN [--duplicate-file FILE]` | cursor on the function to keep | Redirects every call of the identical function at `--duplicate-at` to this one, and deletes the duplicate. |
+| `replace-duplicate-method --keep-at LINE:COLUMN [--keep-file FILE]` | cursor on the duplicate | Redirects every call of the duplicate to the identical function at `--keep-at`, and deletes the duplicate. |
 | `extract-variable --new-name NAME` | range on the expression | Assigns a scalar expression to a new `auto` variable just before its statement and uses the variable in its place. |
-| `extract-constant --name NAME` | range on the literal | Moves a literal to a `constexpr` variable before its function. |
+| `extract-constant --new-name NAME` | range on the literal | Moves a literal to a `constexpr` variable before its function. |
 | `inline-variable` | cursor on the variable | Replaces the use of a local that is assigned once with its value. |
 | `inline-function` | cursor on the call | Replaces a call of a function that returns one scalar expression with that expression. |
 | `remove-dead-assignment` | cursor on the variable | Deletes an assignment to a local that is never read. |
@@ -37,8 +37,8 @@ Review the diff, then build and run the tests after using one.
 ## Locations
 
 ```shell
-riktig-cpp rename --workspace build/compile_commands.json --file src/order.cpp --at 12:5 --new-name total
-riktig-cpp extract-iife --workspace build/compile_commands.json --file src/order.cpp --from 12:19 --to 12:30
+riktig-cpp rename --workspace build/compile_commands.json --file src/order.cpp --at 12:5 --new-name total --experimental
+riktig-cpp extract-iife --workspace build/compile_commands.json --file src/order.cpp --from 12:19 --to 12:30 --experimental
 ```
 
 `--workspace` is a `compile_commands.json` file, or the directory holding it.
@@ -54,6 +54,7 @@ Check the diff changes the code you meant before passing `--apply`.
 By default the command prints a diff and writes nothing; `--apply` writes the files, and `--json` prints the result as JSON.
 The exit code is 0 on success, 1 on a refusal, and 2 on an error such as an unknown file.
 
+A successful result can have warnings: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
 A refusal has a code, a message, usually a location, and sometimes a suggestion.
 Change the selection or the code as it says, then retry.
 Do not make the same change by hand to get around a refusal without telling the user that it is not verified.

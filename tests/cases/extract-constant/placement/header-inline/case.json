@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "retry_limit"
+    "newName": "retry_limit"
   },
   "spec": [
     "C++ [dcl.inline]",

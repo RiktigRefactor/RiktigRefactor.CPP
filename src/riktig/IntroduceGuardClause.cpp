@@ -507,6 +507,9 @@ struct IfAtCursorFinder : RecursiveASTVisitor<IfAtCursorFinder> {
 } // namespace
 
 RefactoringResult introduceGuardClause(const Workspace &workspace, const IntroduceGuardClauseRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {

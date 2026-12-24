@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "capacity"
+    "newName": "capacity"
   },
   "spec": [
     "C++ [class.mfct]",

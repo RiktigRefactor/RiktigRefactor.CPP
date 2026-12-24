@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "LONG_MAX"
+    "newName": "LONG_MAX"
   },
   "spec": [
     "C++ [cpp.replace]"

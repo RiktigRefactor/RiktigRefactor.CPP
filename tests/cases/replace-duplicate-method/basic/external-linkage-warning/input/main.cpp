@@ -1,8 +1,8 @@
-int /*|*/inc(int x) {
+int /*keep:|*/inc(int x) {
     return x + 1;
 }
 
-int next(int x) {
+int /*|*/next(int x) {
     return x + 1;
 }
 

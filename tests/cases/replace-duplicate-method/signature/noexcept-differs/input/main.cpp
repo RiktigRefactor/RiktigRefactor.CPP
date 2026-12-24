@@ -1,8 +1,8 @@
-int /*|*/one() noexcept {
+int /*keep:|*/one() noexcept {
     return 1;
 }
 
-int uno() {
+int /*|*/uno() {
     return 1;
 }
 

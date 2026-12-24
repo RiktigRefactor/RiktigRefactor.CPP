@@ -1,8 +1,8 @@
-int /*|*/pick(int x) {
+int /*keep:|*/pick(int x) {
     return x;
 }
 
-int pickCopy(int x) {
+int /*|*/pickCopy(int x) {
     return x;
 }
 

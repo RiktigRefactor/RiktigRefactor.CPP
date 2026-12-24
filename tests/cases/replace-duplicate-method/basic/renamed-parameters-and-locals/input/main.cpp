@@ -1,9 +1,9 @@
-int /*|*/average(int first, int second) {
+int /*keep:|*/average(int first, int second) {
     int sum = first + second;
     return sum / 2;
 }
 
-int mean(int a, int b) {
+int /*|*/mean(int a, int b) {
     int total = a + b;
     return total / 2;
 }

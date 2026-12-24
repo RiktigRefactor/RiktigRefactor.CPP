@@ -27,6 +27,8 @@ It refuses when, for example:
 - the target, or a base class of it, already has a member with that name (other than overloads that keep every call's choice);
 - a call would choose another overload after the move;
 - a variable is not `constexpr`, so when it is initialized would depend on where it is defined;
+- the variable's initializer runs a conversion function, or a constructor as a conversion;
+- only one of the source and the target is in an unnamed namespace, so each translation unit would no longer have its own copy, or would get one;
 - a reference goes through an expression with an effect, such as `make().total()`;
 - the moved code would not compile in the target, for example because it uses a private member of the source or a name declared after the target;
 - the move is between a class and a namespace (not supported yet).
@@ -36,7 +38,7 @@ It refuses when, for example:
 Move the static member at line 9, column 19 to the class `shop::Pricing`:
 
 ```shell
-riktig-cpp move-static-member --workspace build/compile_commands.json --file src/order.h --at 9:19 --target shop::Pricing
+riktig-cpp move-static-member --workspace build/compile_commands.json --file src/order.h --at 9:19 --target shop::Pricing --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

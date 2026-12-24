@@ -166,6 +166,9 @@ struct VariableUses : RecursiveASTVisitor<VariableUses> {
 } // namespace
 
 RefactoringResult unrollLoop(const Workspace &workspace, const UnrollLoopRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     LoadedWorkspace loaded;
     if (auto refusal = loadWorkspace(workspace, loaded)) {

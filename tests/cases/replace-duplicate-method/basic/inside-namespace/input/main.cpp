@@ -1,9 +1,9 @@
 namespace geometry {
-int /*|*/side(int n) {
+int /*keep:|*/side(int n) {
     return n * 4;
 }
 
-int edgeSum(int m) {
+int /*|*/edgeSum(int m) {
     return m * 4;
 }
 

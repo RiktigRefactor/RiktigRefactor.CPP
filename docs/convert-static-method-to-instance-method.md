@@ -36,7 +36,7 @@ Names captured as strings change with the rename, by design: `__func__`, `typeid
 Make the parameter `order` of the static method at line 4, column 19 its receiver:
 
 ```shell
-riktig-cpp convert-to-instance-method --workspace build/compile_commands.json --file src/order.h --at 4:19 --receiver order
+riktig-cpp convert-to-instance-method --workspace build/compile_commands.json --file src/order.h --at 4:19 --receiver order --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

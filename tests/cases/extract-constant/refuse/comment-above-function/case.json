@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "step"
+    "newName": "step"
   },
   "spec": [
     "C++ [lex.comment]"

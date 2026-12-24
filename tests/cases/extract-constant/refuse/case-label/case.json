@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "first"
+    "newName": "first"
   },
   "spec": [
     "C++ [stmt.switch]",

@@ -9,12 +9,13 @@
 namespace riktig {
 
 struct ReplaceDuplicateMethodRequest {
-    std::string file; // the function to keep: relative to the workspace root, or absolute
+    std::string file; // the duplicate, which is deleted: relative to the workspace root, or absolute
     Position at;
-    std::string duplicateFile; // the function to remove
-    Position duplicateAt;
+    std::string keepFile; // the function to keep
+    Position keepAt;
     // Skips the preconditions, for the tests' deliberately naive implementation.
     bool naive = false;
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult replaceDuplicateMethod(const Workspace &workspace, const ReplaceDuplicateMethodRequest &request);

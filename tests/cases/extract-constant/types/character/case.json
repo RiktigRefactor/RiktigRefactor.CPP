@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "separator"
+    "newName": "separator"
   },
   "spec": [
     "C++ [lex.ccon]"

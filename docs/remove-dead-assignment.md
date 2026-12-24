@@ -50,7 +50,7 @@ Whole lines are deleted, so the indentation and line endings of the neighbouring
 Preview removing the assignment whose target is at line 12, column 9:
 
 ```shell
-riktig-cpp remove-dead-assignment --workspace build/compile_commands.json --file src/foo.cpp --at 12:9
+riktig-cpp remove-dead-assignment --workspace build/compile_commands.json --file src/foo.cpp --at 12:9 --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

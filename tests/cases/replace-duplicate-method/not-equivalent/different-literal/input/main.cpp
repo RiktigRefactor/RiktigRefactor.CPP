@@ -1,8 +1,8 @@
-int /*|*/plusOne(int x) {
+int /*keep:|*/plusOne(int x) {
     return x + 1;
 }
 
-int plusTwo(int x) {
+int /*|*/plusTwo(int x) {
     return x + 2;
 }
 

@@ -16,6 +16,7 @@ struct ExtractMethodRequest {
     Position from;
     Position to; // exclusive
     std::string newName;
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult extractMethod(const Workspace &workspace, const ExtractMethodRequest &request);

@@ -1,11 +1,4 @@
 {
-  "options": {
-    "duplicate": {
-      "file": "main.cpp",
-      "line": 3,
-      "column": 16
-    }
-  },
   "spec": [
     "C++ [class.static.mfct]"
   ],

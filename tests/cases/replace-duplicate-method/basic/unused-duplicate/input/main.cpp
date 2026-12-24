@@ -1,8 +1,8 @@
-int /*|*/twice(int x) {
+int /*keep:|*/twice(int x) {
     return x + x;
 }
 
-int doubled(int y) {
+int /*|*/doubled(int y) {
     return y + y;
 }
 

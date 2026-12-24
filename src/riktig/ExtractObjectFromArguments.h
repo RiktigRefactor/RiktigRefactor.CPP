@@ -20,6 +20,7 @@ struct ExtractObjectFromArgumentsRequest {
     std::vector<std::string> parameters;
     std::string typeName;
     std::string parameterName; // empty for the type's name in lowerCamelCase
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult extractObjectFromArguments(const Workspace &workspace,
@@ -40,6 +41,10 @@ class ExtractObjectPlanner {
     std::optional<RefusalReason> verify();
 
     [[nodiscard]] const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const std::vector<TranslationUnitBindings> &units() const { return loaded_.units; }
+    [[nodiscard]] std::vector<const clang::NamedDecl *> changedDeclarations() const {
+        return {declarations_.begin(), declarations_.end()};
+    }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,

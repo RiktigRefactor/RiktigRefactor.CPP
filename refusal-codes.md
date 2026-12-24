@@ -17,7 +17,7 @@ A new code is listed in the release notes.
 | `would-introduce-errors` | After the rename, a translation unit would not compile. Introduce Guard Clause: a local declared in the body would clash with a name in the enclosing block, or with a loop variable. Remove Unused Include: without the include, a translation unit would not compile. |
 | `binding-would-change` | After the change, a reference would bind to a different declaration, a declaration would override or specialize something else, or a new binding would appear. Inline Variable: a name in the copied initializer would bind to another declaration at a use. Remove Unused Include: without the include, a name binds to another declaration. |
 | `macro-involved` | Rename: a macro refers to the symbol, the old or new name is a macro, or a name is used in a macro argument or a preprocessor directive. Extract Non-capturing Lambda / IIFE: the selection uses a macro or contains a directive. Introduce Guard Clause: the `if` header contains a macro, a brace is written by a macro, or the body uses `__LINE__` or `__COUNTER__` and a brace line would be removed. Inline Variable: the declaration, initializer or a use involves a macro. Remove Unused Include: the header name comes from a macro, or later code uses `__LINE__`, `__COUNTER__` or `source_location`, which change when a line is removed. |
-| `preprocessor-region` | The old or new name appears in a region that conditional compilation skips, or the Extract Non-capturing Lambda / IIFE selection contains one. Remove Dead Assignment: the function contains a directive. Introduce Guard Clause: a directive is inside the `if` or between it and the end of its block. Inline Variable: the variable block contains a preprocessor directive. Remove Unused Include: the directive is inside conditional compilation. |
+| `preprocessor-region` | The old or new name appears in a region that conditional compilation skips, or code there could make it by joining tokens with `##`, or the Extract Non-capturing Lambda / IIFE selection contains one. Remove Dead Assignment: the function contains a directive. Introduce Guard Clause: a directive is inside the `if` or between it and the end of its block. Inline Variable: the variable block contains a preprocessor directive. Remove Unused Include: the directive is inside conditional compilation. |
 | `unsupported-reference` | The old or new name appears where the tool does not know what it refers to, such as a dependent name in a template that is never instantiated; or a call the tool can't rewrite, such as one through an overloaded `operator->` or one nested in another rewritten call's receiver. |
 | `reference-outside-workspace` | Code outside the workspace refers to the symbol by name, for example a standard algorithm calling a user `swap` through argument-dependent lookup. |
 | `invalid-selection` | Extract Non-capturing Lambda / IIFE: the selection is not exactly one expression or whole statements of one block, or is a braced initializer list. |
@@ -89,7 +89,17 @@ A new code is listed in the release notes.
 | `not-an-include` | Remove Unused Include: the cursor is on another directive, or on `#include_next`, `#import`, a directive spanning lines, or a line with other text after the header name. |
 | `name-is-used` | Remove Unused Include: a name in the workspace binds to a declaration made by the included files, and no other include provides it. |
 | `include-has-side-effects` | Remove Unused Include: the included files, or a standard header outside the short list known to be harmless, may do more than declare names: they define macros that are expanded or tested, use `#undef`, `#pragma` or `__COUNTER__`, define objects that run code at startup or exit, define functions or variables with external linkage, specialize templates, or replace global allocation functions. |
+| `experimental-refactoring` | The refactoring is experimental, and the caller did not opt in with the option `experimental` (`--experimental` on the command line). |
+| `linker-name` | Rename, Make Method Static, Move Static Member, Convert Static Method to Instance Method, Extract Object from Arguments, Replace Duplicate Method, Replace Parameter with Value: assembler code, an assembler label or an alias attribute in the workspace names the symbol. Rename: the linker knows a global variable by its plain name, and the old or new name is also that of a symbol with C linkage or of the C library. |
+| `linkage-would-change` | Move Static Member: only one of the source and the target is in an unnamed namespace, so the number of copies of the member in the program would change. |
+| `user-defined-conversion` | Move Static Member: the initializer of the variable runs a conversion function, or a constructor as a conversion. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. |
+
+## Warning codes
+
+| Code | Meaning |
+|---|---|
+| `visible-outside-workspace` | A declaration that is renamed, removed, moved, or given another signature is in a header, has external linkage and is not private, so code outside the workspace could be using it, and is not updated. |
 
 ## Existing codes used by the newer refactorings
 

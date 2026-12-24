@@ -1,8 +1,8 @@
-int /*|*/read(const int &x) {
+int /*keep:|*/read(const int &x) {
     return x;
 }
 
-int readCopy(int x) {
+int /*|*/readCopy(int x) {
     return x;
 }
 

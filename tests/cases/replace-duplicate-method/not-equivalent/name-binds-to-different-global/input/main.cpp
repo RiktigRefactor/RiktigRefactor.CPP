@@ -1,11 +1,11 @@
 int base = 10;
 int offset = 20;
 
-int /*|*/shifted(int x) {
+int /*keep:|*/shifted(int x) {
     return x + base;
 }
 
-int moved(int x) {
+int /*|*/moved(int x) {
     return x + offset;
 }
 

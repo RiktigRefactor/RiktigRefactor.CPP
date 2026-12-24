@@ -34,7 +34,7 @@ Passing the members the method uses instead of the receiver (`pass: "members"`) 
 Make the method at line 3, column 12 static, naming the receiver `order`:
 
 ```shell
-riktig-cpp make-method-static --workspace build/compile_commands.json --file src/order.h --at 3:12 --receiver-name order
+riktig-cpp make-method-static --workspace build/compile_commands.json --file src/order.h --at 3:12 --receiver-name order --experimental
 ```
 
 See [the command line](command-line.md) for the options every command accepts.

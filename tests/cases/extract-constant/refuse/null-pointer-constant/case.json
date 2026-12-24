@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "nothing"
+    "newName": "nothing"
   },
   "spec": [
     "C++ [conv.ptr]",

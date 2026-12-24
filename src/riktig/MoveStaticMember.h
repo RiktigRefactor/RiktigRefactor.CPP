@@ -16,7 +16,8 @@ namespace riktig {
 struct MoveStaticMemberRequest {
     std::string file; // relative to the workspace root, or absolute
     Position at;
-    std::string target; // a qualified class or namespace name, such as `shop::Pricing`
+    std::string target;        // a qualified class or namespace name, such as `shop::Pricing`
+    bool experimental = false; // the caller opts in to a refactoring that is still experimental
 };
 
 RefactoringResult moveStaticMember(const Workspace &workspace, const MoveStaticMemberRequest &request);
@@ -35,6 +36,10 @@ class MoveStaticMemberPlanner {
     std::optional<RefusalReason> verify();
 
     [[nodiscard]] const EditPlan &plan() const { return plan_; }
+    [[nodiscard]] const std::vector<TranslationUnitBindings> &units() const { return loaded_.units; }
+    [[nodiscard]] std::vector<const clang::NamedDecl *> changedDeclarations() const {
+        return {declarations_.begin(), declarations_.end()};
+    }
 
   private:
     void breakPrecondition(const char *code, std::string message, const clang::ASTContext *context = nullptr,

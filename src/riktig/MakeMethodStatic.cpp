@@ -651,6 +651,9 @@ std::optional<RefusalReason> MakeMethodStaticPlanner::verify() {
 }
 
 RefactoringResult makeMethodStatic(const Workspace &workspace, const MakeMethodStaticRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     MakeMethodStaticPlanner planner(workspace, request);
     if (auto refusal = planner.parseAndCollect()) {

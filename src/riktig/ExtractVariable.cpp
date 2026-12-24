@@ -49,6 +49,9 @@ struct ExpressionFinder : RecursiveASTVisitor<ExpressionFinder> {
 } // namespace
 
 RefactoringResult extractVariable(const Workspace &workspace, const ExtractVariableRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     if (!request.naive) {
         if (!isValidIdentifier(request.newName) || isCppKeyword(request.newName) ||

@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "seconds_per_minute"
+    "newName": "seconds_per_minute"
   },
   "spec": [
     "C++ [dcl.constexpr]",

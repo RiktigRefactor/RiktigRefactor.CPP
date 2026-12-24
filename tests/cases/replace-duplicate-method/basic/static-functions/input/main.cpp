@@ -1,8 +1,8 @@
-static int /*|*/square(int x) {
+static int /*keep:|*/square(int x) {
     return x * x;
 }
 
-static int power2(int y) {
+static int /*|*/power2(int y) {
     return y * y;
 }
 

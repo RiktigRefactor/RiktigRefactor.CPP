@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "scale"
+    "newName": "scale"
   },
   "spec": [
     "C++ [namespace.def]",

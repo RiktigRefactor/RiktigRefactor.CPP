@@ -1,8 +1,8 @@
-int /*|*/larger(int a, int b) {
+int /*keep:|*/larger(int a, int b) {
     return a > b ? a : b;
 }
 
-int maximum(int a, int b) {
+int /*|*/maximum(int a, int b) {
     if (a > b) {
         return a;
     }

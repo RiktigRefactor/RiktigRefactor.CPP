@@ -1,7 +1,7 @@
 struct Counter {
     int value = 2;
-    int /*|*/get() const { return value; }
-    int read() const { return value; }
+    int /*keep:|*/get() const { return value; }
+    int /*|*/read() const { return value; }
 };
 
 int main() {

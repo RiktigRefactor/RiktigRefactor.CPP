@@ -1,9 +1,9 @@
-int /*|*/id(int x) {
+int /*keep:|*/id(int x) {
     return x;
 }
 
 // Returns its argument unchanged.
-int same(int x) {
+int /*|*/same(int x) {
     return x;
 }
 

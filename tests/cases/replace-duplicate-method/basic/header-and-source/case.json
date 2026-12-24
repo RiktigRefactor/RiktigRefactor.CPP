@@ -1,11 +1,4 @@
 {
-  "options": {
-    "duplicate": {
-      "file": "shapes.cpp",
-      "line": 7,
-      "column": 5
-    }
-  },
   "spec": [
     "C++ [basic.def.odr]",
     "C++ [lex.phases]"

@@ -42,24 +42,24 @@ constexpr int ExitRefused = 1;
 constexpr int ExitError = 2;
 
 const char *usage = R"(Usage:
-  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> [--apply] [--json]
-  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> [--apply] [--json]
-  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> [--apply] [--json]
-  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] [--apply] [--json]
-  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> [--apply] [--json]
-  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> [--apply] [--json]
-  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] [--apply] [--json]
-  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> [--apply] [--json]
-  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --name <name> [--apply] [--json]
-  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--duplicate-file <file>] --duplicate-at <line>:<column> [--apply] [--json]
-  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
-  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> [--apply] [--json]
+  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--json]
+  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--json]
+  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--json]
+  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--json]
+  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --from <line>:<column> --to <line>:<column> --new-name <name> --experimental [--apply] [--json]
+  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
   riktig-cpp skill
   riktig-cpp install
   riktig-cpp report-issue
@@ -67,6 +67,8 @@ const char *usage = R"(Usage:
 
 The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; --to is exclusive.
+Every refactoring is experimental, and is refused without --experimental.
+replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 Exit codes: 0 success, 1 refused, 2 error.
 report-issue prints a draft issue for you to fill in and file; it sends nothing.
@@ -152,21 +154,46 @@ void printDiff(const std::string &displayPath, const std::string &before, const 
     }
 }
 
-int report(const Workspace &workspace, const RefactoringResult &result, bool json, bool apply) {
+std::string describeLocation(const std::optional<FileRange> &location) {
+    return location ? "  at " + location->file + ":" + std::to_string(location->start.line) + ":" +
+                          std::to_string(location->start.column) + "\n"
+                    : "";
+}
+
+void printResult(const RefactoringResult &result, bool json) {
     if (json) {
         llvm::outs() << llvm::formatv("{0:2}", toJson(result)) << "\n";
     } else if (!result.succeeded) {
         for (const auto &reason : result.reasons) {
             llvm::errs() << "Refused (" << reason.code << "): " << reason.message << "\n";
-            if (reason.location) {
-                llvm::errs() << "  at " << reason.location->file << ":" << reason.location->start.line << ":"
-                             << reason.location->start.column << "\n";
-            }
+            llvm::errs() << describeLocation(reason.location);
             if (!reason.suggestion.empty()) {
                 llvm::errs() << "  " << reason.suggestion << "\n";
             }
         }
     }
+    if (!json) {
+        for (const auto &warning : result.warnings) {
+            llvm::errs() << "Warning (" << warning.code << "): " << warning.message << "\n"
+                         << describeLocation(warning.location);
+        }
+    }
+}
+
+bool isRefactoring(const std::string &command) {
+    auto refactorings = supportedRefactorings();
+    return llvm::any_of(refactorings, [&](const auto &refactoring) { return refactoring.name == command; });
+}
+
+int refuseExperimental(const std::string &workspacePath, bool json) {
+    auto reason = experimentalRefusal();
+    reason.suggestion = "Pass `--experimental` to run it anyway.";
+    printResult(RefactoringResult::refused(workspacePath, reason), json);
+    return ExitRefused;
+}
+
+int report(const Workspace &workspace, const RefactoringResult &result, bool json, bool apply) {
+    printResult(result, json);
     if (!result.succeeded) {
         return ExitRefused;
     }
@@ -232,12 +259,15 @@ int run(int argc, char **argv) {
     std::map<std::string, std::string> options;
     bool apply = false;
     bool json = false;
+    bool experimental = false;
     for (int index = 2; index < argc; ++index) {
         std::string argument = argv[index];
         if (argument == "--apply") {
             apply = true;
         } else if (argument == "--json") {
             json = true;
+        } else if (argument == "--experimental") {
+            experimental = true;
         } else if (argument.starts_with("--") && index + 1 < argc) {
             options[argument.substr(2)] = argv[++index];
         } else {
@@ -258,6 +288,9 @@ int run(int argc, char **argv) {
         }
         return report.workspaceFailed() ? ExitError : ExitSuccess;
     }
+    if (!experimental && isRefactoring(command)) {
+        return refuseExperimental(options["workspace"], json);
+    }
     auto workspace = Workspace::load(options["workspace"]);
     if (!workspace) {
         llvm::errs() << llvm::toString(workspace.takeError()) << "\n";
@@ -274,9 +307,12 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace,
-                      rename(*workspace, RenameRequest{.file = file, .at = *at, .newName = options["new-name"]}), json,
-                      apply);
+        return report(
+            *workspace,
+            rename(
+                *workspace,
+                RenameRequest{.file = file, .at = *at, .newName = options["new-name"], .experimental = experimental}),
+            json, apply);
     }
     if (command == "extract-iife") {
         auto from = parsePosition(options["from"]);
@@ -285,8 +321,11 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, extractIife(*workspace, ExtractIifeRequest{.file = file, .from = *from, .to = *to}),
-                      json, apply);
+        return report(
+            *workspace,
+            extractIife(*workspace,
+                        ExtractIifeRequest{.file = file, .from = *from, .to = *to, .experimental = experimental}),
+            json, apply);
     }
     if (command == "extract-method") {
         auto from = parsePosition(options["from"]);
@@ -302,6 +341,7 @@ int run(int argc, char **argv) {
                                         .from = *from,
                                         .to = *to,
                                         .newName = options["new-name"],
+                                        .experimental = experimental,
                                     }),
                       json, apply);
     }
@@ -311,7 +351,7 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        MakeMethodStaticRequest request{.file = file, .at = *at};
+        MakeMethodStaticRequest request{.file = file, .at = *at, .experimental = experimental};
         if (options.contains("receiver-name")) {
             request.receiverName = options["receiver-name"];
         }
@@ -326,10 +366,12 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(
-            *workspace,
-            moveStaticMember(*workspace, MoveStaticMemberRequest{.file = file, .at = *at, .target = options["target"]}),
-            json, apply);
+        return report(*workspace,
+                      moveStaticMember(*workspace, MoveStaticMemberRequest{.file = file,
+                                                                           .at = *at,
+                                                                           .target = options["target"],
+                                                                           .experimental = experimental}),
+                      json, apply);
     }
     if (command == "convert-to-instance-method") {
         auto at = parsePosition(options["at"]);
@@ -337,11 +379,12 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(
-            *workspace,
-            convertToInstanceMethod(
-                *workspace, ConvertToInstanceMethodRequest{.file = file, .at = *at, .receiver = options["receiver"]}),
-            json, apply);
+        return report(*workspace,
+                      convertToInstanceMethod(
+                          *workspace,
+                          ConvertToInstanceMethodRequest{
+                              .file = file, .at = *at, .receiver = options["receiver"], .experimental = experimental}),
+                      json, apply);
     }
     if (command == "extract-object-from-arguments") {
         auto at = parsePosition(options["at"]);
@@ -355,6 +398,7 @@ int run(int argc, char **argv) {
             .parameters = {},
             .typeName = options["type-name"],
             .parameterName = options["parameter-name"],
+            .experimental = experimental,
         };
         llvm::SmallVector<llvm::StringRef> names;
         llvm::StringRef(options["parameters"]).split(names, ',');
@@ -369,9 +413,11 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace,
-                      returnFromEachBranch(*workspace, ReturnFromEachBranchRequest{.file = file, .at = *at}), json,
-                      apply);
+        return report(
+            *workspace,
+            returnFromEachBranch(*workspace,
+                                 ReturnFromEachBranchRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     if (command == "extract-variable") {
         auto from = parsePosition(options["from"]);
@@ -387,21 +433,24 @@ int run(int argc, char **argv) {
                                           .from = *from,
                                           .to = *to,
                                           .newName = options["new-name"],
+                                          .experimental = experimental,
                                       }),
                       json, apply);
     }
     if (command == "extract-constant") {
         auto from = parsePosition(options["from"]);
         auto to = parsePosition(options["to"]);
-        if (!from || !to || options["name"].empty()) {
+        if (!from || !to || options["new-name"].empty()) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(
-            *workspace,
-            extractConstant(*workspace,
-                            ExtractConstantRequest{.file = file, .from = *from, .to = *to, .name = options["name"]}),
-            json, apply);
+        return report(*workspace,
+                      extractConstant(*workspace, ExtractConstantRequest{.file = file,
+                                                                         .from = *from,
+                                                                         .to = *to,
+                                                                         .newName = options["new-name"],
+                                                                         .experimental = experimental}),
+                      json, apply);
     }
     if (command == "replace-parameter-with-value") {
         auto at = parsePosition(options["at"]);
@@ -409,9 +458,11 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace,
-                      replaceParameterWithValue(*workspace, ReplaceParameterWithValueRequest{.file = file, .at = *at}),
-                      json, apply);
+        return report(
+            *workspace,
+            replaceParameterWithValue(
+                *workspace, ReplaceParameterWithValueRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     if (command == "inline-function") {
         auto at = parsePosition(options["at"]);
@@ -419,25 +470,36 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, inlineFunction(*workspace, InlineFunctionRequest{.file = file, .at = *at}), json,
-                      apply);
+        return report(
+            *workspace,
+            inlineFunction(*workspace, InlineFunctionRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     if (command == "replace-duplicate-method") {
         auto at = parsePosition(options["at"]);
-        auto duplicateAt = parsePosition(options["duplicate-at"]);
-        if (!at || !duplicateAt) {
+        auto keepAt = parsePosition(options["keep-at"]);
+        auto keepFile = options.contains("keep-file") ? workspace->absolutePath(options["keep-file"]) : file;
+        // The form before `--keep-at`: `--at` is the function to keep.
+        if (options.contains("duplicate-at") && !options.contains("keep-at") && !options.contains("keep-file")) {
+            keepAt = at;
+            keepFile = file;
+            at = parsePosition(options["duplicate-at"]);
+            file = options.contains("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
+        } else if (options.contains("duplicate-at") || options.contains("duplicate-file")) {
+            at = std::nullopt;
+        }
+        if (!at || !keepAt) {
             llvm::errs() << usage;
             return ExitError;
         }
-        auto duplicateFile =
-            options.contains("duplicate-file") ? workspace->absolutePath(options["duplicate-file"]) : file;
         return report(*workspace,
                       replaceDuplicateMethod(*workspace,
                                              ReplaceDuplicateMethodRequest{
                                                  .file = file,
                                                  .at = *at,
-                                                 .duplicateFile = duplicateFile,
-                                                 .duplicateAt = *duplicateAt,
+                                                 .keepFile = keepFile,
+                                                 .keepAt = *keepAt,
+                                                 .experimental = experimental,
                                              }),
                       json, apply);
     }
@@ -447,7 +509,9 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, unrollLoop(*workspace, UnrollLoopRequest{.file = file, .at = *at}), json, apply);
+        return report(*workspace,
+                      unrollLoop(*workspace, UnrollLoopRequest{.file = file, .at = *at, .experimental = experimental}),
+                      json, apply);
     }
     if (command == "remove-dead-assignment") {
         auto at = parsePosition(options["at"]);
@@ -455,9 +519,11 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace,
-                      removeDeadAssignment(*workspace, RemoveDeadAssignmentRequest{.file = file, .at = *at}), json,
-                      apply);
+        return report(
+            *workspace,
+            removeDeadAssignment(*workspace,
+                                 RemoveDeadAssignmentRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     if (command == "inline-variable") {
         auto at = parsePosition(options["at"]);
@@ -465,8 +531,10 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, inlineVariable(*workspace, InlineVariableRequest{.file = file, .at = *at}), json,
-                      apply);
+        return report(
+            *workspace,
+            inlineVariable(*workspace, InlineVariableRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     if (command == "remove-unused-include") {
         auto at = parsePosition(options["at"]);
@@ -474,8 +542,11 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace, removeUnusedInclude(*workspace, RemoveUnusedIncludeRequest{.file = file, .at = *at}),
-                      json, apply);
+        return report(
+            *workspace,
+            removeUnusedInclude(*workspace,
+                                RemoveUnusedIncludeRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     if (command == "introduce-guard-clause") {
         auto at = parsePosition(options["at"]);
@@ -483,9 +554,11 @@ int run(int argc, char **argv) {
             llvm::errs() << usage;
             return ExitError;
         }
-        return report(*workspace,
-                      introduceGuardClause(*workspace, IntroduceGuardClauseRequest{.file = file, .at = *at}), json,
-                      apply);
+        return report(
+            *workspace,
+            introduceGuardClause(*workspace,
+                                 IntroduceGuardClauseRequest{.file = file, .at = *at, .experimental = experimental}),
+            json, apply);
     }
     llvm::errs() << "Unknown command " << command << "\n" << usage;
     return ExitError;

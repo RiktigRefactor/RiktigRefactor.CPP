@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "base"
+    "newName": "base"
   },
   "spec": [
     "C++ [basic.start.static]"

@@ -1,22 +1,29 @@
 # Command line
 
 ```shell
-riktig-cpp <refactoring> --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 [refactoring options]
+riktig-cpp <refactoring> --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 [refactoring options] --experimental
 ```
 
 Positions are 1-based, and columns count Unicode scalar values.
 `--workspace` accepts `compile_commands.json` or the directory holding it; the tool needs it to resolve includes and macros, and refuses to guess without it.
 CMake writes it with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
 
+- `--experimental` is needed for every refactoring: all of them are [experimental](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#experimental-refactorings) in this tool, and without it the command refuses with `experimental-refactoring`.
 - `--apply` writes the changes to disk.
 - `--json` prints the result using the shared protocol, without the diff.
 
 The exit code is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
-Each refusal has a code, listed in [refusal codes](../refusal-codes.md).
+Warnings about a successful result go to stderr, or are in the JSON result.
+Each refusal and warning has a code, listed in [refusal codes](../refusal-codes.md).
 
 `riktig-cpp install` prints instructions for an AI agent to install a `riktig-cpp` skill that runs `riktig-cpp skill`.
 
 There are no release binaries yet; build from a clone and run `build/riktig-cpp`.
+
+## Warnings
+
+- `visible-outside-workspace`: a declaration that is renamed, removed, moved, or given another signature is in a header, has external linkage and is not private, so code outside the workspace could be using it.
+  The tool does not update such code; it never refuses for this reason.
 
 ## Reporting an issue
 
@@ -38,10 +45,10 @@ The newer-version check needs `curl`, and is skipped when `CI`, `NO_UPDATE_NOTIF
 - [Move Static Member](move-static-member.md): `move-static-member`
 - [Convert Static Method to Instance Method](convert-static-method-to-instance-method.md): `convert-to-instance-method`
 - [Extract Object from Arguments](extract-object-from-arguments.md): `extract-object-from-arguments`
-- [Extract Constant](extract-constant.md): `extract-constant` (`--from`, `--to`, `--name`)
+- [Extract Constant](extract-constant.md): `extract-constant` (`--from`, `--to`, `--new-name`)
 - [Extract Variable](extract-variable.md): `extract-variable` (`--from`, `--to`, `--new-name`)
 - [Inline Function](inline-function.md): `inline-function`
-- [Replace Duplicate Method](replace-duplicate-method.md): `replace-duplicate-method` (`--at` the function to keep, `--duplicate-at` and optionally `--duplicate-file`)
+- [Replace Duplicate Method](replace-duplicate-method.md): `replace-duplicate-method` (`--at` the duplicate, `--keep-at` and optionally `--keep-file` the function to keep)
 - [Replace Parameter with Value](replace-parameter-with-value.md): `replace-parameter-with-value`
 - [Return from Each Branch](return-from-each-branch.md): `return-from-each-branch`
 - [Unroll Loop](unroll-loop.md): `unroll-loop`

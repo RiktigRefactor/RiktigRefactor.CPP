@@ -40,6 +40,27 @@ add_test(NAME cli/help
     COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;--help"
         "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/help.expected.txt" -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutput.cmake)
 
+# Commands on the small workspace tests/cli/duplicates.
+function(add_workspace_test name exit_code)
+    add_test(NAME cli/${name}
+        COMMAND ${CMAKE_COMMAND} "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;${ARGN}"
+            "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/cli/duplicates" "-DWORKSPACE=${CMAKE_CURRENT_BINARY_DIR}/cli/${name}"
+            "-DEXIT_CODE=${exit_code}" "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/${name}.expected.txt"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutputInWorkspace.cmake)
+endfunction()
+add_workspace_test(experimental 1 rename --workspace . --file main.cpp --at 3:5 --new-name size)
+add_workspace_test(experimental-without-workspace 1 rename --workspace missing --json)
+add_workspace_test(replace-duplicate-method 0
+    replace-duplicate-method --workspace . --file shapes.h --at 3:12 --keep-file main.cpp --keep-at 3:5 --experimental)
+# The form before `--keep-at`, which gives the same result.
+add_test(NAME cli/replace-duplicate-method-with-duplicate-at
+    COMMAND ${CMAKE_COMMAND}
+        "-DCOMMAND=$<TARGET_FILE:riktig-cpp>;replace-duplicate-method;--workspace;.;--file;main.cpp;--at;3:5;--duplicate-file;shapes.h;--duplicate-at;3:12;--experimental"
+        "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/cli/duplicates"
+        "-DWORKSPACE=${CMAKE_CURRENT_BINARY_DIR}/cli/replace-duplicate-method-with-duplicate-at"
+        "-DEXIT_CODE=0" "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/cli/replace-duplicate-method.expected.txt"
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/ExpectOutputInWorkspace.cmake)
+
 # Tries the extractions at every place of the cases' programs; it takes hours, so it runs only with
 # RIKTIG_EVERY_PLACE=1 and is otherwise reported as skipped.
 add_executable(riktig-cpp-every-place runner/CaseFiles.cpp runner/EveryPlace.cpp)

@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "mask"
+    "newName": "mask"
   },
   "spec": [
     "C++ [lex.icon]"

@@ -548,6 +548,9 @@ bool laterTextShiftsWithLineNumbers(ASTUnit &unit, const std::string &laterText)
 } // namespace
 
 RefactoringResult removeUnusedInclude(const Workspace &workspace, const RemoveUnusedIncludeRequest &request) {
+    if (!request.experimental) {
+        return RefactoringResult::refused(workspace.root(), experimentalRefusal());
+    }
     auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
     auto file = workspace.absolutePath(request.file);
     auto textOrError = workspace.read(file);
