@@ -1346,6 +1346,9 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         if (!call) {
             return failed("The call does not reach the new function.");
         }
+        if (auto refusal = verifyEndOfTheEnclosingFunction(unit.unit->getASTContext(), call)) {
+            return refusal;
+        }
         if (definition->getNumParams() != parameters_.size()) {
             return failed("The new function has another number of parameters.");
         }

@@ -160,58 +160,58 @@ std::optional<RefusalReason> IifePlanner::verify() {
     if (auto difference = compareBindings(translationUnits_, after, edits_, expectations)) {
         return failed("A reference would bind differently: " + difference->description + ".");
     }
-    if (expression_ || returnsFromTheEnclosingFunction() || mustBeConstexpr_) {
-        for (auto &unit : after) {
-            if (unit.mainFile != unit_->mainFile) {
-                continue;
-            }
-            struct CallFinder : RecursiveASTVisitor<CallFinder> {
-                const SourceManager *sourceManager;
-                std::string file;
-                unsigned offset;
-                const CXXOperatorCallExpr *call = nullptr;
-                bool VisitCXXOperatorCallExpr(CXXOperatorCallExpr *expression) {
-                    auto begin = fileOffsetOf(*sourceManager, expression->getBeginLoc());
-                    if (!call && begin && begin->file == file && begin->offset == offset &&
-                        isa<LambdaExpr>(expression->getArg(0)->IgnoreImplicit())) {
-                        call = expression;
-                    }
-                    return true;
+    for (auto &unit : after) {
+        if (unit.mainFile != unit_->mainFile) {
+            continue;
+        }
+        struct CallFinder : RecursiveASTVisitor<CallFinder> {
+            const SourceManager *sourceManager;
+            std::string file;
+            unsigned offset;
+            const CXXOperatorCallExpr *call = nullptr;
+            bool VisitCXXOperatorCallExpr(CXXOperatorCallExpr *expression) {
+                auto begin = fileOffsetOf(*sourceManager, expression->getBeginLoc());
+                if (!call && begin && begin->file == file && begin->offset == offset &&
+                    isa<LambdaExpr>(expression->getArg(0)->IgnoreImplicit())) {
+                    call = expression;
                 }
-            } finder;
-            finder.sourceManager = &unit.unit->getSourceManager();
-            finder.file = file_;
-            finder.offset = headerBegin + lambdaOffsetInHeader_;
-            finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
-            if (!finder.call) {
-                return failed("The new lambda call was not found.");
+                return true;
             }
-            // A compiler makes a lambda constexpr only when it sees nothing in it that never is a constant.
-            const auto *callOperator = finder.call->getDirectCallee();
-            llvm::SmallVector<PartialDiagnosticAt, 4> notes;
-            if (mustBeConstexpr_ &&
-                (!callOperator->isConstexpr() || !Expr::isPotentialConstantExpr(callOperator, notes)) &&
-                !alwaysUsesAMutableGlobalVariable(workspace_, callOperator)) {
-                return makeRefusal(codes::ConstantEvaluation,
-                                   "The selection could be evaluated at compile time where it is, and the lambda "
-                                   "could not, because compilers may find that it is not constexpr.",
-                                   selected);
+        } finder;
+        finder.sourceManager = &unit.unit->getSourceManager();
+        finder.file = file_;
+        finder.offset = headerBegin + lambdaOffsetInHeader_;
+        finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
+        if (!finder.call) {
+            return failed("The new lambda call was not found.");
+        }
+        // A compiler makes a lambda constexpr only when it sees nothing in it that never is a constant.
+        const auto *callOperator = finder.call->getDirectCallee();
+        llvm::SmallVector<PartialDiagnosticAt, 4> notes;
+        if (mustBeConstexpr_ && (!callOperator->isConstexpr() || !Expr::isPotentialConstantExpr(callOperator, notes)) &&
+            !alwaysUsesAMutableGlobalVariable(workspace_, callOperator)) {
+            return makeRefusal(codes::ConstantEvaluation,
+                               "The selection could be evaluated at compile time where it is, and the lambda "
+                               "could not, because compilers may find that it is not constexpr.",
+                               selected);
+        }
+        if (auto refusal = verifyEndOfTheEnclosingFunction(unit.unit->getASTContext(), finder.call)) {
+            return refusal;
+        }
+        if (returnsFromTheEnclosingFunction()) {
+            if (auto refusal = verifyReturns(finder.call->getDirectCallee())) {
+                return refusal;
             }
-            if (returnsFromTheEnclosingFunction()) {
-                if (auto refusal = verifyReturns(finder.call->getDirectCallee())) {
-                    return refusal;
-                }
-                continue;
-            }
-            if (!expression_) {
-                continue;
-            }
-            auto beforeType = expression_->getType().getCanonicalType().getAsString();
-            auto afterType = finder.call->getType().getCanonicalType().getAsString();
-            if (beforeType != afterType || expression_->getValueKind() != finder.call->getValueKind()) {
-                return failed("The lambda call's type or value category (" + afterType +
-                              ") differs from the expression's (" + beforeType + ").");
-            }
+            continue;
+        }
+        if (!expression_) {
+            continue;
+        }
+        auto beforeType = expression_->getType().getCanonicalType().getAsString();
+        auto afterType = finder.call->getType().getCanonicalType().getAsString();
+        if (beforeType != afterType || expression_->getValueKind() != finder.call->getValueKind()) {
+            return failed("The lambda call's type or value category (" + afterType +
+                          ") differs from the expression's (" + beforeType + ").");
         }
     }
     if (auto variable = variableThatLostItsConstantInitialization(translationUnits_, after)) {

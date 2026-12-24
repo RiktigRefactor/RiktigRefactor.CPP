@@ -6,7 +6,6 @@
   A rename in abseil-cpp (161 translation units) was killed for lack of memory on a 7 GB machine, so the benchmark needs the 16 GB CI runner for it; reduce the tool's memory use to run it locally.
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): check on a clean machine that the release archives (static LLVM and clang) run with nothing installed.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
-- `throw k;` as the end of a function that returns a value is accepted by Extract Method and Extract Non-capturing Lambda / IIFE, but the call of the new `void` function then ends it, which `-Werror=return-type` rejects.
 - Refuse `/*[*/throw x;/*]*/` of an outer class object with a code of its own: it gives `internal-verification-failed`.
 - Accept a selection that returns, by name, an outer variable of a trivially copyable aggregate type, as the specification allows: the check of the result sees the copy constructor take the place of the move constructor.
 - Add a case for the `copy-elision` refusal before C++17, with `"languageStandard": "c++14"`.

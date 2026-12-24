@@ -166,6 +166,24 @@ const Stmt *withoutLabels(const Stmt *statement) {
     }
 }
 
+// The function or the call operator of the lambda whose body the statement is in.
+const FunctionDecl *functionAround(ASTContext &context, const Stmt *statement) {
+    DynTypedNode node = DynTypedNode::create(*statement);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.empty()) {
+            return nullptr;
+        }
+        if (const auto *function = parents[0].get<FunctionDecl>()) {
+            return function;
+        }
+        if (const auto *lambda = parents[0].get<LambdaExpr>(); lambda && node.get<Stmt>() == lambda->getBody()) {
+            return lambda->getCallOperator();
+        }
+        node = parents[0];
+    }
+}
+
 const DeclRefExpr *variableNamedBy(const Expr *expression) {
     return expression ? dyn_cast<DeclRefExpr>(expression->IgnoreUnlessSpelledInSource()->IgnoreParens()) : nullptr;
 }
@@ -388,6 +406,30 @@ std::optional<RefusalReason> SelectionAnalysis::verifyReturns(const FunctionDecl
             range);
     }
     return std::nullopt;
+}
+
+std::optional<RefusalReason> SelectionAnalysis::verifyEndOfTheEnclosingFunction(ASTContext &contextAfter,
+                                                                                const CallExpr *call) const {
+    bool mayRunOffItsEnd = enclosingFunction_->isMain() ||
+                           (enclosingFunction_->getReturnType()->isVoidType() && !enclosingFunction_->isNoReturn());
+    if (returnsFromTheEnclosingFunction() || mayRunOffItsEnd ||
+        canRunOffTheEnd(*context_, enclosingFunction_, {enclosingBody_})) {
+        return std::nullopt;
+    }
+    // Clang infers that a function it has seen the body of never returns; other compilers don't.
+    for (auto *declaration : call->getDirectCallee()->redecls()) {
+        declaration->dropAttr<InferredNoReturnAttr>();
+    }
+    const auto *functionAfter = functionAround(contextAfter, call);
+    if (functionAfter && !canRunOffTheEnd(contextAfter, functionAfter, {functionAfter->getBody()})) {
+        return std::nullopt;
+    }
+    return makeRefusal(
+        codes::MissingReturn,
+        "The enclosing function ends in the selection, without a `return`, and a compiler can't see that "
+        "the call of the new " +
+            callable_ + " ends it too: it would see a path that runs off the end of the function.",
+        rangeOf(workspace_, FileOffset{.file = file_, .offset = start_}, end_ - start_));
 }
 
 void SelectionAnalysis::checkReturnType() {

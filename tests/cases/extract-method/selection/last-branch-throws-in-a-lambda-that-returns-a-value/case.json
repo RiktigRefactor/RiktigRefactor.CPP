@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "missing-return",
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [except.throw]"
+  ],
+  "notes": "The selection does not end the body itself, but the lambda around it would run off its end after it."
+}

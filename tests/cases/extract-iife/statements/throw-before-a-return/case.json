@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [stmt.return]",
+    "C++ [except.throw]"
+  ],
+  "notes": "The function still returns after the call, as far as a compiler can see."
+}

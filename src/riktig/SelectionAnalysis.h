@@ -59,6 +59,11 @@ class SelectionAnalysis {
     // Checks the return type and the paths of the new callable, as parsed from the result.
     std::optional<RefusalReason> verifyReturns(const clang::FunctionDecl *newCallable) const;
 
+    // Checks that a compiler still sees that the enclosing function can't run off its end, when the selection ends it
+    // without a `return`, as by a `throw`.
+    std::optional<RefusalReason> verifyEndOfTheEnclosingFunction(clang::ASTContext &contextAfter,
+                                                                 const clang::CallExpr *call) const;
+
     // Whether the selection could be part of a constant evaluation, if the function around it can be.
     [[nodiscard]] ConstantEvaluation constantEvaluationOfTheSelection(Surroundings surroundings) const;
     // The local constant whose initializer the selection is or is part of.
