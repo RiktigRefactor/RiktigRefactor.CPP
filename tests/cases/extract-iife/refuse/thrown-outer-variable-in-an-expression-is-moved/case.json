@@ -1,0 +1,9 @@
+{
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [class.copy.elision]",
+    "C++ [except.throw]"
+  ],
+  "notes": "The selection is the throw-expression without its `;`."
+}

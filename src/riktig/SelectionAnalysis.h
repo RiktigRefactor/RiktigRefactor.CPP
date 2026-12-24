@@ -106,6 +106,8 @@ class SelectionAnalysis {
     void findReturns();
     void checkReturns();
     void checkReturnType();
+    void checkOperandThatIsMovedFrom(const clang::Expr *operand, clang::QualType result);
+    void checkThrownVariables();
     void checkReturnedVariables();
     void checkBracedConstants(const clang::ReturnStmt *statement);
     void checkCopyElision();

@@ -94,8 +94,8 @@ Cases: `tail-return/converted-to-the-return-type`, `tail-return/deduced-type-dep
 
 **Preserved**: only scalars that the selection only reads and nothing aliases are copied; every other variable is passed by reference, and a variable that the result refers to always is.
 A class prvalue is returned without a copy.
-**Refused** in a selection that returns: `return x;` or `throw x;` of a variable passed by reference, which the enclosing function moved from or built in place; a class returned before C++17; and a returned local whose moves could be observed, when an earlier `return` can keep the compiler from building it in place.
-Cases: `tail-return/returned-outer-variable-is-moved`, `tail-return/thrown-outer-variable-is-moved`, `tail-return/returned-scalar-chooses-a-move-constructor`, `tail-return/earlier-return-keeps-a-move`, `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`.
+**Refused**: `throw x;` and, in a selection that returns, `return x;` of a variable passed by reference, which the enclosing function moved from or built in place; a class returned before C++17; and a returned local whose moves could be observed, when an earlier `return` can keep the compiler from building it in place.
+Cases: `tail-return/returned-outer-variable-is-moved`, `tail-return/thrown-outer-variable-is-moved`, `selection/thrown-outer-variable-is-moved`, `selection/thrown-outer-variable-in-an-expression-is-moved`, `tail-return/returned-scalar-chooses-a-move-constructor`, `tail-return/earlier-return-keeps-a-move`, `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`.
 
 ## [H-12](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-12-identity-of-objects-and-functions): Identity of objects and functions
 

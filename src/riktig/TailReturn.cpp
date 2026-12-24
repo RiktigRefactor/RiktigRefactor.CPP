@@ -368,6 +368,7 @@ bool SelectionAnalysis::callIsReturned() const {
 }
 
 void SelectionAnalysis::checkReturns() {
+    checkThrownVariables();
     if (!returns_.empty()) {
         checkReturnType();
         if (!returnedType_->isVoidType() && canRunOffTheEnd(*context_, enclosingFunction_, statements_)) {
@@ -488,38 +489,51 @@ void SelectionAnalysis::checkReturnType() {
     }
 }
 
-void SelectionAnalysis::checkReturnedVariables() {
-    // A named operand of `return` or `throw` is moved from when it is a variable of the function itself, not when it
-    // is the reference parameter that takes its place.
-    auto checkOperand = [&](const Expr *operand, QualType result) {
-        const auto *reference = variableNamedBy(operand);
-        const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
-        auto parameter = llvm::find_if(
-            parameters_, [&](const ExtractedParameter &candidate) { return candidate.variable == variable; });
-        if (!variable || parameter == parameters_.end() || !parameter->byReference ||
-            variable->getType()->isLValueReferenceType()) {
-            return;
-        }
-        auto type = variable->getType().getNonReferenceType();
-        if (!type->isRecordType() && !result->isRecordType() && !result->isReferenceType()) {
-            return;
-        }
-        breakPrecondition(codes::TargetTypedExpression,
-                          "`" + variable->getNameAsString() +
-                              "` is moved from, or built in place as the result, where the enclosing function returns "
-                              "or throws it; the new " +
-                              callable_ + " would have a reference to it, and copy it.",
-                          reference->getLocation());
-    };
+// A named operand of `return` or `throw` is moved from when it is a variable of the function itself, not when it is the
+// reference parameter that takes its place.
+void SelectionAnalysis::checkOperandThatIsMovedFrom(const Expr *operand, QualType result) {
+    const auto *reference = variableNamedBy(operand);
+    const auto *variable = reference ? dyn_cast<VarDecl>(reference->getDecl()) : nullptr;
+    auto parameter =
+        llvm::find_if(parameters_, [&](const ExtractedParameter &candidate) { return candidate.variable == variable; });
+    if (!variable || parameter == parameters_.end() || !parameter->byReference ||
+        variable->getType()->isLValueReferenceType()) {
+        return;
+    }
+    auto type = variable->getType().getNonReferenceType();
+    if (!type->isRecordType() && !result->isRecordType() && !result->isReferenceType()) {
+        return;
+    }
+    breakPrecondition(codes::TargetTypedExpression,
+                      "`" + variable->getNameAsString() +
+                          "` is moved from, or built in place as the result, where the enclosing function returns "
+                          "or throws it; the new " +
+                          callable_ + " would have a reference to it, and copy it.",
+                      reference->getLocation());
+}
+
+void SelectionAnalysis::checkThrownVariables() {
     struct Finder : OwnCodeVisitor<Finder> {
         std::vector<const Expr *> thrown;
-        SourceLocation mustTail;
         bool VisitCXXThrowExpr(CXXThrowExpr *expression) {
             if (expression->getSubExpr()) {
                 thrown.push_back(expression->getSubExpr());
             }
             return true;
         }
+    } finder;
+    finder.TraverseStmt(const_cast<Expr *>(expression_));
+    for (const auto *statement : statements_) {
+        finder.TraverseStmt(const_cast<Stmt *>(statement));
+    }
+    for (const auto *operand : finder.thrown) {
+        checkOperandThatIsMovedFrom(operand, operand->getType());
+    }
+}
+
+void SelectionAnalysis::checkReturnedVariables() {
+    struct Finder : OwnCodeVisitor<Finder> {
+        SourceLocation mustTail;
         bool VisitAttributedStmt(AttributedStmt *statement) {
             if (llvm::any_of(statement->getAttrs(),
                              [](const Attr *attribute) { return isa<MustTailAttr>(attribute); })) {
@@ -537,11 +551,8 @@ void SelectionAnalysis::checkReturnedVariables() {
                           "enclosing function.",
                           finder.mustTail);
     }
-    for (const auto *operand : finder.thrown) {
-        checkOperand(operand, operand->getType());
-    }
     for (const auto *statement : returns_) {
-        checkOperand(statement->getRetValue(), returnedType_);
+        checkOperandThatIsMovedFrom(statement->getRetValue(), returnedType_);
         checkBracedConstants(statement);
     }
 }
