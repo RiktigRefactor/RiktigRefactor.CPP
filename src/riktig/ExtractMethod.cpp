@@ -878,10 +878,9 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                           "differ at the new function.");
     }
     for (const auto &unit : translationUnits_) {
-        auto pragmas = unit.pragmaOperatorOffsets.find(file_);
-        if (pragmas != unit.pragmaOperatorOffsets.end() && llvm::any_of(pragmas->second, [&](unsigned offset) {
-                return functionBegin_ <= offset && offset < start_;
-            })) {
+        if (unitCovers(unit, file_) &&
+            codeReachesNames(unit.unit->getPreprocessor(), text_.substr(functionBegin_, start_ - functionBegin_),
+                             {"_Pragma", "__pragma"})) {
             breakPrecondition(codes::DirectiveInTheWay,
                               "A `_Pragma` operator, or a macro that can expand to one, is written between the start "
                               "of the enclosing function and the selection, so the compiler's state could differ at "

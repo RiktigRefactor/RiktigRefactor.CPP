@@ -138,7 +138,9 @@ runs:
           # - their inputs assume left-to-right argument evaluation, but the MSVC ABI evaluates right to left;
           # - the MSVC ABI returns a class from a member function, such as a lambda's call operator, through a pointer
           #   to where the caller wants it, so the object keeps its address;
-          # - MSVC treats a static const data member initialized in its class as a definition, so a reference to it links.
-          excluded=(--exclude-regex 'refuse/(first-argument-has-side-effect|arguments-with-side-effects)$|^extract-iife/refuse/object-returned-in-registers-keeps-its-address$|/constant-needs-no-definition$')
+          # - MSVC treats a static const data member initialized in its class as a definition, so a reference to it links;
+          # - the MSVC runtime calls the terminate handler for an exception that would leave a noexcept function before it
+          #   destroys any object, also one of a function called from there.
+          excluded=(--exclude-regex 'refuse/(first-argument-has-side-effect|arguments-with-side-effects)$|^extract-iife/refuse/object-returned-in-registers-keeps-its-address$|/constant-needs-no-definition$|/local-destroyed-while-leaving-noexcept-function$')
         fi
         mise exec -- ctest --test-dir build-release --output-on-failure --parallel "${excluded[@]}"

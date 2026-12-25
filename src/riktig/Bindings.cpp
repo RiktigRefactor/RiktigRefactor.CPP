@@ -475,29 +475,8 @@ void collectPreprocessorFacts(const Workspace &workspace, ASTUnit &unit, Transla
                 auto end = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(range.getEnd()));
                 if (begin && end && begin->file == end->file && workspace.contains(begin->file)) {
                     out.macroExpansionRanges[begin->file].emplace_back(begin->offset, end->offset + 1);
-                    if (unit.getLangOpts().MicrosoftExt) {
-                        out.pragmaOperatorOffsets[begin->file].push_back(begin->offset);
-                    }
                 }
             }
-        }
-    }
-    // The preprocessor lexes the string of a `_Pragma` operator from a buffer whose location is an expansion of the
-    // operator's.
-    for (unsigned index = 0; index < sourceManager.local_sloc_entry_size(); ++index) {
-        const auto &entry = sourceManager.getLocalSLocEntry(index);
-        if (!entry.isExpansion() || entry.getExpansion().isMacroArgExpansion()) {
-            continue;
-        }
-        auto start = entry.getExpansion().getExpansionLocStart();
-        bool invalid = false;
-        const char *spelling = sourceManager.getCharacterData(sourceManager.getSpellingLoc(start), &invalid);
-        if (invalid || !llvm::StringRef(spelling).starts_with("_Pragma")) {
-            continue;
-        }
-        auto written = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(start));
-        if (written && workspace.contains(written->file)) {
-            out.pragmaOperatorOffsets[written->file].push_back(written->offset);
         }
     }
     for (auto it = sourceManager.fileinfo_begin(); it != sourceManager.fileinfo_end(); ++it) {
