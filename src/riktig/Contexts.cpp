@@ -91,7 +91,7 @@ std::optional<RefusalReason> checkNotGenerated(const Workspace &workspace, const
             continue;
         }
         if (saysThatItIsGenerated(*text)) {
-            return makeRefusal(codes::GeneratedFile,
+            return makeRefusal(codes::GeneratedCode,
                                "`" + workspace.displayPath(file) +
                                    "` says that it is generated, so the change there would be lost.",
                                rangeOf(workspace, FileOffset{.file = file, .offset = 0}));

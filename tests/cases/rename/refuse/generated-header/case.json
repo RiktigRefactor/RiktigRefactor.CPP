@@ -2,7 +2,7 @@
   "options": {
     "newName": "reply"
   },
-  "refuse": "generated-file",
+  "refuse": "generated-code",
   "spec": [
     "C++ [lex.comment]"
   ]
