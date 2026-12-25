@@ -28,6 +28,7 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-slim
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -88,6 +89,8 @@ jobs:
             ext: tar.gz
     name: build ${{ matrix.os }}-${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
+    # On a cache miss, macOS builds LLVM from source, which takes hours.
+    timeout-minutes: ${{ matrix.os == 'macos' && 360 || 35 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -135,6 +138,7 @@ jobs:
     needs: [version, build]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
