@@ -532,9 +532,11 @@ struct StringFinder : clang::RecursiveASTVisitor<StringFinder> {
         auto location = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(expression->getBeginLoc()));
         if (location && workspace.contains(location->file)) {
             // The functions read the string up to its first null character.
-            found.push_back({.location = *location,
-                             .symbol = text.take_until([](char c) { return c == '\0'; }).str(),
-                             .lookedUpBy = lookedUpBy.str()});
+            found.push_back({
+                .location = *location,
+                .symbol = text.take_until([](char c) { return c == '\0'; }).str(),
+                .lookedUpBy = lookedUpBy.str(),
+            });
         }
     }
 
