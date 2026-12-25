@@ -17,7 +17,7 @@ It refuses (exit code 1) when, for example:
 ## Names in strings
 
 Strings are not renamed.
-The linker knows a global variable by its plain name, such as `counter`, and other functions and variables by a mangled name, such as `_ZN5Clock5hoursEv`, which holds the names of the class and namespaces around them and of the types of their parameters.
+The linker knows a global variable by its plain name, such as `counter` (Microsoft's by a mangled name, such as `?counter@@3HA`), and other functions and variables by a mangled name, such as `_ZN5Clock5hoursEv`, which holds the names of the class and namespaces around them and of the types of their parameters.
 A string with such a name that the program gives directly to one of the functions above is refused, and so is a constant that the compiler can work out.
 Any other string with the old one gives the warning `string-matches-old-name`, since it could reach such a function in a way that the tool does not follow.
 A string that only happens to equal the name of something the linker does not know, such as a local variable or a class, or knows by a mangled name, such as a function, gives neither.

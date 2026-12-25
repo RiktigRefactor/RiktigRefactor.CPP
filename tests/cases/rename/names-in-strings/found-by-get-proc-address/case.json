@@ -3,9 +3,11 @@
     "newName": "total"
   },
   "refuse": "dynamic-access-possible",
+  "notes": "`GetProcAddress` finds a symbol by its name as `dlsym` does. Microsoft's linker knows a variable by a mangled name. Elsewhere than on Windows, a function with that name looks the symbol up.",
+  "dynamicSymbols": "GetProcAddress",
+  "naiveShouldFail": true,
   "spec": [
     "C++ [basic.link]",
     "C++ [lex.string]"
-  ],
-  "notes": "`GetProcAddress` finds a symbol by its name as `dlsym` does."
+  ]
 }

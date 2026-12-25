@@ -102,9 +102,11 @@ CaseDefinition readCase(const std::string &caseDirectory) {
         }
         definition.compiler = Compiler::Gcc;
     }
-    if (object->getBoolean("dynamicSymbols").value_or(false)) {
+    if (auto lookup = object->getString("dynamicSymbols")) {
 #ifdef _WIN32
-        throw Skipped{"The case needs `dlsym`, which Windows does not have"};
+        if (*lookup == "dlsym") {
+            throw Skipped{"The case needs `dlsym`, which Windows does not have"};
+        }
 #else
         definition.linkArguments.push_back("-rdynamic");
 #endif

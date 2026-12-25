@@ -4,7 +4,7 @@
   },
   "refuse": "not-renameable",
   "naiveShouldFail": true,
-  "dynamicSymbols": true,
+  "dynamicSymbols": "dlsym",
   "spec": [
     "C++ [dcl.link]"
   ],

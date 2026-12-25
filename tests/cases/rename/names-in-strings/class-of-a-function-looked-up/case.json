@@ -4,7 +4,7 @@
   },
   "refuse": "dynamic-access-possible",
   "naiveShouldFail": true,
-  "dynamicSymbols": true,
+  "dynamicSymbols": "dlsym",
   "spec": [
     "C++ [basic.link]",
     "C++ [class.mfct]"

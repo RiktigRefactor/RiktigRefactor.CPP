@@ -2,7 +2,7 @@
   "options": {
     "newName": "total"
   },
-  "dynamicSymbols": true,
+  "dynamicSymbols": "dlsym",
   "spec": [
     "C++ [basic.link]",
     "C++ [lex.string]"

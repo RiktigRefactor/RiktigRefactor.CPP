@@ -23,7 +23,7 @@ Every input and expected file set is a complete program whose `main` returns non
 A case is compiled as C++20 unless its `case.json` has a `languageStandard`, such as `"c++14"`.
 It is compiled with clang unless its `case.json` has `"compiler": "gcc"`, for behavior that only the output of GCC shows; it is skipped where there is no GCC.
 Every `.cpp` file is compiled once, unless `case.json` has `commands`: a list of compilations, each with a `file` and optional `arguments` such as `["-DWIDE"]`, so a file can be compiled several times.
-A case with `"dynamicSymbols": true` is linked so that `dlsym` finds the symbols of the program itself; it is skipped on Windows.
+A case with `"dynamicSymbols"` set to `"dlsym"` or `"GetProcAddress"` is linked so that this function finds the symbols of the program itself; one with `"dlsym"` is skipped on Windows.
 The cursor is marked with `/*|*/` and a selection with `/*[*/` and `/*]*/`.
 To create the `expected/` directory for a new case, run the case once with `RIKTIG_WRITE_EXPECTED=1`, then read the output and confirm it is correct and behavior-preserving before keeping it.
 Edge cases set `"naiveShouldFail": true` so the tests prove the assertion can detect the problem: the deliberately naive implementation must produce a program that fails to compile or fails its assertion.
