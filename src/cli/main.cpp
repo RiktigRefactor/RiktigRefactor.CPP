@@ -143,7 +143,7 @@ struct Arguments {
 };
 
 int usageError(const llvm::Twine &message) {
-    llvm::errs() << message << "\n" << usage;
+    llvm::errs() << message << "\nRun `riktig-cpp --help` for usage.\n";
     return ExitError;
 }
 

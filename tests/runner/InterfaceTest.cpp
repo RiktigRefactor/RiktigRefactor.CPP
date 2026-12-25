@@ -298,6 +298,9 @@ void testCommandLine() {
     check(unknownOption.exitCode == 2 && llvm::StringRef(unknownOption.errors).contains("Unknown option --aply"),
           "an unknown option is a usage error: " + unknownOption.errors);
     check(!llvm::StringRef(unknownOption.errors).contains("This is a bug"), "and not a bug");
+    check(!llvm::StringRef(unknownOption.errors).contains("Usage:") &&
+              llvm::StringRef(unknownOption.errors).contains("riktig-cpp --help"),
+          "a mistake gets a hint to --help, not the whole usage: " + unknownOption.errors);
     check(run(workspace, {"skill", "--verbose"}).exitCode == 2, "an unknown option of skill");
     check(with({"--range", "1:5-1:10"}).exitCode == 2, "a cursor refactoring takes no range");
 
