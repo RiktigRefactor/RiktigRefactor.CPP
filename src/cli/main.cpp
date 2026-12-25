@@ -5,6 +5,7 @@
 #include "ReportIssue.h"
 #include "Results.h"
 #include "SkillText.h"
+#include "UnifiedDiff.h"
 
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/FormatVariadic.h"
@@ -14,7 +15,6 @@
 #include <map>
 #include <optional>
 #include <set>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -107,42 +107,6 @@ std::optional<Position> parsePosition(llvm::StringRef text) {
         return std::nullopt;
     }
     return position;
-}
-
-std::vector<std::string> splitLines(const std::string &text) {
-    std::vector<std::string> lines;
-    std::istringstream stream(text);
-    std::string line;
-    while (std::getline(stream, line)) {
-        lines.push_back(line);
-    }
-    return lines;
-}
-
-// One hunk per file, spanning the first to the last changed line.
-void printDiff(const std::string &displayPath, const std::string &before, const std::string &after) {
-    auto beforeLines = splitLines(before);
-    auto afterLines = splitLines(after);
-    size_t prefix = 0;
-    while (prefix < beforeLines.size() && prefix < afterLines.size() && beforeLines[prefix] == afterLines[prefix]) {
-        ++prefix;
-    }
-    size_t suffix = 0;
-    while (suffix < beforeLines.size() - prefix && suffix < afterLines.size() - prefix &&
-           beforeLines[beforeLines.size() - 1 - suffix] == afterLines[afterLines.size() - 1 - suffix]) {
-        ++suffix;
-    }
-    auto &out = llvm::outs();
-    out << "--- a/" << displayPath << "\n+++ b/" << displayPath << "\n";
-    size_t removed = beforeLines.size() - prefix - suffix;
-    size_t added = afterLines.size() - prefix - suffix;
-    out << "@@ -" << prefix + 1 << "," << removed << " +" << prefix + 1 << "," << added << " @@\n";
-    for (size_t index = prefix; index < prefix + removed; ++index) {
-        out << "-" << beforeLines[index] << "\n";
-    }
-    for (size_t index = prefix; index < prefix + added; ++index) {
-        out << "+" << afterLines[index] << "\n";
-    }
 }
 
 std::string describeLocation(const std::optional<FileRange> &location) {
@@ -385,7 +349,7 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
     printResult(result, json);
     if (!apply && !json) {
         for (const auto &file : *files) {
-            printDiff(file.displayPath, file.before, file.after);
+            printUnifiedDiff(llvm::outs(), file.displayPath, file.before, file.after);
         }
     }
     return ExitSuccess;

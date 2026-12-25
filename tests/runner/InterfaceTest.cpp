@@ -327,6 +327,34 @@ void testCommandLine() {
     check(run(workspace, {"explain-refusal", "nothing"}).exitCode == 2, "explain-refusal of an unknown code");
 }
 
+// A preview is a unified diff of the changed lines and three lines around them.
+void testPreview() {
+    TestWorkspace workspace;
+    std::string unchanged = "// 2\n// 3\n// 4\n// 5\n// 6\n// 7\n// 8\n// 9\n// 10\n";
+    write(workspace.main, "int twice(int value) { return value * 2; }\n" + unchanged + "int main() { return twice(0); }");
+    auto preview = run(workspace, {"rename", "--workspace", workspace.root, "--file", "main.cpp", "--at", "1:5",
+                                   "--new-name", "doubled", "--experimental"});
+    const char *expected = "--- a/main.cpp\n"
+                           "+++ b/main.cpp\n"
+                           "@@ -1,4 +1,4 @@\n"
+                           "-int twice(int value) { return value * 2; }\n"
+                           "+int doubled(int value) { return value * 2; }\n"
+                           " // 2\n"
+                           " // 3\n"
+                           " // 4\n"
+                           "@@ -8,4 +8,4 @@\n"
+                           " // 8\n"
+                           " // 9\n"
+                           " // 10\n"
+                           "-int main() { return twice(0); }\n"
+                           "\\ No newline at end of file\n"
+                           "+int main() { return doubled(0); }\n"
+                           "\\ No newline at end of file\n";
+    std::string output = llvm::StringRef(preview.output).str();
+    llvm::erase(output, '\r');
+    check(preview.exitCode == 0 && output == expected, "the preview shows only the changes: " + output);
+}
+
 // Creating a link needs a privilege on Windows that a test may not have.
 bool createLink(const std::string &target, const std::string &link) {
     std::error_code error;
@@ -433,6 +461,7 @@ int main(int argc, char **argv) {
     testToolCalls();
     testDeeplyNestedMessage();
     testCommandLine();
+    testPreview();
     testChangedFileIsNotWritten();
     testLinkOutOfTheWorkspaceIsNotWrittenThrough();
     testPrecompiledHeaderIsReadAsItsSource();

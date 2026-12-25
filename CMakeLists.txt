@@ -140,7 +140,7 @@ if(NOT RIKTIG_PACKAGE_VERSION)
 endif()
 target_compile_definitions(riktigrefactor-cpp PRIVATE RIKTIG_VERSION="${RIKTIG_PACKAGE_VERSION}")
 
-add_executable(riktig-cpp src/cli/main.cpp)
+add_executable(riktig-cpp src/cli/main.cpp src/cli/UnifiedDiff.cpp)
 target_include_directories(riktig-cpp PRIVATE ${CMAKE_BINARY_DIR}/generated)
 target_link_libraries(riktig-cpp PRIVATE riktigrefactor-cpp)
 
