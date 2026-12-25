@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true,
+  "dynamicSymbols": true,
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [expr.const]"
+  ],
+  "notes": "The compiler works out which string the call is given."
+}

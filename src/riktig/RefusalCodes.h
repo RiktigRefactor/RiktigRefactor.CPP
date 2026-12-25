@@ -17,6 +17,7 @@ inline constexpr const char *PreprocessorRegion = "preprocessor-region";
 inline constexpr const char *UnsupportedReference = "unsupported-reference";
 inline constexpr const char *ReferenceOutsideWorkspace = "reference-outside-workspace";
 inline constexpr const char *LinkerName = "linker-name";
+inline constexpr const char *DynamicAccessPossible = "dynamic-access-possible";
 inline constexpr const char *ContextsDiffer = "contexts-differ";
 inline constexpr const char *SeveralFileNames = "several-file-names";
 inline constexpr const char *GeneratedCode = "generated-code";
@@ -129,5 +130,6 @@ namespace riktig::warning_codes {
 
 inline constexpr const char *VisibleOutsideWorkspace = "visible-outside-workspace";
 inline constexpr const char *CommentLost = "comment-lost";
+inline constexpr const char *StringMatchesOldName = "string-matches-old-name";
 
 } // namespace riktig::warning_codes

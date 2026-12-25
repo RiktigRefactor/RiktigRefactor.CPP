@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "dynamic-access-possible",
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [lex.string]"
+  ],
+  "notes": "`GetProcAddress` finds a symbol by its name as `dlsym` does."
+}

@@ -6,6 +6,8 @@
 
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/Decl.h"
+#include "clang/AST/Expr.h"
+#include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/Basic/Builtins.h"
 #include "clang/Basic/CharInfo.h"
 #include "clang/Lex/MacroInfo.h"
@@ -217,6 +219,11 @@ std::optional<RefusalReason> checkEveryMentionIsUnderstood(const Workspace &work
     return std::nullopt;
 }
 
+// A mangled symbol, `_Z...`, holds the names of its function and scopes.
+static bool isMangledWith(llvm::StringRef symbol, const std::string &name) {
+    return symbol.contains("_Z") && symbol.contains(std::to_string(name.size()) + name);
+}
+
 std::optional<RefusalReason> checkNoLinkerTextNames(const Workspace &workspace, const TranslationUnitList &units,
                                                     const std::set<std::string> &names) {
     for (const auto &unit : units) {
@@ -226,9 +233,7 @@ std::optional<RefusalReason> checkNoLinkerTextNames(const Workspace &workspace, 
                 auto symbol = rest.take_while([](char c) { return clang::isAsciiIdentifierContinue(c); });
                 rest = rest.drop_front(symbol.size());
                 for (const auto &name : names) {
-                    // A mangled symbol, `_Z...` or `?...`, holds the names of its function and scopes.
-                    bool isMangled = symbol.contains("_Z") && symbol.contains(std::to_string(name.size()) + name);
-                    if (symbol == name || symbol == "_" + name || isMangled) {
+                    if (symbol == name || symbol == "_" + name || isMangledWith(symbol, name)) {
                         return makeRefusal(codes::LinkerName,
                                            "Assembler code, a label or an alias names the symbol `" + symbol.str() +
                                                "`, which the linker would then bind differently.",
@@ -436,6 +441,13 @@ static bool isLibrarySymbol(llvm::StringRef name) {
     return symbols.contains(name);
 }
 
+// The linker knows a variable of the global namespace by its plain name.
+static bool isPlainlyNamedVariable(const clang::NamedDecl *declaration) {
+    const auto *variable = llvm::dyn_cast<clang::VarDecl>(declaration);
+    return variable && variable->hasExternalFormalLinkage() &&
+           variable->getDeclContext()->getRedeclContext()->isTranslationUnit();
+}
+
 std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace, const TranslationUnitList &units,
                                                       const std::vector<const clang::NamedDecl *> &targets,
                                                       const std::set<std::string> &names) {
@@ -443,9 +455,7 @@ std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace
     std::set<std::string> targetUsrs;
     for (const auto *target : targets) {
         targetUsrs.insert(usrOf(target));
-        const auto *variable = llvm::dyn_cast<clang::VarDecl>(target);
-        if (variable && variable->hasExternalFormalLinkage() &&
-            variable->getDeclContext()->getRedeclContext()->isTranslationUnit()) {
+        if (isPlainlyNamedVariable(target)) {
             plainlyNamed = target;
         }
     }
@@ -482,6 +492,86 @@ std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace
         }
     }
     return std::nullopt;
+}
+
+namespace {
+
+// The strings written in the workspace, and those given to a function that finds a symbol by its name.
+struct StringFinder : clang::RecursiveASTVisitor<StringFinder> {
+    StringFinder(const Workspace &workspace, clang::ASTContext &context) : workspace(workspace), context(context) {}
+
+    [[nodiscard]] static bool shouldVisitTemplateInstantiations() { return true; }
+
+    // `__func__` holds the name as a string, which follows the rename.
+    static bool TraversePredefinedExpr(clang::PredefinedExpr * /*unused*/) { return true; }
+
+    bool VisitStringLiteral(clang::StringLiteral *literal) {
+        if (literal->getCharByteWidth() == 1) {
+            add(literal, literal->getBytes(), "");
+        }
+        return true;
+    }
+
+    bool VisitCallExpr(clang::CallExpr *call) {
+        const auto *callee = call->getDirectCallee();
+        if (!callee || !callee->isExternC() || !callee->getIdentifier() || call->getNumArgs() < 2 ||
+            !llvm::is_contained({"dlsym", "dlvsym", "GetProcAddress"}, callee->getName())) {
+            return true;
+        }
+        const auto *name = call->getArg(1);
+        if (!name->isValueDependent()) {
+            if (auto text = name->tryEvaluateString(context)) {
+                add(name, *text, callee->getName());
+            }
+        }
+        return true;
+    }
+
+    void add(const clang::Expr *expression, llvm::StringRef text, llvm::StringRef lookedUpBy) {
+        const auto &sourceManager = context.getSourceManager();
+        auto location = fileOffsetOf(sourceManager, sourceManager.getExpansionLoc(expression->getBeginLoc()));
+        if (location && workspace.contains(location->file)) {
+            // The functions read the string up to its first null character.
+            found.push_back({.location = *location,
+                             .symbol = text.take_until([](char c) { return c == '\0'; }).str(),
+                             .lookedUpBy = lookedUpBy.str()});
+        }
+    }
+
+    const Workspace &workspace;
+    clang::ASTContext &context;
+    std::vector<SymbolInString> found;
+};
+
+} // namespace
+
+std::vector<SymbolInString> symbolsInStrings(const Workspace &workspace, const TranslationUnitList &units,
+                                             const std::vector<const clang::NamedDecl *> &targets,
+                                             const std::string &oldName, const std::string &newName) {
+    // Nothing finds a symbol without external linkage by its name.
+    if (llvm::none_of(targets, [](const auto *target) { return target->hasExternalFormalLinkage(); })) {
+        return {};
+    }
+    bool isPlainlyNamed = llvm::any_of(targets, isPlainlyNamedVariable);
+    auto isSymbolWith = [&](llvm::StringRef symbol, const std::string &name) {
+        // Microsoft's mangled symbols start with `?`, and end each name with `@`.
+        return (isPlainlyNamed && symbol == name) || (symbol.starts_with("_Z") && isMangledWith(symbol, name)) ||
+               (symbol.starts_with("?") && symbol.contains(name + "@"));
+    };
+    std::vector<SymbolInString> result;
+    std::set<std::pair<FileOffset, std::string>> seen;
+    for (const auto &unit : units) {
+        StringFinder finder(workspace, unit.unit->getASTContext());
+        finder.TraverseDecl(unit.unit->getASTContext().getTranslationUnitDecl());
+        for (auto &string : finder.found) {
+            string.isOldName = isSymbolWith(string.symbol, oldName);
+            if ((string.isOldName || isSymbolWith(string.symbol, newName)) &&
+                seen.emplace(string.location, string.lookedUpBy).second) {
+                result.push_back(std::move(string));
+            }
+        }
+    }
+    return result;
 }
 
 } // namespace riktig

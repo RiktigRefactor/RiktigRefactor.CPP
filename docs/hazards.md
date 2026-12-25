@@ -49,7 +49,8 @@ Cases: `name/has-a-role-by-convention`, `name/serialization-hook`, `name/keyword
 
 ## [H-6](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-6-names-in-strings): Names in strings
 
-**Cannot arise**: no string names a C++ function at run time.
+**Cannot arise** for a `static` function, which nothing finds by a string at run time.
+**Limitation**: a string that is the mangled name of a new member function, which the program gives to a function such as `dlsym`, would find it.
 A name that a macro could turn into a string is **Refused**: the new name may not be a macro argument or be in a directive.
 Cases: `name/is-a-macro`.
 
