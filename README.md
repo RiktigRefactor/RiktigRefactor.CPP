@@ -33,6 +33,8 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
     * [Return from Each Branch](#return-from-each-branch)
     * [Unroll Loop](#unroll-loop)
   * [Using it](#using-it)
+    * [Install](#install)
+    * [Run](#run)
     * [AI agents](#ai-agents)
   * [Reporting issues](#reporting-issues)
   * [Building and testing](#building-and-testing)<!-- endToc -->
@@ -519,6 +521,16 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 
 ## Using it
 
+### Install
+
+Each [GitHub release](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases) has an archive for Linux, macOS and Windows, on x64 and arm64.
+All the releases so far are prereleases.
+Download the archive for your system, unpack it, and put its `bin` directory on your `PATH`.
+Keep `bin` and `lib` together: the tool finds clang's built-in headers in `lib`.
+The standard library and other headers that your code includes must be installed, as for compiling it.
+
+### Run
+
 ```shell
 riktig-cpp rename --workspace build/compile_commands.json --file src/foo.cpp --at 12:5 --new-name count --experimental
 ```
@@ -553,4 +565,4 @@ It changes nothing, and asks the npm registry whether a newer version exists.
 ./build-and-test
 ```
 
-For more information, see See [CONTRIBUTING.md](CONTRIBUTING.md).
+For more information, see [CONTRIBUTING.md](CONTRIBUTING.md).
