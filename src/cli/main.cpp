@@ -347,6 +347,9 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
         }
     }
     printResult(result, json);
+    if (apply && !json && !files->empty()) {
+        llvm::outs() << "applied changes to " << files->size() << " file(s)\n";
+    }
     if (!apply && !json) {
         for (const auto &file : *files) {
             printUnifiedDiff(llvm::outs(), file.displayPath, file.before, file.after);

@@ -325,6 +325,11 @@ void testCommandLine() {
     auto explained = run(workspace, {"explain-refusal", "comment-lost", "--json"});
     check(explained.exitCode == 0 && llvm::json::parse(explained.output), "explain-refusal --json");
     check(run(workspace, {"explain-refusal", "nothing"}).exitCode == 2, "explain-refusal of an unknown code");
+
+    write(workspace.main, Program);
+    auto applied = with({"--at", "1:5", "--apply"});
+    check(applied.exitCode == 0 && llvm::StringRef(applied.output).trim() == "applied changes to 1 file(s)",
+          "--apply says how many files changed: " + applied.output);
 }
 
 // A preview is a unified diff of the changed lines and three lines around them.
