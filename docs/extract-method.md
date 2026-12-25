@@ -57,12 +57,15 @@ It refuses whatever Extract Non-capturing Lambda / IIFE refuses, and also when:
 - the enclosing function is a template or a member of a class template, is defined by a macro, is a friend defined in a class, is in a linkage specification such as `extern "C"`, is a member of a local class, or has an attribute the tool does not know to leave the body alone;
 - the new function would be a `static` function in a header, where every translation unit would get its own copy;
 - the selection uses something declared in the enclosing function that is not a variable passed as a parameter: a static local, a local type or enumerator, a local `using`, or a function declared after the place of the new function;
+- the selection uses a block-scope declaration of a function or variable, such as `void g(double);`, which hides other declarations of its name in the enclosing function;
+- a parameter or the result of a new member defined in the class has a member type that the class declares after the enclosing function, which only the bodies of its members see there;
 - the selection uses a member that the enclosing function may only use as a friend;
-- a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection, in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
-- the selection initializes a constant, and the new function is not `constexpr`;
+- a `#pragma` or another directive is written directly before the enclosing function, between its start and the selection (there also a `_Pragma` operator, or a macro that expands to one), in the body of the class that gets the declaration, or in the class body before an enclosing function defined there;
+- the selection initializes a constant, or is, or is an operand of, a constant that braces narrow, and the new function is not `constexpr`;
 - the selection could be evaluated at compile time where it is, and the tool can't tell that every compiler accepts the new function as `constexpr`: every path through it uses what compilers evaluate only as an extension, such as `strlen` or a `const double`, or reaches a call of a function that is not `constexpr` under a condition the compiler knows, or, in a `constexpr` function, only assigns to a global variable; or the language is C++11 and the new function has no result;
 - the selection is in a lambda that captures `*this` by copy;
-- the selection uses the enclosing function, and its return type is deduced.
+- the selection uses the enclosing function, and its return type is deduced;
+- the new function's return type would be `auto` or `decltype(auto)`, and the code is C++11 or earlier.
 
 After extracting, it re-parses the workspace and checks that the result compiles, that every name binds as before (with the outer variables now binding to the parameters), that the call reaches the new function and has the selection's type and value category, that the new function has internal linkage or is a private, non-virtual member that overrides nothing, and that no other name binds to it, that a `constexpr` new function can be a constant, and that no variable of the workspace went from constant to dynamic initialization.
 
