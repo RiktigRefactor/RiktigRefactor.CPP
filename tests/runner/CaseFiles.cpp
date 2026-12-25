@@ -146,7 +146,8 @@ void writeCompileCommands(const std::string &workspaceDirectory, const std::stri
 bool isGccAvailable() { return !llvm::StringRef(RIKTIG_TEST_GXX).empty(); }
 
 ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
-                           Compiler compiler, const std::vector<CompileEntry> &entries) {
+                           Compiler compiler, const std::vector<CompileEntry> &entries,
+                           const std::vector<std::string> &linkArguments) {
     const std::string program = compiler == Compiler::Gcc ? RIKTIG_TEST_GXX : RIKTIG_TEST_CXX;
     ProgramOutcome outcome;
     std::string executable = workspaceDirectory + ".program";
@@ -173,6 +174,7 @@ ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::str
         }
         linking.push_back(object);
     }
+    linking.insert(linking.end(), linkArguments.begin(), linkArguments.end());
     if (!compile(linking)) {
         return outcome;
     }
