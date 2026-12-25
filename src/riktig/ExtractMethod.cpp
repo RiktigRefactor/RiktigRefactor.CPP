@@ -913,6 +913,7 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
         // Only the bodies of the members of a class see the whole class; the new function's declaration sees the
         // class's member types declared before it.
         std::vector<QualType> declaredTypes;
+        declaredTypes.reserve(passedVariables_.size());
         for (const auto *variable : passedVariables_) {
             declaredTypes.push_back(variable->getType());
         }
@@ -1050,8 +1051,21 @@ std::optional<RefusalReason> MethodPlanner::checkName() {
             return makeRefusal(codes::MacroInvolved, "`" + newName_ + "` is the name of a macro.", selectionRange(),
                                "Choose another name.");
         }
-        for (const char *keyword : {"private", "protected", "public", "static", "inline", "constexpr", "consteval",
-                                    "auto", "decltype", "return", "void", "const", "volatile"}) {
+        for (const char *keyword : {
+                 "private",
+                 "protected",
+                 "public",
+                 "static",
+                 "inline",
+                 "constexpr",
+                 "consteval",
+                 "auto",
+                 "decltype",
+                 "return",
+                 "void",
+                 "const",
+                 "volatile",
+             }) {
             if (unit->macroNames.contains(keyword)) {
                 return makeRefusal(codes::MacroInvolved,
                                    std::string("`") + keyword +
