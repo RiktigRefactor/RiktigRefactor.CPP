@@ -166,8 +166,10 @@ ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::str
             continue;
         }
         auto object = workspaceDirectory + "." + std::to_string(linking.size()) + ".o";
-        std::vector<std::string> compiling{program, "-std=" + languageStandard, "-w", "-c", source, "-o", object};
+        // The arguments come before the source, as in compile_commands.json, since `-x c` holds for what follows it.
+        std::vector<std::string> compiling{program, "-std=" + languageStandard, "-w"};
         compiling.insert(compiling.end(), entry.arguments.begin(), entry.arguments.end());
+        compiling.insert(compiling.end(), {"-c", source, "-o", object});
         if (!compile(compiling)) {
             return outcome;
         }

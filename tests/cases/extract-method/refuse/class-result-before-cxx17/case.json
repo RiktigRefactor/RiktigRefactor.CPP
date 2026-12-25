@@ -4,13 +4,18 @@
   },
   "refuse": "temporary-lifetime",
   "naiveShouldFail": true,
-  "compileArguments": [
-    "-std=c++14",
-    "-fno-elide-constructors"
-  ],
   "spec": [
     "C++ [class.copy.elision]",
     "C++ [stmt.return]"
   ],
-  "notes": "Before C++17, returning a class prvalue may move it, and does with `-fno-elide-constructors`; the new function would add a move and a destructor call. C++17 constructs the result in place."
+  "notes": "Before C++17, returning a class prvalue may move it, and does with `-fno-elide-constructors`; the new function would add a move and a destructor call. C++17 constructs the result in place.",
+  "languageStandard": "c++14",
+  "commands": [
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-fno-elide-constructors"
+      ]
+    }
+  ]
 }
