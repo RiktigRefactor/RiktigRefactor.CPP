@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "addToSeen"
+  },
+  "spec": [
+    "C++ [basic.indet]",
+    "C++ [dcl.fct]"
+  ],
+  "notes": "`value` has no value when `present` is false, and the selection then does not read it. Copying it into a parameter would, which is undefined; only `-fsanitize=memory` shows it, so expected/ shows the reference."
+}

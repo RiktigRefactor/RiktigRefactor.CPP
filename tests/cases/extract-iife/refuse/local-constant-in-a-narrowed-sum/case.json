@@ -1,5 +1,5 @@
 {
-  "refuse": "unsupported-context",
+  "refuse": "target-typed-expression",
   "naiveShouldFail": true,
   "spec": [
     "C++ [dcl.init.list]",

@@ -565,6 +565,14 @@ class SelectionAnalyzer : public RecursiveASTVisitor<SelectionAnalyzer> {
                                            "parameter's type could differ from the variable's.",
                                        reference->getLocation());
         }
+        if (isNarrowedByListInitialization(context_, reference)) {
+            planner_.breakPrecondition(codes::TargetTypedExpression,
+                                       "`" + variable->getNameAsString() +
+                                           "` is part of a constant that braces narrow, which they allow only for a "
+                                           "constant; in the new " +
+                                           planner_.callable() + " it would be a parameter, which is not one.",
+                                       reference->getLocation());
+        }
         if (constantDepth_ > 0) {
             planner_.breakPrecondition(codes::ConstantEvaluation,
                                        "`" + variable->getNameAsString() +
@@ -1585,19 +1593,12 @@ void SelectionAnalysis::analyzeVariables() {
             }
         }
     }
-    // A constant evaluation can't copy a variable that has no value yet, on a path where the selection does not read
-    // it.
-    auto mayHaveNoValueInAConstantEvaluation = [&](const VarDecl *variable) {
-        return enclosingFunction_ && enclosingFunction_->isConstexpr() && !isa<ParmVarDecl>(variable) &&
-               !variable->hasInit();
-    };
     passedVariables_ = analyzer.variables;
     for (const auto *variable : passedVariables_) {
         ExtractedParameter parameter;
         parameter.variable = variable;
         parameter.byReference = !isScalarPassedByValueSafely(variable) || aliases.aliased.contains(variable) ||
-                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable) ||
-                                mayHaveNoValueInAConstantEvaluation(variable);
+                                analyzer.notOnlyRead.contains(variable) || referredToByTheResult.contains(variable);
         auto declaration = typeForParameter(variable, parameter.byReference);
         if (!declaration) {
             breakPrecondition(codes::TypeNotNameable,
