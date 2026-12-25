@@ -36,7 +36,7 @@ std::vector<DiffLine> diffLines(llvm::ArrayRef<llvm::StringRef> before, llvm::Ar
     int oldSize = static_cast<int>(before.size());
     int newSize = static_cast<int>(after.size());
     int limit = oldSize + newSize;
-    std::vector<int> furthest(2 * limit + 3, 0);
+    std::vector<int> furthest((2 * limit) + 3, 0);
     auto on = [&](int diagonal) -> int & { return furthest[diagonal + limit + 1]; };
     // trace[edits] holds the diagonals -edits to edits as they were after that many edits.
     std::vector<std::vector<int>> trace;
@@ -79,7 +79,7 @@ std::vector<DiffLine> diffLines(llvm::ArrayRef<llvm::StringRef> before, llvm::Ar
     while (x > 0) {
         script.push_back({.kind = ' ', .text = before[--x]});
     }
-    std::reverse(script.begin(), script.end());
+    std::ranges::reverse(script);
     // Within a run of changes, the removed lines come first.
     for (auto start = script.begin(); start != script.end();) {
         auto end = std::find_if(start, script.end(), [](const DiffLine &line) { return line.kind == ' '; });
@@ -116,7 +116,7 @@ void printUnifiedDiff(llvm::raw_ostream &out, llvm::StringRef path, llvm::String
         }
         // A hunk goes on while the next change is near enough for the two contexts to touch.
         int lastChange = index;
-        for (int next = index + 1; next < size && next - lastChange <= 2 * ContextLines + 1; ++next) {
+        for (int next = index + 1; next < size && next - lastChange <= (2 * ContextLines) + 1; ++next) {
             if (script[next].kind != ' ') {
                 lastChange = next;
             }

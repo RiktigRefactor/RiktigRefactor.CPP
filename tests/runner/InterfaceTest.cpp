@@ -339,7 +339,8 @@ void testCommandLine() {
 void testPreview() {
     TestWorkspace workspace;
     std::string unchanged = "// 2\n// 3\n// 4\n// 5\n// 6\n// 7\n// 8\n// 9\n// 10\n";
-    write(workspace.main, "int twice(int value) { return value * 2; }\n" + unchanged + "int main() { return twice(0); }");
+    write(workspace.main,
+          "int twice(int value) { return value * 2; }\n" + unchanged + "int main() { return twice(0); }");
     auto preview = run(workspace, {"rename", "--workspace", workspace.root, "--file", "main.cpp", "--at", "1:5",
                                    "--new-name", "doubled", "--experimental"});
     const char *expected = "--- a/main.cpp\n"
