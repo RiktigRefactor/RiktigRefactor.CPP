@@ -2,23 +2,23 @@
 
 ## Remaining work
 
+- A compile database that names `g++`, `c++`, a link elsewhere, or a missing compiler can be read with another GCC's headers (GCC 12 instead of 14 in the `gcc:14` image): resolve the compiler, and refuse if it is not found.
 - Rename refuses `preprocessor-region` when the name also appears in a region that conditional compilation skips (`absl::Duration` in abseil-cpp), so the 100k performance project renames `absl::TimeZone`.
   A rename in abseil-cpp (161 translation units) was killed for lack of memory on a 7 GB machine, so the benchmark needs the 16 GB CI runner for it; reduce the tool's memory use to run it locally.
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): check on a clean machine that the release archives (static LLVM and clang) run with nothing installed.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
 - Proceed with `allowCallerInfoChanges`, with a warning at each affected call: every refactoring but Rename accepts the option, and still refuses `__PRETTY_FUNCTION__` and `std::source_location`.
 - Extract Constant and Extract Variable: take `additionalOccurrences` (`--also`).
-- Generate commit messages (`--commit-message`, `--commit`, the result's `commit`), and add batch mode (the `batch` command and MCP tool).
 - Move Static Member can't name a target in an unnamed namespace, and refuses it as `invalid-target`.
 - Rename knows the symbols of the C library from clang's builtins and a list in `NameChecks.cpp`; a global variable that takes the name of a symbol in another library that no header in the program declares is not refused.
 - Answer the hazard catalogue in `docs/hazards.md` for the refactorings other than Extract Method.
 - Run the every-place tests (`RIKTIG_EVERY_PLACE=1`) after the changes to Extract Method and Extract Non-capturing Lambda / IIFE.
-- Switch prerelease versions from `-main.N` to `-ci.N` right after a version bump, not before: `-ci.9` sorts before `-main.8`.
 - MCP: a call that never ends blocks the server, as with code on which clang itself never finishes.
   A thread can't be stopped safely from outside, so a time limit needs each call to run in a process of its own.
 - A file without an include guard that one translation unit compiles more than once is refused (`contexts-differ`), also where the code means the same each time.
   Rename accepts it.
 - Refuse a precompiled header with a true reason, or read it, when `-include-pch` has no `-include` of its header beside it: today it is `input-has-errors`.
-- Look for a function's mangled name in string literals (`dlsym`) when it is renamed.
+- Rename does not check whether the old name is in a string literal used for lookup, such as with `dlsym`; found by reading the code, not reproduced.
+  Look for a function's mangled name too.
 - Make Method Static in a header refuses `binding-would-change` when some translation units see a forward declaration of the class first (`struct Mark;` in yaml-cpp), as the inserted class name then binds to a declaration at another place.
 - A selection in a header that 35 translation units read (yaml-cpp) takes about a quarter longer and a third more memory, because it is analyzed in each: reuse what two contexts have in common.
