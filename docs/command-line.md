@@ -50,7 +50,7 @@ When the tool crashes, its error output ends with a line pointing to this comman
 
 ## Doctor
 
-`riktig-cpp doctor [--workspace build/compile_commands.json] [--json]` reports whether the tool can refactor in a workspace: the tool, OS and runtime, whether npm has a newer version, whether `compile_commands.json` loads, the refactorings, git, and, under Claude Code (`CLAUDECODE=1`), whether the skill can be found.
+`riktig-cpp doctor [--workspace build/compile_commands.json] [--json]` reports whether the tool can refactor in a workspace: the tool, OS and runtime, whether npm has a newer version (`riktig-cpp` is not on npm yet, which it says), whether `compile_commands.json` loads, the refactorings, git, and, under Claude Code (`CLAUDECODE=1`), whether the skill can be found.
 It changes nothing, and exits 2 only when the workspace does not load.
 The newer-version check needs `curl`, and is skipped when `CI`, `NO_UPDATE_NOTIFIER` or `RIKTIG_NO_UPDATE_CHECK` is set, or for a build from source.
 

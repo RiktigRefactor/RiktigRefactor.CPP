@@ -184,6 +184,10 @@ int main(int argc, char **argv) {
             return llvm::createStringError(std::errc::io_error, "connection refused");
         };
         record("an unreachable registry", runDoctor(machine, std::nullopt), {"Newer version"});
+        machine.fetchDistTags = []() -> DistTags {
+            return llvm::createStringError(std::errc::io_error, "curl: (22) The requested URL returned error: 404");
+        };
+        record("a tool that is not on npm", runDoctor(machine, std::nullopt), {"Newer version"});
         for (const char *variable : {"CI", "NO_UPDATE_NOTIFIER", "RIKTIG_NO_UPDATE_CHECK"}) {
             Machine skipping = machine;
             skipping.variables[variable] = "1";

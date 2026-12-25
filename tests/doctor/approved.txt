@@ -211,6 +211,11 @@ Newer version
   could not ask the npm registry: connection refused
 
 
+=== a tool that is not on npm (exit code 0) ===
+Newer version
+  not checked: riktig-cpp is not on npm yet; see https://github.com/RiktigRefactor/riktigrefactor.cpp/releases
+
+
 === skipped because CI is set (exit code 0) ===
 Newer version
   not checked: CI is set

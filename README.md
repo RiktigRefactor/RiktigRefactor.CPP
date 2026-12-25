@@ -557,7 +557,8 @@ It sends nothing: fill it in, cut the case down to a small standalone program, a
 AI agents should show the person the complete text and file it only with their approval.
 
 Run `riktig-cpp doctor --workspace build/compile_commands.json` to check that the tool can work in a workspace, and why not.
-It changes nothing, and asks the npm registry whether a newer version exists.
+It changes nothing.
+`riktig-cpp` is not on npm yet, so `doctor` can't tell whether a newer version exists: look at the [releases](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases).
 
 ## Building and testing
 

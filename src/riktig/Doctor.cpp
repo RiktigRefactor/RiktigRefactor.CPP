@@ -151,10 +151,17 @@ void checkNewerVersion(DoctorReport &report) {
     }
     auto distTags = environment.fetchDistTags();
     if (!distTags) {
-        report.newerVersion = {
-            .status = "error",
-            .detail = "could not ask the npm registry: " + llvm::toString(distTags.takeError()),
-        };
+        auto problem = llvm::toString(distTags.takeError());
+        // What curl says when the registry has no such package.
+        if (llvm::StringRef(problem).ends_with("error: 404")) {
+            report.newerVersion = {
+                .status = skipped,
+                .detail = std::string("not checked: ") + ToolName +
+                          " is not on npm yet; see https://github.com/RiktigRefactor/riktigrefactor.cpp/releases",
+            };
+            return;
+        }
+        report.newerVersion = {.status = "error", .detail = "could not ask the npm registry: " + problem};
         return;
     }
     if (auto newer = newerVersionOf(environment.toolVersion, *distTags)) {
