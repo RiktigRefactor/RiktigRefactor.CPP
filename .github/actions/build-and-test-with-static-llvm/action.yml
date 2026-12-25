@@ -39,6 +39,8 @@ runs:
       with:
         # The action installs with --locked wherever there is a lock file.
         install: ${{ !(inputs.os == 'windows' && inputs.arch == 'arm64') }}
+        # The macOS and Windows tool caches crowded the static LLVM cache out of the repository's cache limit.
+        cache: ${{ inputs.os == 'linux' }}
     - name: Install cmake and ninja (Windows on Arm)
       if: inputs.os == 'windows' && inputs.arch == 'arm64'
       shell: bash
