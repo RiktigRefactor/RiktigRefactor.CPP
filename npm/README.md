@@ -3,6 +3,7 @@
 Behavior-preserving refactorings for C++, built for AI agents.
 When it cannot prove that a change is safe, it refuses with a reason.
 Every refactoring is still experimental.
+The releases so far are all prereleases.
 
 ```shell
 npm install --global riktig-cpp

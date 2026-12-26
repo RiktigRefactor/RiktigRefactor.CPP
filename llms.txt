@@ -3,7 +3,7 @@
 > riktig-cpp makes behavior-preserving refactorings of C++, and refuses when it cannot prove that a change is safe.
 
 Install: `npm install --global riktig-cpp`, or run it as `npx -y riktig-cpp`.
-It is not on npm yet: until it is, take an archive from <https://github.com/RiktigRefactor/RiktigRefactor.CPP/releases>.
+The releases so far are all prereleases. Without npm, take an archive from <https://github.com/RiktigRefactor/RiktigRefactor.CPP/releases>.
 Run `riktig-cpp skill` for the instructions for AI agents.
 Start the MCP server, on stdio, with `riktig-cpp mcp`.
 
