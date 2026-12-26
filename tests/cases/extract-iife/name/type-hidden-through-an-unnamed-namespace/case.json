@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [namespace.udir]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The nominated namespace has the other `Count` in an unnamed namespace, so the parameter's type is written as `::Count`."
+}

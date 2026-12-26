@@ -834,8 +834,21 @@ std::optional<std::string> nameOfSpecialization(ASTContext &context,
     return written;
 }
 
+// Whether a name in the namespace, or in one that it reaches by using-directives, as it does an unnamed namespace, is
+// one that `isOther` accepts.
+bool namespaceFinds(const DeclContext *space, const IdentifierInfo *name,
+                    const std::function<bool(const NamedDecl *)> &isOther, std::set<const DeclContext *> &visited) {
+    if (!visited.insert(space->getPrimaryContext()).second) {
+        return false;
+    }
+    return llvm::any_of(space->lookup(DeclarationName(name)), isOther) ||
+           llvm::any_of(space->using_directives(), [&](const UsingDirectiveDecl *directive) {
+               return namespaceFinds(directive->getNominatedNamespace(), name, isOther, visited);
+           });
+}
+
 // A declaration that `name` finds in the scope other than `meant`, also through a base class of a class, a
-// using-directive in a namespace, or anywhere in the body of a function.
+// using-directive, or anywhere in the body of a function.
 bool scopeFindsOtherThan(const DeclContext *scope, const IdentifierInfo *name, const NamedDecl *meant) {
     auto isOther = [&](const NamedDecl *found) {
         if (const auto *shadow = dyn_cast<UsingShadowDecl>(found)) {
@@ -846,11 +859,17 @@ bool scopeFindsOtherThan(const DeclContext *scope, const IdentifierInfo *name, c
         }
         return found->getCanonicalDecl() != meant->getCanonicalDecl();
     };
+    std::set<const DeclContext *> visited;
     if (const auto *function = dyn_cast<FunctionDecl>(scope)) {
         struct Finder : RecursiveASTVisitor<Finder> {
             const IdentifierInfo *name = nullptr;
             std::function<bool(const NamedDecl *)> isOther;
+            std::set<const DeclContext *> visited;
             bool found = false;
+            bool VisitUsingDirectiveDecl(UsingDirectiveDecl *directive) {
+                found = found || namespaceFinds(directive->getNominatedNamespace(), name, isOther, visited);
+                return true;
+            }
             bool VisitNamedDecl(NamedDecl *declaration) {
                 found = found || (declaration->getIdentifier() == name && isOther(declaration));
                 return true;
@@ -864,13 +883,16 @@ bool scopeFindsOtherThan(const DeclContext *scope, const IdentifierInfo *name, c
     if (!isa<NamespaceDecl, CXXRecordDecl>(scope)) {
         return false;
     }
+    if (isa<NamespaceDecl>(scope)) {
+        return namespaceFinds(scope, name, isOther, visited);
+    }
     auto findsOther = [&](const DeclContext *context) {
         return llvm::any_of(context->lookup(DeclarationName(name)), isOther);
     };
     if (findsOther(scope)) {
         return true;
     }
-    if (const auto *record = dyn_cast<CXXRecordDecl>(scope); record && record->hasDefinition()) {
+    if (const auto *record = cast<CXXRecordDecl>(scope); record->hasDefinition()) {
         bool found = false;
         record->getDefinition()->forallBases([&](const CXXRecordDecl *base) {
             found = found || findsOther(base);
@@ -878,9 +900,7 @@ bool scopeFindsOtherThan(const DeclContext *scope, const IdentifierInfo *name, c
         });
         return found;
     }
-    return llvm::any_of(scope->using_directives(), [&](const UsingDirectiveDecl *directive) {
-        return directive->getNominatedNamespace() && findsOther(directive->getNominatedNamespace());
-    });
+    return false;
 }
 
 // A type written out in full names each entity it is made of qualified from the global namespace, but without the
@@ -1680,6 +1700,25 @@ std::optional<RefusalReason> SelectionAnalysis::analyzeSelection() {
     checkUnwindingInFunctionThatDoesNotThrow();
     analyzeVariables();
     checkReturns();
+    return std::nullopt;
+}
+
+std::optional<std::string> SelectionAnalysis::problemWithParameterTypes(const FunctionDecl *newCallable) const {
+    if (newCallable->getNumParams() != parameters_.size()) {
+        return "The new " + callable_ + " has another number of parameters.";
+    }
+    for (size_t index = 0; index < parameters_.size(); ++index) {
+        auto type = parameters_[index].variable->getType().getNonReferenceType();
+        if (parameters_[index].byReference) {
+            type = context_->getLValueReferenceType(type);
+        }
+        auto expected = type.getCanonicalType().getAsString();
+        auto actual = newCallable->getParamDecl(index)->getType().getCanonicalType().getAsString();
+        if (expected != actual) {
+            return "The parameter `" + parameters_[index].variable->getNameAsString() + "` has the type " + actual +
+                   " instead of " + expected + ".";
+        }
+    }
     return std::nullopt;
 }
 

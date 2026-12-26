@@ -25,3 +25,5 @@
   Accepting it needs a definition in the workspace, the checks that a global variable gets for its plain name, and a look at assembler files, linker scripts and `.def` files.
 - Make Method Static in a header refuses `binding-would-change` when some translation units see a forward declaration of the class first (`struct Mark;` in yaml-cpp), as the inserted class name then binds to a declaration at another place.
 - A selection in a header that 35 translation units read (yaml-cpp) takes about a quarter longer and a third more memory, because it is analyzed in each: reuse what two contexts have in common.
+- `__builtin_constant_p` of a const variable can change with GCC at `-O0`: GCC works out `x * 0`, `x - x` or `x ? 4 : 4` of a variable, and clang, whose evaluator the tool asks, does not.
+  Seen with Inline Function, Extract Method and Extract Non-capturing Lambda / IIFE.
