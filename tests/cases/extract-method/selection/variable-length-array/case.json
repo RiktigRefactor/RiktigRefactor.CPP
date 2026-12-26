@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "firstPlusOne"
+  },
+  "refuse": "type-not-nameable",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.array]"
+  ],
+  "notes": "A variable-length array, a GNU extension, has a type that names the local variable that sizes it, which a parameter type can't do."
+}

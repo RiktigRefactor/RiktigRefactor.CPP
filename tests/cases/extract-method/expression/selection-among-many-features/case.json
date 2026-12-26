@@ -1,0 +1,14 @@
+{
+  "options": {
+    "newName": "weightAt"
+  },
+  "spec": [
+    "C++ [class.mfct]",
+    "C++ [dcl.constexpr]",
+    "C++ [class.bit]",
+    "C++ [except.handle]",
+    "C++ [stmt.switch]",
+    "C++ [expr.prim.lambda]"
+  ],
+  "notes": "A program that mixes members, a private alias, a bit-field, a constexpr function that calls a function that is not constexpr on one path, a lambda, a switch and exceptions, for the every-place test to try the refactoring among them."
+}

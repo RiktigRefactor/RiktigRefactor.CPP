@@ -1,0 +1,10 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.array]",
+    "C++ [expr.const]",
+    "C++ [basic.type.qualifier]"
+  ],
+  "notes": "`length`, a `const double` initialized by a variable that is not const, is not folded, and `buffer` is a variable-length array, whose size `__builtin_object_size` does not know. With `3.0 + 4.0` written out, clang works out the value of `length` and folds `(int)length` into a constant, as an extension."
+}

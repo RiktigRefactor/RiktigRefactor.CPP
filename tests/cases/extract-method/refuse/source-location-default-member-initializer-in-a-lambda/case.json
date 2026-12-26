@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "lambdaName"
+  },
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [support.srcloc.cons]",
+    "C++ [dcl.init.aggr]",
+    "C++ [class.mem]"
+  ],
+  "notes": "`std::source_location::current()` in a default member initializer gives the place of the aggregate initialization that uses it, here in a lambda in `main`, whose name the function name includes."
+}

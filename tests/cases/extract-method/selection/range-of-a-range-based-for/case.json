@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "values"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [stmt.ranged]"
+  ],
+  "notes": "A range-based `for` binds its range to a variable it declares where the range is written, which the tool does not follow."
+}

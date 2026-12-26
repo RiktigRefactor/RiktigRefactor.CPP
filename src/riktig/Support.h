@@ -43,13 +43,50 @@ bool mentionsIdentifier(const std::string &text, const std::string &name);
 // The expression without implicit conversions, parentheses and temporaries around it.
 const clang::Expr *withoutImplicit(const clang::Expr *expression);
 
-// A floating-point multiplication, under parentheses, signs and casts.
+// A floating-point multiplication, or an expression that gives one's value as its own: under what clang looks through
+// when it ignores parentheses (`__extension__`, `_Generic`, `__builtin_choose_expr`), casts, signs, `__real__`, a
+// braced initializer of one value, the right operand of a comma and the branches of a conditional expression.
 bool isFloatingPointMultiplication(const clang::Expr *expression);
 
-// The expression is an operand of an addition or subtraction, under parentheses, signs and casts. A compiler that
-// contracts floating-point arithmetic may fuse a multiplication there with the addition into one multiply-add, rounded
-// once; a call or a variable between them keeps them apart, rounded twice.
+// The expression is an operand of an addition or subtraction, or gives its value to one through the expressions that
+// isFloatingPointMultiplication looks through. A compiler that contracts floating-point arithmetic may fuse a
+// multiplication there with the addition into one multiply-add, rounded once; a call or a variable between them keeps
+// them apart, rounded twice.
 bool isOperandOfAddition(clang::ASTContext &context, const clang::Expr *expression);
+
+// A floating-point operation whose options let the compiler change its value by what is around it in other
+// statements: fuse it with them into one operation, rounded once (`-ffp-contract=fast`), or reassociate it, use
+// reciprocals, or assume no NaN, infinity or signed zero (`-ffast-math` and its parts, or their `#pragma`s). The
+// result can then differ when the operation is in another function than what is around it.
+bool isFloatingPointOperationRewrittenAcrossStatements(const clang::ASTContext &context, const clang::Stmt *statement);
+
+// The expression is in the condition of a conditional expression that gives a floating-point multiplication to an
+// addition or subtraction. Clang emits only the chosen branch when it can work out the condition, and then may fuse the
+// multiplication with the addition; a call or a variable in the condition, or a value written out there, changes that.
+bool isInConditionThatDecidesAFusion(clang::ASTContext &context, const clang::Expr *expression);
+
+// The assignment or prefix increment or decrement, whose result refers to the variable it writes, gives that result
+// only to be read or discarded, so that nothing binds a reference to it or takes its address.
+bool isWriteWhoseResultIsOnlyReadOrDiscarded(clang::ASTContext &context, const clang::Expr *write);
+
+// `__builtin_constant_p` and the object-size builtins answer what the compiler can prove about their argument where
+// they are evaluated: the answer differs for a call, a variable, or the expression written out.
+bool asksWhatTheCompilerKnowsAboutItsArgument(const clang::CallExpr *call);
+
+// The expression is in an argument of a builtin that asksWhatTheCompilerKnowsAboutItsArgument.
+bool isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(clang::ASTContext &context, const clang::Expr *expression);
+
+// The variable whose initializer holds the expression, with only expressions between them.
+const clang::VarDecl *variableInitializedBy(clang::ASTContext &context, const clang::Expr *expression);
+
+// A variable of const-qualified type whose initializer the compiler can evaluate: clang uses its value as a constant
+// even where the language does not make it one, as an extension, such as a `const double` in an array bound, which
+// then declares no variable-length array, or in `__builtin_constant_p`.
+bool isFoldedByTheCompiler(clang::ASTContext &context, const clang::VarDecl *variable);
+
+// The expression is, or is an operand of, a value that list-initialization converts by a conversion it allows only
+// because the value is a constant that the target type can represent.
+bool isNarrowedByListInitialization(clang::ASTContext &context, const clang::Expr *expression);
 
 // True when the stmt or declaration is inside a function template, a member of a class template, or a generic lambda.
 bool isInTemplate(clang::ASTContext &context, const clang::DynTypedNode &node);

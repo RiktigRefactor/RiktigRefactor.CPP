@@ -20,16 +20,17 @@ The [checks after the change](https://github.com/RiktigRefactor/riktigrefactor.s
 **Refused** by `MethodPlanner::checkName`: the new name may not be written as a token in any workspace file that a translation unit of the edited files reads.
 A `static` function's name may not have been seen anywhere in its translation unit, library headers included, so no call in a template can find it by argument-dependent lookup; a member's name may not be a member of a base class, or mean anything in the scopes around the class, and no macro expanded in the workspace may make it, by pasting tokens or in a definition outside the workspace.
 So the new function hides nothing, overloads nothing, and no existing name can come to mean it.
+A selection that uses a block-scope declaration of a function or variable, such as `int pick(double);` in the enclosing function, which hides the other declarations of the name there, is **Refused**.
 `MethodPlanner::verify` re-binds every name in the workspace, and checks that the new call is the only name that binds to the new function.
-The parameters have the names of the variables they replace.
-Cases: `name/collides-with-local`, `name/collides-with-member`, `name/collides-with-inherited-member`, `name/collides-with-global`, `name/collides-with-overload`, `name/used-in-nested-type`, `name/used-by-derived-class-in-another-file`, `name/declared-in-included-header`, `name/declared-in-library-base-class`, `name/made-by-token-pasting`.
+The parameters have the names of the variables they replace; a selected statement that declares one of those names would redeclare a parameter, and is **Refused**.
+Cases: `name/collides-with-local`, `name/collides-with-member`, `name/collides-with-inherited-member`, `name/collides-with-global`, `name/collides-with-overload`, `name/used-in-nested-type`, `name/used-by-derived-class-in-another-file`, `name/declared-in-included-header`, `name/declared-in-library-base-class`, `name/made-by-token-pasting`, `selection/declaration-redeclares-a-parameter`, `refuse/block-scope-function-declaration`.
 
 ## [H-2](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-2-choices-made-without-a-name): Choices made without a name
 
 **Preserved**, and **Refused** where it can't be: each parameter has the type of its variable, and the call has the type and value category of the selection, which `verify` checks, so overload resolution and conversions around and inside the selection choose as before.
 A member function keeps the `const` and `volatile` of the enclosing one, so `this` has the same type.
-`SelectionAnalysis` refuses an expression whose meaning depends on how it is used: a null pointer constant, a function name, a string literal that initializes an array, a variable that `return` moves from, a volatile object, a bit-field.
-Cases: `expression/lvalue-assigned`, `expression/class-prvalue`, `member/const-member-keeps-overload`, `selection/null-pointer-constant`, `selection/moved-from-by-return`, `selection/volatile-object`.
+`SelectionAnalysis` refuses an expression whose meaning depends on how it is used: a null pointer constant, a function name, a string literal that initializes an array, a variable that `return` moves from, a volatile object, a bit-field, an element of a vector type, which no reference can bind to.
+Cases: `refuse/vector-element`, `expression/lvalue-assigned`, `expression/class-prvalue`, `member/const-member-keeps-overload`, `selection/null-pointer-constant`, `selection/moved-from-by-return`, `selection/volatile-object`.
 
 ## [H-3](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-3-relationships-that-no-reference-names): Relationships that no reference names
 
@@ -72,30 +73,35 @@ Cases: `selection/unevaluated-operand`.
 
 **Preserved**: the new function is `constexpr` or `consteval` when the enclosing function or lambda is, so the call is a constant wherever the selection was, also when only some paths through the selection can be.
 `MethodPlanner::decideConstexpr` leaves the keyword out only when `constantEvaluationOf` shows that every path through the selection reaches something no constant evaluation can do, so the enclosing function was a constant only on paths that do not reach the selection.
-In a `constexpr` function, a variable declared without a value is passed by reference, since a constant evaluation can't copy it.
 **Refused**: a selection that must be a constant expression (a `case` label, an array bound), the initializer of a constant when the new function is not `constexpr`, a constant that the selection names without needing its definition, and `__builtin_constant_p` and the object-size builtins, which answer whether the compiler knows a local constant where they are called.
+So is a selection in the argument of one of these, about which the compiler knows less as a call; a constant that braces narrow, or an operand of one, when the new function is not `constexpr`; and the initializer of a variable of const type whose value clang can work out, which it uses as a constant even where the language does not make it one, such as a `const double` in an array bound or a const pointer in `__builtin_constant_p`.
 A selection that could be a constant is also **Refused** when a compiler might reject the new function as `constexpr`, because all paths use what is evaluated only as an extension, or reach a call of a function that is not `constexpr` under a condition the compiler knows.
 `verify` checks that no variable of the workspace lost its constant initialization.
 **Limitation**: the call uses up one more level of the compiler's limit on nested `constexpr` calls, so a recursion that is just within the limit can exceed it; `verify` sees that only for Clang's limit and for the variables of the workspace.
-A variable declared before the selection that is used in what the compiler evaluates (an array bound, a template argument, the initializer of a selected constant) is **Refused**, since the parameter that takes its place is not a constant.
+A variable declared before the selection that is used in what the compiler evaluates (an array bound, a template argument, the initializer of a selected constant, a constant that braces narrow) is **Refused**, since the parameter that takes its place is not a constant.
 A constant in a returned braced list, which could be narrowed only as a constant, is **Refused**.
 The compiler rejects whatever else stops being a constant.
-Cases: `constant-evaluation/*`, `tail-return/constant-in-returned-braces`, `tail-return/constexpr-function-with-a-call-that-is-not`, `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`.
+Cases: `constant-evaluation/*`, `tail-return/constant-in-returned-braces`, `tail-return/constexpr-function-with-a-call-that-is-not`, `context/constexpr-used-in-constant-initializer`, `context/consteval-function`, `lambda/uses-lambda-parameters`, `lambda/calls-function-that-is-not-constexpr`, `refuse/initializer-of-constant`, `selection/case-label`, `selection/constant-needs-no-definition`, `selection/builtin-constant-p-of-a-local-constant`, `selection/argument-of-object-size`, `selection/constant-narrowed-by-list-initialization`, `selection/operand-of-a-constant-narrowed-by-list-initialization`, `selection/local-constant-in-a-narrowed-sum`, `refuse/initializer-of-a-const-double`, `refuse/initializer-of-a-const-pointer`.
 
 ## [H-10](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-10-arithmetic-context): Arithmetic context
 
 **Preserved**: parameter and return types are the types of the variables and of the selection, so nothing is converted, and `verify` compares the types.
 A selection that returns converts its operands to the enclosing function's return type, which the new function has too; a deduced type that depends on the target is **Refused**.
-A `#pragma` that could set the floating-point mode differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through casts and signs.
+A `#pragma` or `_Pragma` operator that could set the floating-point mode or the packing differently for the new function is **Refused**, and so is a floating-point multiplication that an addition or subtraction around it could fuse with into one multiply-add, also through what clang looks through when it ignores parentheses (`__extension__`, `_Generic`, `__builtin_choose_expr`), casts, signs, `__real__`, a braced initializer of one value such as `double{...}`, the right operand of a comma and the branches of a conditional expression.
+So is a selection in the condition of a conditional expression that gives such a multiplication, since clang emits only the chosen branch, and so can fuse it, when it works out the condition, which it does not for a call.
+Floating-point arithmetic whose options let the compiler fuse or rearrange it with arithmetic in other statements is **Refused** too: `-ffp-contract=fast`, `-ffast-math` and its parts, such as `-fassociative-math` and `-ffinite-math-only`, or their `#pragma`s.
+**Limitation**: an operation on constants that the compiler works out while compiling, such as `1.0 / 3.0`, runs when the program runs once part of it is the new call.
+It then rounds in the rounding mode set at run time, such as by `fesetround`, and raises floating-point exception flags; a program may rely on either only under `#pragma STDC FENV_ACCESS ON`, where the compiler does not work such operations out early.
 **Limitation**: a compiler that contracts or widens floating-point arithmetic within one expression in other ways may do so differently across the call; the standard allows either result.
-Cases: `tail-return/converted-to-the-return-type`, `tail-return/deduced-type-depends-on-the-target`, `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`.
+Cases: `tail-return/converted-to-the-return-type`, `tail-return/deduced-type-depends-on-the-target`, `expression/arithmetic`, `refuse/pragma-before-function`, `refuse/pragma-before-selection`, `selection/multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-cast`, `selection/cast-of-multiplication-contracted-with-addition`, `selection/multiplication-contracted-through-a-comma`, `selection/multiplication-contracted-through-a-conditional`, `selection/multiplication-contracted-through-extension`, `selection/multiplication-contracted-through-a-generic-selection`, `selection/multiplication-contracted-through-a-functional-cast`, `selection/condition-of-a-contracted-conditional`, `refuse/multiplication-contracted-across-statements`, `refuse/pragma-operator-before-selection`, `refuse/pragma-operator-in-macro-before-selection`, `refuse/microsoft-pragma-in-macro-before-selection`.
 
 ## [H-11](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-11-copies-of-values): Copies of values
 
-**Preserved**: only scalars that the selection only reads and nothing aliases are copied; every other variable is passed by reference, and a variable that the result refers to always is.
+**Preserved**: only scalars that the selection only reads, that have a value from their declaration, and that nothing aliases, also through the result of an assignment or increment, which refers to the variable, are copied; every other variable is passed by reference, and a variable that the result refers to always is.
+So a variable that may have no value yet is not read by the call.
 A class prvalue is returned without a copy.
-**Refused**: `throw x;` and, in a selection that returns, `return x;` of a variable passed by reference, which the enclosing function moved from or built in place, unless it is a trivially copyable aggregate, whose copy is the same as a move, and nothing could have kept its address; a class returned before C++17; and a returned local whose moves could be observed, when an earlier `return` can keep the compiler from building it in place.
-Cases: `tail-return/returned-outer-variable-is-moved`, `tail-return/returns-an-outer-aggregate`, `tail-return/returns-an-outer-aggregate-that-refers-to-itself`, `tail-return/returns-an-outer-aggregate-that-can-only-be-moved`, `tail-return/throws-an-outer-aggregate`, `tail-return/thrown-outer-variable-is-moved`, `selection/thrown-outer-variable-is-moved`, `selection/thrown-outer-variable-in-an-expression-is-moved`, `tail-return/returned-scalar-chooses-a-move-constructor`, `tail-return/earlier-return-keeps-a-move`, `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `statements/several-writes`.
+**Refused**: `throw x;` and, in a selection that returns, `return x;` of a variable passed by reference, which the enclosing function moved from or built in place, unless it is a trivially copyable aggregate, whose copy is the same as a move, and nothing could have kept its address; a class returned before C++17, which `-fno-elide-constructors` moves; and a returned local whose moves could be observed, when an earlier `return` can keep the compiler from building it in place.
+Cases: `tail-return/returned-outer-variable-is-moved`, `tail-return/returns-an-outer-aggregate`, `tail-return/returns-an-outer-aggregate-that-refers-to-itself`, `tail-return/returns-an-outer-aggregate-that-can-only-be-moved`, `tail-return/throws-an-outer-aggregate`, `tail-return/thrown-outer-variable-is-moved`, `selection/thrown-outer-variable-is-moved`, `selection/thrown-outer-variable-in-an-expression-is-moved`, `tail-return/returned-scalar-chooses-a-move-constructor`, `tail-return/earlier-return-keeps-a-move`, `expression/class-prvalue`, `expression/aliased-variable-passed-by-reference`, `expression/whole-selection-is-a-variable`, `expression/writes-variable`, `expression/variable-that-may-have-no-value`, `statements/several-writes`, `statements/variable-aliased-by-the-result-of-an-increment`, `refuse/class-result-before-cxx17`.
 
 ## [H-12](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-12-identity-of-objects-and-functions): Identity of objects and functions
 
@@ -121,8 +127,9 @@ Cases: `refuse/uses-static-local`.
 ## [H-15](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-15-failure): Failure
 
 **Preserved**: the new function is never `noexcept`, which `verify` checks, so an exception leaves it as it left the selection and reaches the same handlers, and a `noexcept` enclosing function still terminates.
+**Refused**: an object with a destructor in a selection whose enclosing function does not throw: whether the stack is unwound before `std::terminate` is implementation-defined, and clang destroys the objects of the new function, but not those of the function that does not throw.
 **Limitation**: the call uses one more stack frame, so a program at the edge of its stack can overflow.
-Cases: `context/noexcept-function-with-handler`.
+Cases: `context/noexcept-function-with-handler`, `selection/local-destroyed-while-leaving-noexcept-function`.
 
 ## [H-16](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-16-suspension-and-concurrency): Suspension and concurrency
 
@@ -133,8 +140,9 @@ Otherwise **Cannot arise**: the same code runs on the same thread, on the same o
 
 **Preserved**: a selection that uses `this` or a non-public member becomes a private member of the same class, which has the same access.
 **Refused** by `MethodPlanner::findNewHome`: access that the enclosing function has only as a friend, anything declared in the enclosing function that is not passed (a static local, a local type, enumerator or `using`), a function declared after the new function's place, and a `static` function in a header.
+A type that a declaration around the new function hides where the selection names it from the global namespace, such as `::T` in a namespace or class that declares another `T`, is written from the global namespace, also in a definition outside the class.
 `verify` checks the linkage and access of the new function, and the compiler the rest.
-Cases: `member/uses-private-static-member`, `member/no-members-used-becomes-free-function`, `refuse/friend-uses-private-member`, `refuse/friend-defined-in-class`, `refuse/uses-static-local`, `refuse/uses-local-enumerator`, `refuse/local-type`, `refuse/using-directive-in-function`, `refuse/calls-enclosing-function-declared-later`, `refuse/free-function-in-header`, `refuse/member-of-local-class`.
+Cases: `name/parameter-type-hidden-in-the-namespace`, `name/enumeration-hidden-in-the-namespace`, `member/return-type-hidden-in-the-class`, `member/uses-private-static-member`, `member/private-alias-in-a-parameter-type`, `member/no-members-used-becomes-free-function`, `refuse/friend-uses-private-member`, `refuse/friend-defined-in-class`, `refuse/uses-static-local`, `refuse/uses-local-enumerator`, `refuse/local-type`, `refuse/using-directive-in-function`, `refuse/calls-enclosing-function-declared-later`, `refuse/free-function-in-header`, `refuse/member-of-local-class`.
 
 ## [H-18](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-18-attributes-and-markers-tied-to-a-declaration): Attributes and markers tied to a declaration
 
@@ -143,13 +151,28 @@ Cases: `refuse/attribute-the-tool-does-not-know`, `refuse/pragma-before-function
 
 ## [H-19](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-19-code-the-tool-does-not-see-in-this-configuration): Code the tool does not see in this configuration
 
-**Refused**: a new name that is written in code that conditional compilation skips, a macro in the selection, a directive between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
+**Refused**: a new name that is written in code that conditional compilation skips, a macro in the selection, a directive or `_Pragma` operator between the start of the function and the selection, and a directive in the body of the class that gets the declaration.
 The new function returns `auto` where the type of the selection is `long`, `long long` or their unsigned types with no alias, as arithmetic on `std::size_t` or `std::int64_t` can give here, and another target makes narrower or a different type.
+**Refused** by `runInEveryContext`: a file that several translation units compile and in which the refactoring would write other code for one of them, and a file that a translation unit compiles as C, where a compound literal lives until the end of its block and the value of an assignment to a bit-field is still a bit-field.
 **Limitation**: code that only another `compile_commands.json` compiles.
-Cases: `expression/product-of-sizeof-and-size-t`, `name/in-conditionally-excluded-code`, `selection/macro-in-selection`, `refuse/pragma-before-selection`, `refuse/class-with-directive-in-body`.
+Cases: `expression/product-of-sizeof-and-size-t`, `name/in-conditionally-excluded-code`, `selection/macro-in-selection`, `refuse/pragma-before-selection`, `refuse/pragma-operator-before-selection`, `refuse/class-with-directive-in-body`, `contexts/overload-that-changes-its-argument-in-one-file`, `contexts/header-with-another-type-in-each-file`, `refuse/c-translation-unit`.
 
 ## [H-20](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md#h-20-where-code-runs-seen-from-inside): Where code runs, seen from inside
 
-**Refused** by `SelectionAnalysis`: `__func__`, `std::source_location::current()`, and calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`.
+**Refused** by `SelectionAnalysis`: `__func__`, `__PRETTY_FUNCTION__` and `std::source_location::current()`, also in a lambda or a local class in the selection, whose names include the enclosing function's, and in a default argument or a default member initializer, which give the place where they are used; calls that depend on the stack frame, such as `alloca`, `setjmp` and `__builtin_frame_address`, and inline assembly, which can read the stack pointer or the frame.
 **Limitation**: stack traces, debuggers and profilers show one more function.
-Cases: `selection/function-name`, `selection/alloca`.
+**Limitation**: the name that `typeid(...).name()` gives a local class or a lambda declared in the selection includes the name of the function it is declared in (see [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md#reflection-and-dynamic-access)).
+Cases: `selection/function-name`, `refuse/pretty-function-in-a-lambda`, `refuse/source-location-default-member-initializer-in-a-lambda`, `selection/alloca`, `selection/inline-assembly`.
+
+## Adversarial passes
+
+A pass is made by a different model than the one that wrote the checks, which sees the specification, the hazard catalogue and the built tool, but not the source, the tests or this page.
+
+| Date | Attacks | Ways found for Extract Method to change behavior |
+| --- | --: | --- |
+| 2026-12-14 | about 600, and 2,604 random selections | An object destroyed while an exception leaves a function that does not throw (H-15), a local constant that became a parameter (H-9), a variable with no value yet copied (H-11), a `_Pragma` operator before the selection (H-10, H-19), a multiplication fused through a comma or a conditional expression (H-10), and inline assembly (H-20). |
+| 2026-12-14, second pass | the first findings again, in other forms | A variable aliased by the result of an assignment or increment (H-11), a multiplication fused through `__extension__`, `_Generic` or `double{...}` (H-10), types that differ between translation units (H-19), an argument of `__builtin_constant_p`, and the initializer of a const variable that clang folds (H-9). |
+| 2026-12-14, third pass | about 590, many with several translation units, C, other language versions and optimization flags | A header analyzed only as one translation unit compiles it, and files compiled as C (H-19), the function name seen in a lambda or through a default argument (H-20), arithmetic fused or rearranged across statements, and a class moved before C++17 (H-10, H-11). |
+| 2026-12-14, fourth pass | about 380, many with several translation units and spellings of an include | A file that a translation unit reads under another name (H-19). |
+
+All but the last have a case above; the last is refused with `several-file-names`.

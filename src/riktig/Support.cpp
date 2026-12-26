@@ -7,6 +7,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/StmtCXX.h"
+#include "clang/Basic/Builtins.h"
 #include "clang/Lex/MacroInfo.h"
 #include "clang/Lex/Preprocessor.h"
 
@@ -28,6 +29,28 @@ std::optional<RefusalReason> verifyCompiles(const Workspace &workspace, const Ed
                            "After " + refactoringName + ", the code would not compile: " + firstError + ".");
     }
     return std::nullopt;
+}
+
+bool isFloatingPointOperationRewrittenAcrossStatements(const ASTContext &context, const Stmt *statement) {
+    FPOptions options;
+    if (const auto *binary = dyn_cast<BinaryOperator>(statement)) {
+        if (!binary->getLHS()->getType()->hasFloatingRepresentation() &&
+            !binary->getRHS()->getType()->hasFloatingRepresentation()) {
+            return false;
+        }
+        options = binary->getFPFeaturesInEffect(context.getLangOpts());
+    } else if (const auto *unary = dyn_cast<UnaryOperator>(statement)) {
+        if (!unary->getSubExpr()->getType()->hasFloatingRepresentation()) {
+            return false;
+        }
+        options = unary->getFPFeaturesInEffect(context.getLangOpts());
+    } else {
+        return false;
+    }
+    return options.getFPContractMode() == LangOptions::FPM_Fast ||
+           options.getFPContractMode() == LangOptions::FPM_FastHonorPragmas || options.getAllowFPReassociate() ||
+           options.getAllowReciprocal() || options.getAllowApproxFunc() || options.getNoHonorNaNs() ||
+           options.getNoHonorInfs() || options.getNoSignedZero();
 }
 
 bool unitCovers(const TranslationUnitBindings &unit, const std::string &file) {
@@ -111,27 +134,65 @@ const Expr *withoutImplicit(const Expr *expression) {
     return expression;
 }
 
-static const Expr *operandOfParenthesesSignOrCast(const Expr *expression) {
+// The operands whose value the expression gives as its own, with no operation that code generation would emit between
+// them, so that clang can fuse a multiplication among them with an addition around the expression: the operand of what
+// it looks through when it ignores parentheses, of a cast, a sign, `__real__` and a braced initializer of one value,
+// the right operand of a comma, and the branches of a conditional expression.
+static llvm::SmallVector<const Expr *, 2> operandsThatGiveTheirValue(const Expr *expression) {
     if (const auto *parentheses = dyn_cast<ParenExpr>(expression)) {
-        return parentheses->getSubExpr();
+        return {parentheses->getSubExpr()};
+    }
+    if (const auto *selection = dyn_cast<GenericSelectionExpr>(expression)) {
+        return selection->isResultDependent() ? llvm::SmallVector<const Expr *, 2>{}
+                                              : llvm::SmallVector<const Expr *, 2>{selection->getResultExpr()};
+    }
+    if (const auto *choice = dyn_cast<ChooseExpr>(expression)) {
+        return choice->isConditionDependent() ? llvm::SmallVector<const Expr *, 2>{}
+                                              : llvm::SmallVector<const Expr *, 2>{choice->getChosenSubExpr()};
     }
     if (const auto *conversion = dyn_cast<CastExpr>(expression)) {
-        return conversion->getSubExpr();
+        return {conversion->getSubExpr()};
     }
-    if (const auto *unary = dyn_cast<UnaryOperator>(expression);
-        unary && (unary->getOpcode() == UO_Minus || unary->getOpcode() == UO_Plus)) {
-        return unary->getSubExpr();
+    if (const auto *full = dyn_cast<FullExpr>(expression)) {
+        return {full->getSubExpr()};
     }
-    return nullptr;
+    if (const auto *unary = dyn_cast<UnaryOperator>(expression)) {
+        switch (unary->getOpcode()) {
+        case UO_Plus:
+        case UO_Minus:
+        case UO_Extension:
+        case UO_Real:
+            return {unary->getSubExpr()};
+        default:
+            return {};
+        }
+    }
+    if (const auto *list = dyn_cast<InitListExpr>(expression)) {
+        return list->getNumInits() == 1 ? llvm::SmallVector<const Expr *, 2>{list->getInit(0)}
+                                        : llvm::SmallVector<const Expr *, 2>{};
+    }
+    if (const auto *binary = dyn_cast<BinaryOperator>(expression)) {
+        return binary->getOpcode() == BO_Comma ? llvm::SmallVector<const Expr *, 2>{binary->getRHS()}
+                                               : llvm::SmallVector<const Expr *, 2>{};
+    }
+    if (const auto *conditional = dyn_cast<ConditionalOperator>(expression)) {
+        return {conditional->getTrueExpr(), conditional->getFalseExpr()};
+    }
+    if (const auto *conditional = dyn_cast<BinaryConditionalOperator>(expression)) {
+        return {conditional->getCommon(), conditional->getFalseExpr()};
+    }
+    if (const auto *opaque = dyn_cast<OpaqueValueExpr>(expression); opaque && opaque->getSourceExpr()) {
+        return {opaque->getSourceExpr()};
+    }
+    return {};
 }
 
 bool isFloatingPointMultiplication(const Expr *expression) {
-    while (const auto *operand = operandOfParenthesesSignOrCast(expression)) {
-        expression = operand;
+    if (const auto *binary = dyn_cast<BinaryOperator>(expression); binary && binary->getOpcode() == BO_Mul) {
+        return binary->getType()->hasFloatingRepresentation();
     }
-    const auto *multiplication = dyn_cast<BinaryOperator>(expression);
-    return multiplication && multiplication->getOpcode() == BO_Mul &&
-           multiplication->getType()->hasFloatingRepresentation();
+    return llvm::any_of(operandsThatGiveTheirValue(expression),
+                        [](const Expr *operand) { return isFloatingPointMultiplication(operand); });
 }
 
 bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
@@ -142,7 +203,7 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
             return true;
         }
         const auto *parent = parents[0].get<Expr>();
-        if (parent && operandOfParenthesesSignOrCast(parent) == node.get<Expr>()) {
+        if (parent && llvm::is_contained(operandsThatGiveTheirValue(parent), node.get<Expr>())) {
             node = parents[0];
             continue;
         }
@@ -152,6 +213,159 @@ bool isOperandOfAddition(ASTContext &context, const Expr *expression) {
         }
         auto opcode = binary->getOpcode();
         return opcode == BO_Add || opcode == BO_Sub || opcode == BO_AddAssign || opcode == BO_SubAssign;
+    }
+}
+
+bool isInConditionThatDecidesAFusion(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1 || !parents[0].get<Expr>()) {
+            return false;
+        }
+        if (const auto *conditional = parents[0].get<AbstractConditionalOperator>()) {
+            const Expr *condition = conditional->getCond();
+            if (const auto *binary = dyn_cast<BinaryConditionalOperator>(conditional)) {
+                condition = binary->getCommon();
+            }
+            if (node.get<Expr>() == condition &&
+                (isFloatingPointMultiplication(conditional->getTrueExpr()) ||
+                 isFloatingPointMultiplication(conditional->getFalseExpr())) &&
+                isOperandOfAddition(context, conditional)) {
+                return true;
+            }
+        }
+        node = parents[0];
+    }
+}
+
+bool isWriteWhoseResultIsOnlyReadOrDiscarded(ASTContext &context, const Expr *write) {
+    if (const auto *unary = dyn_cast<UnaryOperator>(write); unary && unary->isPostfix()) {
+        return true;
+    }
+    DynTypedNode node = DynTypedNode::create(*write);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return false;
+        }
+        const DynTypedNode parent = parents[0];
+        if (parent.get<ParenExpr>()) {
+            node = parent;
+            continue;
+        }
+        if (const auto *conversion = parent.get<CastExpr>()) {
+            return conversion->getCastKind() == CK_LValueToRValue || conversion->getCastKind() == CK_ToVoid;
+        }
+        if (const auto *binary = parent.get<BinaryOperator>()) {
+            return binary->getOpcode() == BO_Comma && binary->getLHS() == node.get<Stmt>();
+        }
+        // A statement that holds the expression discards its value, except one that returns it or binds a reference.
+        const auto *statement = parent.get<Stmt>();
+        return statement && !isa<Expr, ReturnStmt, CoreturnStmt, CXXForRangeStmt, AsmStmt>(statement);
+    }
+}
+
+bool asksWhatTheCompilerKnowsAboutItsArgument(const CallExpr *call) {
+    switch (call->getBuiltinCallee()) {
+    case Builtin::BI__builtin_constant_p:
+    case Builtin::BI__builtin_object_size:
+    case Builtin::BI__builtin_dynamic_object_size:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1 || !parents[0].get<Expr>()) {
+            return false;
+        }
+        if (const auto *call = parents[0].get<CallExpr>(); call && asksWhatTheCompilerKnowsAboutItsArgument(call)) {
+            return true;
+        }
+        node = parents[0];
+    }
+}
+
+const VarDecl *variableInitializedBy(ASTContext &context, const Expr *expression) {
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1) {
+            return nullptr;
+        }
+        if (const auto *variable = parents[0].get<VarDecl>()) {
+            return variable;
+        }
+        if (!parents[0].get<Expr>()) {
+            return nullptr;
+        }
+        node = parents[0];
+    }
+}
+
+bool isFoldedByTheCompiler(ASTContext &context, const VarDecl *variable) {
+    const auto *initializer = variable->getInit();
+    if (!variable->getType().isConstQualified() || !initializer || initializer->isValueDependent()) {
+        return false;
+    }
+    return initializer->isEvaluatable(context) || variable->evaluateValue() != nullptr;
+}
+
+namespace {
+
+// The conversion can't represent every value of its source, which list-initialization allows only for a constant whose
+// value it can.
+bool isNarrowingConversion(ASTContext &context, const ImplicitCastExpr *cast) {
+    auto from = cast->getSubExpr()->getType();
+    auto to = cast->getType();
+    switch (cast->getCastKind()) {
+    case CK_IntegralToFloating:
+    case CK_FloatingToIntegral:
+    case CK_IntegralToBoolean:
+    case CK_FloatingToBoolean:
+    case CK_PointerToBoolean:
+    case CK_MemberPointerToBoolean:
+        return true;
+    case CK_FloatingCast:
+        return context.getFloatingTypeOrder(to, from) < 0;
+    case CK_IntegralCast: {
+        unsigned fromWidth = context.getIntWidth(from);
+        unsigned toWidth = context.getIntWidth(to);
+        bool fromSigned = from->isSignedIntegerOrEnumerationType();
+        bool toSigned = to->isSignedIntegerOrEnumerationType();
+        return fromSigned == toSigned ? toWidth < fromWidth : !(toSigned && toWidth > fromWidth);
+    }
+    default:
+        return false;
+    }
+}
+
+} // namespace
+
+bool isNarrowedByListInitialization(ASTContext &context, const Expr *expression) {
+    // Whether the conversions since the last operation around the expression narrow.
+    bool narrows = false;
+    DynTypedNode node = DynTypedNode::create(*expression);
+    while (true) {
+        auto parents = context.getParents(node);
+        if (parents.size() != 1 || !parents[0].get<Expr>()) {
+            return false;
+        }
+        const auto *construction = parents[0].get<CXXConstructExpr>();
+        if (parents[0].get<InitListExpr>() || (construction && construction->isListInitialization())) {
+            return narrows;
+        }
+        if (const auto *cast = parents[0].get<ImplicitCastExpr>()) {
+            narrows = narrows || isNarrowingConversion(context, cast);
+        } else if (!parents[0].get<ParenExpr>()) {
+            narrows = false;
+        }
+        node = parents[0];
     }
 }
 
@@ -277,10 +491,12 @@ Placement placementOf(ASTContext &context, const Expr *selected) {
             continue;
         }
         if (const auto *variable = parent.get<VarDecl>()) {
+            // A constant's initializer is evaluated at compile time, and a variable in it would not be.
             if (variable->isStaticLocal() || variable->isConstexpr() || variable->getType()->isArrayType() ||
-                variable->isStaticDataMember() || isa<DecompositionDecl>(variable)) {
+                variable->isStaticDataMember() || isa<DecompositionDecl>(variable) ||
+                variable->isUsableInConstantExpressions(context)) {
                 fail(codes::UnsupportedContext,
-                     "The initializer is of a static, constexpr, array or structured binding variable.");
+                     "The initializer is of a static, constexpr, constant, array or structured binding variable.");
                 break;
             }
             child = parent;

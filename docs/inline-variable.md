@@ -18,7 +18,7 @@ The value's own type must be the variable's type, so no conversion is involved.
 
 Two kinds of initializer are accepted:
 
-- A stable one: something the compiler can evaluate as a constant (a literal, an enumerator, a constant global, `sizeof`, a `constexpr` call), or a read of a local or parameter of scalar type that nothing assigns, aliases or captures after the declaration.
+- A stable one: something the compiler can evaluate as a constant (a literal, an enumerator, a constant global, `sizeof`, a `constexpr` call), or a read of a local or parameter of scalar type that nothing assigns, aliases (also through the result of assigning or incrementing it) or captures after the declaration.
   Each use gets a copy, however many there are.
 - Any other initializer, such as a call or a read of a global, when there is exactly one use, in the statement right after the declaration, and moving the evaluation there can't be observed.
   The rules are those of Extract Variable: it is evaluated exactly once, not after `&&`, `||` or in a `?:` branch, not in a loop condition, lambda or `else if`, and nothing the statement evaluates before it may depend on it.
@@ -34,7 +34,7 @@ It refuses, among others, when:
 - the initializer is converted to the variable's type, uses parentheses or braces, may be a null pointer constant (`0`), or the variable is not a scalar (`target-typed-expression`);
 - the value is not stable and there are several uses, the single use is not in the next statement, or the initializer reads a volatile object (`value-not-stable`);
 - something evaluated earlier in the use's statement may depend on the moved value (`evaluation-order`), or the use may run zero or several times (`evaluation-count`);
-- the variable is volatile, static, thread-local, `constexpr`, a reference or has attributes, shares its line with other code, is declared with other variables, is in a `for` header, or is used in a lambda, or the value is a floating-point multiplication that an addition or subtraction at a use could fuse with into one multiply-add (`unsupported-context`);
+- the variable is volatile, static, thread-local, `constexpr`, a reference or has attributes, shares its line with other code, is declared with other variables, is in a `for` header, or is used in a lambda or in an argument of `__builtin_constant_p` or an object-size builtin, or a use initializes a variable of const type and the value is one the compiler can work out, which would let clang use that variable as a constant, or the value is a floating-point multiplication that an addition or subtraction at a use could fuse with into one multiply-add, also through casts, signs, `__extension__`, `_Generic`, a braced initializer such as `double{...}`, a comma and a conditional expression, or a use is in the condition of a conditional expression that gives such a multiplication, which the compiler fuses only when it works out the condition (`unsupported-context`);
 - a use is in `sizeof`, `decltype`, `noexcept` or `typeid` (`unevaluated-operand`);
 - the declaration, the initializer or a use involves a macro, or the block has a preprocessor directive (`macro-involved`, `preprocessor-region`);
 - the initializer creates a temporary with a destructor, or binds a reference to a temporary (`destructor-timing`, `temporary-lifetime`);

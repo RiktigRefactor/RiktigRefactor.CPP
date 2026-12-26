@@ -1,0 +1,23 @@
+{
+  "options": {
+    "newName": "raiseLevel"
+  },
+  "refuse": "unsupported-language",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [diff.iso]",
+    "C++ [conv.prom]",
+    "C++ [expr.ass]"
+  ],
+  "notes": "main.c is compiled as C, where the value of `flags.level += 1` is still a bit-field and promotes to `int`, so `3 - 5` is negative; returned from a function, it is an `unsigned int`. The tool refactors C++ only.",
+  "languageStandard": "c17",
+  "commands": [
+    {
+      "file": "main.c",
+      "arguments": [
+        "-x",
+        "c"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "value"
+  },
+  "spec": [
+    "C++ [expr.ass]",
+    "C++ [expr.unary.op]",
+    "C++ [expr.comma]"
+  ],
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "notes": "The result of `(a += 0)` is `a` itself, so `p` points to `a`; the write through `p` that the comma evaluates first changes the value of `a + 0`."
+}

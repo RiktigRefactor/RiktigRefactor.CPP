@@ -59,6 +59,10 @@ struct BodyHazards : RecursiveASTVisitor<BodyHazards> {
     bool VisitCXXTypeidExpr(CXXTypeidExpr * /*unused*/) { return hazard = true, true; }
     bool VisitStmtExpr(StmtExpr * /*unused*/) { return hazard = true, true; }
     bool VisitBlockExpr(BlockExpr * /*unused*/) { return hazard = true, true; }
+    // A default argument or default member initializer is evaluated where it is used, such as
+    // `std::source_location::current()`, which then gives the place of the use.
+    bool VisitCXXDefaultArgExpr(CXXDefaultArgExpr *argument) { return TraverseStmt(argument->getExpr()); }
+    bool VisitCXXDefaultInitExpr(CXXDefaultInitExpr *initializer) { return TraverseStmt(initializer->getExpr()); }
 };
 
 bool endsTheProgramOrChangesWhatIsThrown(const FunctionDecl *function) {
@@ -253,6 +257,34 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                            "subtracted, which the compiler could then fuse into one operation, rounded once; the call "
                            "rounds the product before it is added.");
         }
+        struct FloatingPointOptions : RecursiveASTVisitor<FloatingPointOptions> {
+            const ASTContext *context = nullptr;
+            FPOptions atTheCall;
+            bool differ = false;
+            bool VisitStmt(Stmt *statement) {
+                if (isFloatingPointOperationRewrittenAcrossStatements(*context, statement)) {
+                    differ = true;
+                }
+                const auto *operation = dyn_cast<Expr>(statement);
+                if (isa<BinaryOperator, UnaryOperator>(statement) &&
+                    operation->getType()->hasFloatingRepresentation()) {
+                    auto options = isa<BinaryOperator>(operation)
+                                       ? cast<BinaryOperator>(operation)->getFPFeaturesInEffect(context->getLangOpts())
+                                       : cast<UnaryOperator>(operation)->getFPFeaturesInEffect(context->getLangOpts());
+                    differ = differ || options.getAsOpaqueInt() != atTheCall.getAsOpaqueInt();
+                }
+                return true;
+            }
+        } floatingPoint;
+        floatingPoint.context = &context;
+        floatingPoint.atTheCall = call->getFPFeaturesInEffect(context.getLangOpts());
+        floatingPoint.TraverseStmt(const_cast<Expr *>(value));
+        if (floatingPoint.differ) {
+            return problem(codes::UnsupportedContext,
+                           "The returned expression has floating-point arithmetic whose options, such as from a "
+                           "`#pragma` or `-ffp-contract=fast` or `-ffast-math`, differ where the call is, or let the "
+                           "compiler fuse or rearrange it with arithmetic in other statements.");
+        }
         for (const auto *parameter : definition->parameters()) {
             auto type = parameter->getType();
             if (type->isReferenceType() || !type->isScalarType() || type->isMemberPointerType() ||
@@ -287,6 +319,31 @@ RefactoringResult inlineFunction(const Workspace &workspace, const InlineFunctio
                                                   "have other code around it in another configuration.");
     }
     if (!request.naive) {
+        if (isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(context, call)) {
+            return problem(codes::UnsupportedContext,
+                           "The call is in an argument of `__builtin_constant_p` or an object-size builtin, which "
+                           "answers what the compiler can prove about it there; it can prove more about the returned "
+                           "expression written out.");
+        }
+        // The parameters become locals, whose value the compiler can use only if they are const.
+        bool couldBeWorkedOut =
+            value->isEvaluatable(calleeContext) || llvm::any_of(definition->parameters(), [](const auto *parameter) {
+                return parameter->getType().isConstQualified();
+            });
+        if (isInConditionThatDecidesAFusion(context, call)) {
+            return problem(codes::UnsupportedContext,
+                           "The call is in the condition of a conditional expression whose floating-point "
+                           "multiplication the addition or subtraction around it can fuse with, rounded once, when the "
+                           "compiler works out the condition, as it may with the returned expression written out.");
+        }
+        if (const auto *initialized = variableInitializedBy(context, call);
+            initialized && initialized->getType().isConstQualified() && couldBeWorkedOut) {
+            return problem(codes::UnsupportedContext,
+                           "The call initializes `" + initialized->getNameAsString() +
+                               "`, whose type is const: with the returned expression written out, the compiler could "
+                               "work out its value and use it as a constant, as in an array bound or "
+                               "`__builtin_constant_p`.");
+        }
         IndependenceAnalysis independence(context, caller);
         for (const Expr *earlier : placement.evaluatedBefore) {
             for (const Expr *argument : arguments) {
