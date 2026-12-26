@@ -103,6 +103,8 @@ A new code is listed in the release notes.
 | `several-file-names` | Every refactoring: a file to edit has another name: it is a hard link, or the workspace also reads it through a link, and the tool does not check the change under the other name. | Give every translation unit the same path to the file.<br>Replace the hard link by a copy, if the files should be independent. |
 | `generated-code` | Every refactoring: a file to edit says in the comment at its start that it is generated (such as "DO NOT EDIT"), so the next build would undo the change there. | Change what the file is generated from, then generate it again. |
 | `unsupported-language` | Every refactoring but Rename: a translation unit compiles the file, or a file that the refactoring would edit, as C, which differs from C++, such as in the lifetime of a compound literal and the type of an operation on a bit-field. | Refactor code that is compiled only as C++. |
+| `not-a-git-repository` | `--commit`: the workspace is not in a git work tree, or git can't be run. | Use `--apply` instead, or put the workspace in a git repository. |
+| `uncommitted-changes` | `--commit`: a file to edit, or another file that the workspace is built from, is not committed as it is on disk, or a merge, cherry-pick or revert is in progress. | Commit or stash those changes, or finish the operation, and try again. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. | Do not make the change by hand.<br>Report it: run `riktig-cpp report-issue` and show the user the draft. |
 
 ## Warning codes
@@ -111,6 +113,7 @@ A new code is listed in the release notes.
 |---|---|---|
 | `visible-outside-workspace` | A declaration that is renamed, removed, moved, or given another signature is in a header, has external linkage and is not private, so code outside the workspace could be using it, and is not updated. | Tell the user: code in other repositories may need the same change.<br>Search for uses outside the workspace. |
 | `comment-lost` | A comment in code that the refactoring deletes or replaces is dropped. | Put the comment back where it belongs, if it still says something true. |
+| `commit-failed` | `--commit` applied the change, but git did not commit it, for example because a hook rejected it or git has no user name. | The files are changed and staged: fix what git's output says, then commit them with the message of the result. |
 | `string-matches-old-name` | Rename: a string is the old name by which the linker knows the symbol, and strings are not renamed. If the program finds the symbol with it at run time, that no longer works. | Read where the string goes: if it finds the symbol by its name, change the string too. |
 
 ## Existing codes used by the newer refactorings

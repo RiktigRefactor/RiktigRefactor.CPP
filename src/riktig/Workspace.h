@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -62,6 +63,10 @@ class Workspace {
     [[nodiscard]] std::optional<std::string> analyzedText(llvm::StringRef absolutePath) const;
     void recordAnalyzedText(const std::string &absolutePath, llvm::StringRef text) const;
 
+    // The files that the translation units read, headers of libraries too, as absolute paths.
+    [[nodiscard]] const std::set<std::string> &filesRead() const { return *filesRead_; }
+    void recordFileRead(const std::string &absolutePath) const { filesRead_->insert(absolutePath); }
+
     // Frees the syntax trees that `parse` keeps, so that a refactoring that is seen from several contexts parses once.
     void forgetParses() const;
 
@@ -77,6 +82,7 @@ class Workspace {
     std::shared_ptr<const std::vector<CompilationContext>> contexts_;
     std::optional<size_t> seenFrom_;
     std::shared_ptr<FileOverlay> analyzed_ = std::make_shared<FileOverlay>();
+    std::shared_ptr<std::set<std::string>> filesRead_ = std::make_shared<std::set<std::string>>();
     std::shared_ptr<std::vector<Parse>> parses_ = std::make_shared<std::vector<Parse>>();
 };
 
