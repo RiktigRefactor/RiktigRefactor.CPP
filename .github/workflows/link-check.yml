@@ -29,7 +29,7 @@ jobs:
       - run: mv spec-checkout "$RUNNER_TEMP/spec"
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --no-progress --root-dir "${{ github.workspace }}" --include-fragments '**/*.md' --remap '(?i)^https://(github\.com/RiktigRefactor/RiktigRefactor\.Spec/blob|raw\.githubusercontent\.com/RiktigRefactor/RiktigRefactor\.Spec)/main/(.*) file://${{ runner.temp }}/spec/$2' --github-token ${{ secrets.GITHUB_TOKEN }}
+          args: --no-progress --root-dir "${{ github.workspace }}" --include-fragments '**/*.md' --remap '(?i)^https://(github\.com/RiktigRefactor/RiktigRefactor\.Spec/blob|raw\.githubusercontent\.com/RiktigRefactor/RiktigRefactor\.Spec)/main/(.*) file://${{ runner.temp }}/spec/$2' --remap 'https://www\.npmjs\.com/package/(.+) https://registry.npmjs.org/$1' --github-token ${{ secrets.GITHUB_TOKEN }}
           fail: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
