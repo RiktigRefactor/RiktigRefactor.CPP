@@ -58,6 +58,8 @@ function packPlatform(stage, version, platform, build, output) {
         version,
         description: `The riktig-cpp binary for ${platform}.`,
         ...common,
+        // LLVM and clang are linked into the binary; licenses/ has theirs and the others.
+        license: "SEE LICENSE IN licenses/THIRD-PARTY-NOTICES.txt",
         os: [operatingSystem],
         cpu: [cpu],
     };

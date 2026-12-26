@@ -149,6 +149,8 @@ target_link_libraries(riktig-cpp PRIVATE riktigrefactor-cpp)
 # Release packaging: `cpack --config build/CPackConfig.cmake` makes an archive holding bin/riktig-cpp.
 install(TARGETS riktig-cpp RUNTIME DESTINATION bin)
 install(FILES LICENSE README.md DESTINATION .)
+# The licenses of what the binary links in, which its distribution has to carry.
+install(DIRECTORY licenses DESTINATION .)
 install(DIRECTORY "${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}/include"
     DESTINATION lib/riktig-cpp/clang/${LLVM_VERSION_MAJOR})
 set(CPACK_PACKAGE_NAME riktig-cpp)

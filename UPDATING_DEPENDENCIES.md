@@ -21,6 +21,7 @@ To move to a newer version:
 
 1. Change the `conda:clangdev` and `conda:clang-format` versions in `.mise.toml`; `CMakeLists.txt` reads the version from there.
 1. Run `mise lock`.
+1. Check that `licenses/` still names what LLVM links in.
 1. In `.github/scripts/fetch-static-llvm`, change `pinned_version` and the SHA256 sum of each archive.
    Choose a version for which [llvm-project](https://github.com/llvm/llvm-project/releases) has every archive that the script names.
 1. Check that `.github/workflows/build-and-test.yml`, `.github/workflows/tidy-code.yml`, `build-and-test` and `tidy-code` name no version.
