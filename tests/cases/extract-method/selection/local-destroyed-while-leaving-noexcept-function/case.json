@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "guarded"
+  },
+  "refuse": "destructor-timing",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [except.spec]",
+    "C++ [except.terminate]",
+    "C++ [except.ctor]"
+  ],
+  "notes": "An exception that reaches a noexcept function ends the program, and whether the stack is unwound first is implementation-defined; clang does not destroy the noexcept function's own locals. In the new function, `guard` would be destroyed while the exception leaves it, before the program ends."
+}

@@ -91,12 +91,17 @@ UseKind classifyUse(ASTContext &context, const DeclRefExpr *use) {
         if (const auto *cast = parent.get<ImplicitCastExpr>()) {
             return cast->getCastKind() == CK_LValueToRValue ? UseKind::Read : UseKind::Other;
         }
+        // The result of an assignment or of a prefix increment refers to the variable, and could alias it.
         if (const auto *binary = parent.get<BinaryOperator>()) {
-            return binary->isAssignmentOp() && binary->getLHS() == node.get<Stmt>() ? UseKind::DirectWrite
-                                                                                    : UseKind::Other;
+            return binary->isAssignmentOp() && binary->getLHS() == node.get<Stmt>() &&
+                           isWriteWhoseResultIsOnlyReadOrDiscarded(context, binary)
+                       ? UseKind::DirectWrite
+                       : UseKind::Other;
         }
         if (const auto *unary = parent.get<UnaryOperator>()) {
-            return unary->isIncrementDecrementOp() ? UseKind::DirectWrite : UseKind::Other;
+            return unary->isIncrementDecrementOp() && isWriteWhoseResultIsOnlyReadOrDiscarded(context, unary)
+                       ? UseKind::DirectWrite
+                       : UseKind::Other;
         }
         return UseKind::Other;
     }
@@ -159,6 +164,15 @@ std::optional<Refusal> contextProblemOfUse(ASTContext &context, const DeclRefExp
                 return Refusal{
                     .code = codes::UnevaluatedOperand,
                     .message = "A use is in an unevaluated operand such as sizeof.",
+                };
+            }
+            if (const auto *call = dyn_cast<CallExpr>(expression);
+                call && asksWhatTheCompilerKnowsAboutItsArgument(call)) {
+                return Refusal{
+                    .code = codes::UnsupportedContext,
+                    .message = "A use is in an argument of `__builtin_constant_p` or an object-size builtin, which "
+                               "answers what the compiler can prove about it there; it can prove more about the value "
+                               "written out than about the variable.",
                 };
             }
         }
@@ -480,6 +494,22 @@ RefactoringResult inlineVariable(const Workspace &workspace, const InlineVariabl
                                  "The value is a floating-point multiplication and the variable is added or "
                                  "subtracted, which the compiler could then fuse into one operation, rounded once; "
                                  "the variable rounds the product before it is added.",
+                                 useRanges[index].begin);
+            }
+            if (isInConditionThatDecidesAFusion(context, uses[index])) {
+                return problemAt(codes::UnsupportedContext,
+                                 "A use is in the condition of a conditional expression whose floating-point "
+                                 "multiplication the addition or subtraction around it can fuse with, rounded once, "
+                                 "when the compiler works out the condition, as it may with the value written out.",
+                                 useRanges[index].begin);
+            }
+            if (const auto *initialized = variableInitializedBy(context, uses[index]);
+                initialized && initialized->getType().isConstQualified() && initializerValue->isEvaluatable(context)) {
+                return problemAt(codes::UnsupportedContext,
+                                 "A use initializes `" + initialized->getNameAsString() +
+                                     "`, whose type is const: with the value written out, the compiler could work "
+                                     "out its value and use it as a constant, as in an array bound or "
+                                     "`__builtin_constant_p`.",
                                  useRanges[index].begin);
             }
             if (classifyUse(context, uses[index]) != UseKind::Read) {

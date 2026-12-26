@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "touch"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [dcl.asm]"
+  ],
+  "notes": "Inline assembly can read the stack pointer, the frame or registers that the new function would change."
+}

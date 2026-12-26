@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "nextLetter"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.init.list]",
+    "C++ [expr.const]"
+  ],
+  "notes": "Braces allow converting the sum to `char` only because it is a constant; the local constant in it would be a parameter of the new function, which is not one."
+}

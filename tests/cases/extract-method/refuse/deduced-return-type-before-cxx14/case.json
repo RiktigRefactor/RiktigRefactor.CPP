@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "theValue"
+  },
+  "refuse": "type-not-nameable",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [dcl.spec.auto]",
+    "C++ [dcl.type.decltype]"
+  ],
+  "notes": "The selection is an lvalue, which the new function would return as `decltype(auto)`; C++11 has no deduced return types.",
+  "languageStandard": "c++11"
+}

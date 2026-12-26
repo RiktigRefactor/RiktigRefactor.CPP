@@ -106,6 +106,26 @@ std::optional<RefusalReason> checkEditedFiles(const Workspace &workspace, const 
     return refusal ? refusal : checkNotGenerated(workspace, editedFiles);
 }
 
+// C differs from C++ in ways that the refactorings do not look for, such as the lifetime of a compound literal and the
+// type of an operation on a bit-field.
+std::optional<RefusalReason> checkCompiledAsCPlusPlus(const Workspace &workspace, const TranslationUnitList &units,
+                                                      const std::set<std::string> &files) {
+    for (const auto &unit : units) {
+        if (unit.unit->getLangOpts().CPlusPlus) {
+            continue;
+        }
+        for (const auto &file : files) {
+            if (unit.inclusions.contains(file)) {
+                return makeRefusal(codes::UnsupportedLanguage,
+                                   "`" + workspace.displayPath(unit.mainFile) + "` compiles `" +
+                                       workspace.displayPath(file) + "` as C, and the tool refactors C++.",
+                                   rangeOf(workspace, FileOffset{.file = file, .offset = 0}));
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 std::set<std::string> filesEditedBy(const Workspace &workspace, const RefactoringResult &result) {
     std::set<std::string> files;
     for (const auto &edit : result.edits) {
@@ -143,23 +163,31 @@ RefactoringResult runInEveryContext(const Workspace &workspace, const std::vecto
         return refactor(workspace);
     }
     size_t firstContext = first->contextIndex;
+    auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
+    std::set<std::string> requestedFiles;
+    for (const auto &place : requested) {
+        requestedFiles.insert(place.file);
+    }
+    if (auto refusal = checkCompiledAsCPlusPlus(workspace, units, requestedFiles)) {
+        return refuse(*refusal);
+    }
     auto result = refactor(workspace.seenFrom(firstContext));
     if (!result.succeeded) {
         return result;
     }
-    auto refuse = [&](RefusalReason reason) { return RefactoringResult::refused(workspace.root(), std::move(reason)); };
 
     auto files = filesEditedBy(workspace, result);
     if (auto refusal = checkEditedFiles(workspace, units, files)) {
+        return refuse(*refusal);
+    }
+    if (auto refusal = checkCompiledAsCPlusPlus(workspace, units, files)) {
         return refuse(*refusal);
     }
     auto places = requested;
     for (const auto &edit : result.edits) {
         places.push_back({.file = workspace.absolutePath(edit.file), .offset = edit.startOffset});
     }
-    for (const auto &place : requested) {
-        files.insert(place.file);
-    }
+    files.insert(requestedFiles.begin(), requestedFiles.end());
     for (const auto &unit : units) {
         for (const auto &place : places) {
             if (unit.timesCompiled(place.file, place.offset) > 1) {

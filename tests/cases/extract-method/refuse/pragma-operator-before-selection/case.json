@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "measurePacked"
+  },
+  "refuse": "directive-in-the-way",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.pragma.op]",
+    "C++ [cpp.pragma]"
+  ],
+  "notes": "A `_Pragma` operator in the enclosing function packs the structures declared after it; the new function would be compiled without it."
+}

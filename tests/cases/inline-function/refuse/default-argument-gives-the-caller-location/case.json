@@ -1,0 +1,9 @@
+{
+  "refuse": "function-name-observed",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [support.srcloc.cons]",
+    "C++ [dcl.fct.default]"
+  ],
+  "notes": "`std::source_location::current()` in a default argument gives the place of the call that uses it: in `caller`'s body it names `caller`, and written out in `main` it would name `main`."
+}

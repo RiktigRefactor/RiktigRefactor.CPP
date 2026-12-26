@@ -21,6 +21,7 @@ inline constexpr const char *DynamicAccessPossible = "dynamic-access-possible";
 inline constexpr const char *ContextsDiffer = "contexts-differ";
 inline constexpr const char *SeveralFileNames = "several-file-names";
 inline constexpr const char *GeneratedCode = "generated-code";
+inline constexpr const char *UnsupportedLanguage = "unsupported-language";
 
 inline constexpr const char *InvalidSelection = "invalid-selection";
 inline constexpr const char *UnsupportedContext = "unsupported-context";

@@ -1,0 +1,17 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "commands": [
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-fms-extensions"
+      ]
+    }
+  ],
+  "spec": [
+    "C++ [cpp.replace]"
+  ],
+  "notes": "With Microsoft extensions, a macro can hide `__pragma`; this one does not."
+}

@@ -1,0 +1,21 @@
+{
+  "options": {
+    "newName": "measurePacked"
+  },
+  "refuse": "directive-in-the-way",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.pragma.op]",
+    "C++ [cpp.pragma]",
+    "C++ [cpp.replace]"
+  ],
+  "notes": "`__pragma`, a Microsoft extension, does what the `_Pragma` operator does. Another macro before the selection is no reason to refuse, also with the extensions.",
+  "commands": [
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-fms-extensions"
+      ]
+    }
+  ]
+}

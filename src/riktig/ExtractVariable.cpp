@@ -130,6 +130,26 @@ RefactoringResult extractVariable(const Workspace &workspace, const ExtractVaria
         if (placement.refusal) {
             return problem(placement.refusal->code, placement.refusal->message);
         }
+        if (isInArgumentOfBuiltinThatAsksWhatTheCompilerKnows(context, selected)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression is in an argument of `__builtin_constant_p` or an object-size builtin, "
+                           "which answers what the compiler can prove about it there; it can prove less about a "
+                           "variable.");
+        }
+        if (isInConditionThatDecidesAFusion(context, selected)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression is in the condition of a conditional expression whose floating-point "
+                           "multiplication the addition or subtraction around it can fuse with, rounded once, when "
+                           "the compiler works out the condition; it does not work out a variable.");
+        }
+        if (const auto *initialized = variableInitializedBy(context, selected);
+            initialized && isFoldedByTheCompiler(context, initialized)) {
+            return problem(codes::UnsupportedContext,
+                           "The expression initializes `" + initialized->getNameAsString() +
+                               "`, whose type is const and whose value the compiler can work out, so it uses it as a "
+                               "constant, as in an array bound or `__builtin_constant_p`; it can't work out a "
+                               "variable that is not const.");
+        }
         if (functionAroundHasDirective(context, DynTypedNode::create(*selected), text)) {
             return problem(
                 codes::PreprocessorRegion,

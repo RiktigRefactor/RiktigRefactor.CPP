@@ -1,0 +1,9 @@
+{
+  "refuse": "unsupported-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [expr.const]",
+    "C++ [basic.type.qualifier]"
+  ],
+  "notes": "`count`, a `const int` initialized by a call of a function that is not constexpr, is not usable in constant expressions, so `__builtin_constant_p(count)` is 0 without optimization. With `5` written out, `count` is a constant, and `__builtin_constant_p(count)` is 1. Every call in the initializer of a variable of const-qualified type is refused."
+}

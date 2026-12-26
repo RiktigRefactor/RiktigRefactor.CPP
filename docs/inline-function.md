@@ -20,11 +20,14 @@ It refuses when it can't prove that inlining keeps behaviour, for example when:
 
 - the function has a preprocessor directive, so the statement may have other code around it in another configuration;
 - the function is a template, an instance method, `constexpr`, `extern "C"`, or defined outside the workspace;
-- the body has other statements, returns a converted value or an lvalue, or uses a lambda, `this` or `__func__`;
+- the body has other statements, returns a converted value or an lvalue, or uses a lambda, `this`, `__func__` or `std::source_location::current()`, also in a default argument or a default member initializer, which gives the place where it is used;
+- the returned expression has floating-point arithmetic whose options, from a `#pragma`, differ at the call, or let the compiler fuse or rearrange it with arithmetic in other statements, as `-ffp-contract=fast` and `-ffast-math` do;
 - a parameter is a reference, a class object, unnamed, or has a default argument;
 - the call may run zero or several times (right operand of `&&` or `||`, branch of `?:`, loop condition), or is not in a block statement (an `else if` condition, namespace scope);
 - the statement evaluates something before the call that may depend on an argument;
-- the returned expression is a floating-point multiplication and the call is added or subtracted, which the compiler could then fuse into one multiply-add;
+- the returned expression is a floating-point multiplication and the call is added or subtracted, also through casts, signs, `__extension__`, `_Generic`, a braced initializer such as `double{...}`, a comma and a conditional expression, which the compiler could then fuse into one multiply-add, or the call is in the condition of a conditional expression that gives such a multiplication, which the compiler fuses only when it works out the condition;
+- the call is in an argument of `__builtin_constant_p`, `__builtin_object_size` or `__builtin_dynamic_object_size`, where the compiler can prove more about the returned expression written out;
+- the call initializes a variable of const type, and the compiler could work out the returned expression, or a parameter is const, so it could then use the variable as a constant even where the language does not make it one;
 - the call is in an unevaluated operand such as `sizeof`, or is a whole expression statement with its value discarded;
 - a parameter name is already used in the calling function or declared where it can be seen;
 - the function is `noexcept` (or has another exception specification) and something in the returned expression could throw, which would end the program in the function and reach a handler where the call is;

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "multiply"
+  },
+  "refuse": "unsupported-context",
+  "spec": [
+    "C++ [expr.pre]",
+    "C++ [cpp.pragma]"
+  ],
+  "notes": "With `#pragma clang fp contract(fast)`, as with `-ffp-contract=fast` or `-ffast-math`, the optimizer may fuse the multiplication with the addition in the next statement into one operation, rounded once; in another function it would round the product first. The test program builds without optimization, which does not fuse, so the naive implementation passes."
+}

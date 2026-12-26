@@ -15,6 +15,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/Basic/CharInfo.h"
 #include "clang/Basic/PartialDiagnostic.h"
 #include "clang/Basic/SourceManager.h"
 #include "clang/Lex/Lexer.h"
@@ -529,6 +530,10 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
     const auto *method = dyn_cast<CXXMethodDecl>(function_);
     bool definedInClassBody = function_->getLexicalDeclContext()->isRecord();
     if (!method) {
+        if (isa<LinkageSpecDecl>(function_->getLexicalDeclContext())) {
+            return cannotPlace("The enclosing function is in a linkage specification, such as `extern \"C\"`, "
+                               "which the new function before it would be in too.");
+        }
         if (!function_->getLexicalDeclContext()->isFileContext()) {
             return cannotPlace("The enclosing function is a friend defined in a class, where a function declared "
                                "before it would become a member.");
@@ -588,6 +593,7 @@ std::optional<RefusalReason> MethodPlanner::findNewHome() {
     if (!constexprKeyword_.empty() && returnType_ == "void" && !context_->getLangOpts().CPlusPlus14) {
         refuseConstantEvaluation("before C++14 a function without a result can't be constexpr");
     }
+    checkReturnTypeCanBeDeduced();
     checkNewPlaceKeepsMeaning();
     return std::nullopt;
 }
@@ -828,6 +834,14 @@ void MethodPlanner::decideReturnType() {
     returnType_ = type->isNullPtrType() || isWrittenAroundTheName(type) ? "auto" : *written;
 }
 
+void MethodPlanner::checkReturnTypeCanBeDeduced() {
+    if ((returnType_ == "auto" || returnType_ == "decltype(auto)") && !context_->getLangOpts().CPlusPlus14) {
+        breakPrecondition(codes::TypeNotNameable, "The new function's return type would be `" + returnType_ +
+                                                      "`, which needs C++14, and the code is compiled as an earlier "
+                                                      "C++.");
+    }
+}
+
 void MethodPlanner::checkNewPlaceKeepsMeaning() {
     auto &sourceManager = context_->getSourceManager();
     auto refuseAttributesOf = [&](const FunctionDecl *function, const std::string &what) {
@@ -863,6 +877,16 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                           "selection, so the compiler's state, or the code another configuration compiles, could "
                           "differ at the new function.");
     }
+    for (const auto &unit : translationUnits_) {
+        if (unitCovers(unit, file_) &&
+            codeReachesNames(unit.unit->getPreprocessor(), text_.substr(functionBegin_, start_ - functionBegin_),
+                             {"_Pragma", "__pragma"})) {
+            breakPrecondition(codes::DirectiveInTheWay,
+                              "A `_Pragma` operator, or a macro that can expand to one, is written between the start "
+                              "of the enclosing function and the selection, so the compiler's state could differ at "
+                              "the new function.");
+        }
+    }
     if (auto location =
             blockScopeUsingBefore(function_->getBody(), sourceManager,
                                   expression_ ? expression_->getBeginLoc() : statements_.front()->getBeginLoc());
@@ -879,6 +903,76 @@ void MethodPlanner::checkNewPlaceKeepsMeaning() {
                               "`, which is a constant; it would stop being one, because the new function is not "
                               "constexpr.",
                           variable->getLocation());
+    }
+    if (expression_ && constexprKeyword_.empty() && isNarrowedByListInitialization(*context_, expression_)) {
+        breakPrecondition(codes::UnsupportedContext,
+                          "The selection is a constant that list-initialization narrows, which it allows only for a "
+                          "constant; the call of the new function, which is not constexpr, would not be one.");
+    }
+    if (form_ == Form::MemberDefinedInClass) {
+        // Only the bodies of the members of a class see the whole class; the new function's declaration sees the
+        // class's member types declared before it.
+        std::vector<QualType> declaredTypes;
+        declaredTypes.reserve(passedVariables_.size());
+        for (const auto *variable : passedVariables_) {
+            declaredTypes.push_back(variable->getType());
+        }
+        if (expression_ && returnType_ != "auto" && returnType_ != "decltype(auto)") {
+            declaredTypes.push_back(expression_->getType());
+        }
+        if (!returnedType_.isNull()) {
+            declaredTypes.push_back(returnedType_);
+        }
+        struct MemberTypeFinder : RecursiveASTVisitor<MemberTypeFinder> {
+            std::vector<const NamedDecl *> found;
+            bool VisitTagType(TagType *type) {
+                found.push_back(type->getDecl());
+                return true;
+            }
+            bool VisitTypedefType(TypedefType *type) {
+                found.push_back(type->getDecl());
+                return true;
+            }
+        } members;
+        for (auto type : declaredTypes) {
+            members.TraverseType(type);
+        }
+        for (const auto *declaration : members.found) {
+            auto location = fileOffsetOfLocation(*context_, declaration->getLocation());
+            if (isa<CXXRecordDecl>(declaration->getDeclContext()) && location && location->file == file_ &&
+                location->offset >= insertAt_) {
+                breakPrecondition(codes::UsesLocalDeclaration,
+                                  "The new function's declaration would use `" + declaration->getNameAsString() +
+                                      "`, a member of a class that is declared after the place of the new function; "
+                                      "only the bodies of the class's members see it there.",
+                                  declaration->getLocation());
+            }
+        }
+    }
+    // A block-scope declaration of a function or variable declared outside, such as `void g(double);`, hides the
+    // other overloads of its name in the enclosing function; it shares its identity with the outer declaration.
+    struct LocalExternDeclarationFinder : RecursiveASTVisitor<LocalExternDeclarationFinder> {
+        const DeclRefExpr *found = nullptr;
+        bool VisitDeclRefExpr(DeclRefExpr *reference) {
+            if (!found && reference->getDecl()->isLocalExternDecl()) {
+                found = reference;
+            }
+            return true;
+        }
+    } localExtern;
+    if (expression_) {
+        localExtern.TraverseStmt(const_cast<Expr *>(expression_));
+    } else {
+        for (const auto *statement : statements_) {
+            localExtern.TraverseStmt(const_cast<Stmt *>(statement));
+        }
+    }
+    if (localExtern.found && !isInSelection(localExtern.found->getDecl()->getLocation())) {
+        breakPrecondition(codes::UsesLocalDeclaration,
+                          "The selection uses `" + localExtern.found->getDecl()->getNameAsString() +
+                              "` as the enclosing function declares it, which can hide other declarations of the "
+                              "name; the new function would not see that declaration.",
+                          localExtern.found->getLocation());
     }
     std::set<DeclIdentity> passed;
     for (const auto *variable : passedVariables_) {
@@ -956,6 +1050,29 @@ std::optional<RefusalReason> MethodPlanner::checkName() {
         if (unit->macroNames.contains(newName_)) {
             return makeRefusal(codes::MacroInvolved, "`" + newName_ + "` is the name of a macro.", selectionRange(),
                                "Choose another name.");
+        }
+        for (const char *keyword : {
+                 "private",
+                 "protected",
+                 "public",
+                 "static",
+                 "inline",
+                 "constexpr",
+                 "consteval",
+                 "auto",
+                 "decltype",
+                 "return",
+                 "void",
+                 "const",
+                 "volatile",
+             }) {
+            if (unit->macroNames.contains(keyword)) {
+                return makeRefusal(codes::MacroInvolved,
+                                   std::string("`") + keyword +
+                                       "` is the name of a macro, so the declaration the tool writes would not mean "
+                                       "what it says.",
+                                   selectionRange());
+            }
         }
     }
     for (const auto &file : files) {
@@ -1122,7 +1239,10 @@ std::optional<RefusalReason> MethodPlanner::writeEdits() {
     copyLength_ = copy.size();
     definitionText_ += copy + afterCopy + functionIndentation_ + "}\n\n" + textAfterDefinition_;
 
-    std::string beforeCall = callIsReturned() ? "return " : "";
+    // A call right after a keyword or a name, as in `return(a + b)`, would join it.
+    bool followsAnIdentifier =
+        start_ > 0 && (isAsciiIdentifierContinue(text_[start_ - 1]) || !isASCII(text_[start_ - 1]));
+    std::string beforeCall = std::string(followsAnIdentifier ? " " : "") + (callIsReturned() ? "return " : "");
     callOffsetInCallText_ = beforeCall.size();
     callText_ = beforeCall + newName_ + "(" + arguments + ")" + (expression_ ? "" : ";");
 

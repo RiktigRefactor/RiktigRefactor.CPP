@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "raised"
+  },
+  "spec": [
+    "C++ [basic.lookup.unqual]",
+    "C++ [basic.lookup.qual]",
+    "C++ [namespace.def]",
+    "C++ [dcl.enum]"
+  ],
+  "notes": "The parameter's type is the global `Level`, which `audio::Level` hides where the new function goes, so the tool writes it as `::Level`."
+}

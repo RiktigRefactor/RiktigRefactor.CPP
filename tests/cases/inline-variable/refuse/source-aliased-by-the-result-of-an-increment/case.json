@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "C++ [expr.pre.incr]",
+    "C++ [dcl.init.ref]"
+  ],
+  "refuse": "value-not-stable",
+  "naiveShouldFail": true,
+  "notes": "The result of `++a` is `a` itself, so the reference `q` binds to `a`, and the write through `q` changes `a` between the declaration and the use."
+}

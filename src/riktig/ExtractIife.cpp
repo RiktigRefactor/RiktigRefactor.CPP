@@ -8,11 +8,34 @@
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/Basic/PartialDiagnostic.h"
 #include "clang/Basic/SourceManager.h"
+#include "clang/Lex/Lexer.h"
 
 namespace riktig {
 
 using namespace clang;
 namespace codes = refusal_codes;
+
+namespace {
+
+// The last token before the offset, past comments, is `[`, which a lambda's `[` would follow as `[[`, the start of
+// an attribute.
+bool followsLeftSquareBracket(const std::string &text, unsigned offset, const LangOptions &options) {
+    std::string prefix = text.substr(0, offset);
+    Lexer lexer(SourceLocation::getFromRawEncoding(1), options, prefix.c_str(), prefix.c_str(),
+                prefix.c_str() + prefix.size());
+    lexer.SetCommentRetentionState(false);
+    bool lastIsLeftSquareBracket = false;
+    Token token;
+    while (true) {
+        lexer.LexFromRawLexer(token);
+        if (token.is(tok::eof)) {
+            return lastIsLeftSquareBracket;
+        }
+        lastIsLeftSquareBracket = token.is(tok::l_square);
+    }
+}
+
+} // namespace
 
 IifePlanner::IifePlanner(const Workspace &workspace, const ExtractIifeRequest &request)
     : SelectionAnalysis(workspace, request.file, request.from, request.to, "lambda") {}
@@ -24,6 +47,13 @@ void IifePlanner::checkResultType() {
                           "The selection is a lambda expression; the lambda call would return a copy of it, which has "
                           "another closure type.",
                           expression_->getBeginLoc());
+    }
+    if (!context_->getLangOpts().CPlusPlus11) {
+        breakPrecondition(codes::UnsupportedContext, "The code is compiled as C++ before C++11, which has no lambdas.");
+    } else if (expression_ && !expression_->isPRValue() && !context_->getLangOpts().CPlusPlus14) {
+        breakPrecondition(codes::TypeNotNameable,
+                          "The lambda would return `decltype(auto)`, which needs C++14, and the code is compiled as "
+                          "C++11.");
     }
 }
 
@@ -56,7 +86,7 @@ void IifePlanner::checkConstantEvaluation() {
 }
 
 std::optional<RefusalReason> IifePlanner::writeEdits() {
-    parenthesized_ = expression_ && llvm::StringRef(text_).substr(0, start_).rtrim().ends_with("[");
+    parenthesized_ = expression_ && followsLeftSquareBracket(text_, start_, context_->getLangOpts());
     std::string header = parenthesized_ ? "([" : callIsReturned() ? "return [" : "[";
     lambdaOffsetInHeader_ = header.size() - 1;
     if (needsThis_) {

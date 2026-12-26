@@ -1,5 +1,7 @@
 #include "Independence.h"
 
+#include "Support.h"
+
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecursiveASTVisitor.h"
@@ -22,7 +24,8 @@ const Stmt *parentIgnoringParens(ASTContext &context, const Stmt *statement) {
     return nullptr;
 }
 
-// A use that only reads the variable's value, or only assigns or increments it.
+// A use that only reads the variable's value, or only assigns or increments it, without giving the result, which
+// refers to the variable, to anything but a read.
 bool isPlainReadOrWrite(ASTContext &context, const DeclRefExpr *reference) {
     const auto *parent = parentIgnoringParens(context, reference);
     if (const auto *cast = dyn_cast_or_null<ImplicitCastExpr>(parent);
@@ -31,10 +34,10 @@ bool isPlainReadOrWrite(ASTContext &context, const DeclRefExpr *reference) {
     }
     if (const auto *binary = dyn_cast_or_null<BinaryOperator>(parent);
         binary && binary->isAssignmentOp() && binary->getLHS()->IgnoreParens() == reference) {
-        return true;
+        return isWriteWhoseResultIsOnlyReadOrDiscarded(context, binary);
     }
     if (const auto *unary = dyn_cast_or_null<UnaryOperator>(parent); unary && unary->isIncrementDecrementOp()) {
-        return true;
+        return isWriteWhoseResultIsOnlyReadOrDiscarded(context, unary);
     }
     return false;
 }
