@@ -3,9 +3,10 @@
 `riktig-cpp mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/) server on stdin and stdout until its input ends, as the [specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/library-cli-mcp-and-editor-interfaces.md#mcp) describes it.
 
 ```json
-{ "mcpServers": { "riktig-cpp": { "command": "/path/to/riktig-cpp", "args": ["mcp"] } } }
+{ "mcpServers": { "riktig-cpp": { "command": "npx", "args": ["-y", "riktig-cpp", "mcp"] } } }
 ```
 
+Until `riktig-cpp` is [on npm](../README.md#install), use the path of the binary as the command, with `"args": ["mcp"]`.
 It serves clients of protocol versions 2026-07-28 and 2025-11-25.
 It is a small server written for this tool, on LLVM's JSON library, so the tool gains no dependency.
 

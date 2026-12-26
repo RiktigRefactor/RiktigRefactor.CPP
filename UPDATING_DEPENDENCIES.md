@@ -9,6 +9,7 @@ Everything else is updated by hand:
 - `gh` in `.mise.release.toml` and `mise.release.lock`, which only `./release` uses.
   Change the version and run `mise -E release lock gh`.
 - clang and LLVM, as below.
+- The npm version in `.github/workflows/release.yml`, which publishes with it.
 - `VCPKG_COMMIT` in `.github/actions/build-and-test-with-static-llvm/action.yml`, the commit of the latest [vcpkg release](https://github.com/microsoft/vcpkg/releases).
 - The runner images named in `.github/workflows`.
   `ubuntu-22.04` sets the oldest glibc that the Linux archives run on, and `MACOSX_DEPLOYMENT_TARGET` the oldest macOS, so raising either drops users.

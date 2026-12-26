@@ -523,6 +523,15 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 
 ### Install
 
+```shell
+npm install --global riktig-cpp
+riktig-cpp skill
+```
+
+Or run it without installing: `npx -y riktig-cpp skill`.
+npm installs a prebuilt binary for Linux (glibc), macOS or Windows, on x64 or arm64; nothing is compiled.
+`riktig-cpp` is not on npm yet: until it is, take a release archive.
+
 Each [GitHub release](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases) has an archive for Linux, macOS and Windows, on x64 and arm64.
 All the releases so far are prereleases.
 Download the archive for your system, unpack it, and put its `bin` directory on your `PATH`.
@@ -543,10 +552,10 @@ See [the command line](docs/command-line.md) for the options, exit codes and ref
 The skill runs `riktig-cpp skill`, which prints the instructions for AI agents (`SKILL.md`) that match the installed version.
 
 `riktig-cpp mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server.
-To set it up, add this to your MCP client's configuration, with the path of the binary; see [the MCP server](docs/mcp.md) for more.
+To set it up, add this to your MCP client's configuration, as below; see [the MCP server](docs/mcp.md) for more.
 
 ```json
-{ "mcpServers": { "riktig-cpp": { "command": "/path/to/riktig-cpp", "args": ["mcp"] } } }
+{ "mcpServers": { "riktig-cpp": { "command": "npx", "args": ["-y", "riktig-cpp", "mcp"] } } }
 ```
 
 ## Reporting issues
@@ -558,7 +567,7 @@ AI agents should show the person the complete text and file it only with their a
 
 Run `riktig-cpp doctor --workspace build/compile_commands.json` to check that the tool can work in a workspace, and why not.
 It changes nothing.
-`riktig-cpp` is not on npm yet, so `doctor` can't tell whether a newer version exists: look at the [releases](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases).
+Until `riktig-cpp` is on npm, `doctor` can't tell whether a newer version exists: look at the [releases](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases).
 
 ## Building and testing
 

@@ -2,6 +2,22 @@
 
 See [building and testing](docs/building-and-testing.md) for the toolchain, the test cases, and how they cite the C++ standard.
 
+## Publishing to npm
+
+`npm/pack.js` makes `riktig-cpp`, which holds a launcher, and one `@riktigrefactor/cpp-<platform>-<arch>` package per platform, which holds the binary of the release archive.
+`npm/test-package.js` installs them and runs them; CI does that on Linux, macOS and Windows.
+The Release workflow publishes them with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), only when run by hand with the repository variable `NPM_PUBLISH` set to `true`.
+
+The first publication is by hand, because npm only lets a package that exists trust a workflow:
+
+1. Create the npm organization `riktigrefactor`, and turn on two-factor authentication for your account.
+2. Take the packages of the newest run of Release on `main`: `gh run download RUN_ID --pattern 'npm-*' --dir npm-packages`.
+3. `npm login`, then publish the seven files, the platform packages first:
+   `for f in npm-packages/*/riktigrefactor-cpp-*.tgz npm-packages/*/riktig-cpp-*.tgz; do npm publish "./$f" --access public --tag next; done`
+4. Let the workflow publish from now on (needs npm 11.15 or later):
+   `for p in riktig-cpp @riktigrefactor/cpp-{linux,darwin,win32}-{x64,arm64}; do npm trust github "$p" --repo RiktigRefactor/RiktigRefactor.CPP --file release.yml --allow-publish; done`
+5. `gh variable set NPM_PUBLISH --body true --repo RiktigRefactor/RiktigRefactor.CPP`
+
 ## Commit messages
 
 Commits use [Arlo's Commit Notation](https://github.com/RefactoringCombos/ArlosCommitNotation).

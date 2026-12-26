@@ -177,7 +177,7 @@ int main(int argc, char **argv) {
         machine.fetchDistTags = [] { return std::map<std::string, std::string>{{"latest", "0.2.0"}}; };
         record("a newer version", runDoctor(machine, std::nullopt), {"Newer version"});
         machine.fetchDistTags = [] {
-            return std::map<std::string, std::string>{{"latest", "0.1.1"}, {"next", "0.1.2-main.4"}};
+            return std::map<std::string, std::string>{{"latest", "0.1.1"}, {"next", "0.1.2-ci.4"}};
         };
         record("a newer prerelease is ignored for a release", runDoctor(machine, std::nullopt), {"Newer version"});
         machine.fetchDistTags = []() -> DistTags {

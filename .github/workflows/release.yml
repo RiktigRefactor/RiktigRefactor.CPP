@@ -1,11 +1,13 @@
 name: Release
 
-# Every push to main builds the archives, as workflow artifacts, and publishes nothing.
+# Every push to main builds the archives and the npm packages, as workflow artifacts, and publishes nothing.
 # It also keeps the static LLVM cache that Build and Test restores.
 # Publishing is started by hand, on main: ./release, or Actions > Release > Run workflow.
-# Without a version (or: gh workflow run release.yml), it publishes a GitHub prerelease: v<VERSION file>-main.<run number>.
+# Without a version (or: gh workflow run release.yml), it publishes a GitHub prerelease: v<VERSION file>-ci.<run number>,
+# and, once the repository variable NPM_PUBLISH is "true", the npm packages under the "next" tag.
 # With a version such as 1.2.3 (or: gh workflow run release.yml -f version=1.2.3), it tags v<version> and publishes a
-# non-prerelease.
+# non-prerelease, under "latest" on npm.
+# npm's trusted publishing names this file, so the job that publishes to npm has to stay in it.
 # LLVM and clang are linked statically, so each archive runs without them installed.
 on:
   push:
@@ -46,7 +48,7 @@ jobs:
             echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           else
-            echo "version=$(tr -d '[:space:]' < VERSION)-main.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            echo "version=$(tr -d '[:space:]' < VERSION)-ci.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -133,6 +135,25 @@ jobs:
         with:
           name: riktig-cpp-${{ matrix.os }}-${{ matrix.arch }}
           path: dist/riktig-cpp-*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-${{ matrix.os }}-${{ matrix.arch }}
+          path: artifacts/npm/riktigrefactor-cpp-*.tgz
+
+  npm-main:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: node
+      - run: node npm/pack.js main "${{ needs.version.outputs.version }}" artifacts/npm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-main
+          path: artifacts/npm/*.tgz
 
   publish:
     needs: [version, build]
@@ -157,3 +178,32 @@ jobs:
           flags=(--target "$GITHUB_SHA" --title "$TAG" --generate-notes)
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); else flags+=(--latest); fi
           gh release create "$TAG" dist/riktig-cpp-* "${flags[@]}"
+
+  npm-publish:
+    needs: [version, build, npm-main, publish]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DIST_TAG: ${{ needs.version.outputs.prerelease == 'true' && 'next' || 'latest' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: node
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: npm-*
+          path: npm-packages
+          merge-multiple: true
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@12
+      # The platform packages first, so that riktig-cpp never names one that isn't there.
+      - name: Publish to npm
+        run: |
+          for package in npm-packages/riktigrefactor-cpp-*.tgz npm-packages/riktig-cpp-*.tgz; do
+            npm publish "./$package" --tag "$DIST_TAG"
+          done
