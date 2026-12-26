@@ -1,0 +1,20 @@
+{
+  "options": {
+    "newName": "getenv"
+  },
+  "refuse": "linker-name",
+  "languageStandard": "c17",
+  "commands": [
+    {
+      "file": "main.c",
+      "arguments": [
+        "-x",
+        "c"
+      ]
+    }
+  ],
+  "spec": [
+    "C++ [extern.names]"
+  ],
+  "notes": "A C function named like one of the C library would take its place."
+}

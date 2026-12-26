@@ -441,11 +441,15 @@ static bool isLibrarySymbol(llvm::StringRef name) {
     return symbols.contains(name);
 }
 
-// The linker knows a variable of the global namespace by its plain name.
-static bool isPlainlyNamedVariable(const clang::NamedDecl *declaration) {
+// The linker knows a variable of the global namespace, and a function with C linkage, as all in a C file have, by its
+// plain name.
+static bool isPlainlyNamed(const clang::NamedDecl *declaration) {
+    if (const auto *function = llvm::dyn_cast<clang::FunctionDecl>(declaration)) {
+        return function->hasExternalFormalLinkage() && function->isExternC();
+    }
     const auto *variable = llvm::dyn_cast<clang::VarDecl>(declaration);
     return variable && variable->hasExternalFormalLinkage() &&
-           variable->getDeclContext()->getRedeclContext()->isTranslationUnit();
+           (variable->isExternC() || variable->getDeclContext()->getRedeclContext()->isTranslationUnit());
 }
 
 std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace, const TranslationUnitList &units,
@@ -455,7 +459,7 @@ std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace
     std::set<std::string> targetUsrs;
     for (const auto *target : targets) {
         targetUsrs.insert(usrOf(target));
-        if (isPlainlyNamedVariable(target)) {
+        if (isPlainlyNamed(target)) {
             plainlyNamed = target;
         }
     }
@@ -468,11 +472,12 @@ std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace
         for (const auto &name : names) {
             auto builtin = context.Idents.get(name).getBuiltinID();
             if (isLibrarySymbol(name) || (builtin && context.BuiltinInfo.isPredefinedLibFunction(builtin))) {
-                return makeRefusal(codes::LinkerName,
-                                   "`" + name +
-                                       "` is also a symbol of the C library, and the linker knows this variable by its "
-                                       "plain name, so one can take the place of the other.",
-                                   rangeOf(workspace, location));
+                return makeRefusal(
+                    codes::LinkerName,
+                    "`" + name +
+                        "` is also a symbol of the C library, and the linker knows the renamed one by its "
+                        "plain name, so one can take the place of the other.",
+                    rangeOf(workspace, location));
             }
         }
         for (const auto *declaration : unit.declarations) {
@@ -485,8 +490,8 @@ std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace
             if ((function && function->isExternC()) || (variable && variable->isExternC())) {
                 return makeRefusal(codes::LinkerName,
                                    "`" + declaration->getName().str() +
-                                       "` is also the name of a symbol with C linkage, and the linker knows this "
-                                       "variable by its plain name, so one can take the place of the other.",
+                                       "` is also the name of a symbol with C linkage, and the linker knows the "
+                                       "renamed one by its plain name, so one can take the place of the other.",
                                    rangeOf(workspace, location));
             }
         }
@@ -518,13 +523,20 @@ struct StringFinder : clang::RecursiveASTVisitor<StringFinder> {
             !llvm::is_contained({"dlsym", "dlvsym", "GetProcAddress"}, callee->getName())) {
             return true;
         }
-        const auto *name = call->getArg(1);
-        if (!name->isValueDependent()) {
+        addLookedUp(call->getArg(1), callee->getName());
+        return true;
+    }
+
+    // The strings that the expression can be, as far as they are written in it.
+    void addLookedUp(const clang::Expr *name, llvm::StringRef lookedUpBy) {
+        if (const auto *conditional = llvm::dyn_cast<clang::ConditionalOperator>(name->IgnoreParenCasts())) {
+            addLookedUp(conditional->getTrueExpr(), lookedUpBy);
+            addLookedUp(conditional->getFalseExpr(), lookedUpBy);
+        } else if (!name->isValueDependent()) {
             if (auto text = name->tryEvaluateString(context)) {
-                add(name, *text, callee->getName());
+                add(name, *text, lookedUpBy);
             }
         }
-        return true;
     }
 
     void add(const clang::Expr *expression, llvm::StringRef text, llvm::StringRef lookedUpBy) {
@@ -550,14 +562,15 @@ struct StringFinder : clang::RecursiveASTVisitor<StringFinder> {
 std::vector<SymbolInString> symbolsInStrings(const Workspace &workspace, const TranslationUnitList &units,
                                              const std::vector<const clang::NamedDecl *> &targets,
                                              const std::string &oldName, const std::string &newName) {
-    // Nothing finds a symbol without external linkage by its name.
-    if (llvm::none_of(targets, [](const auto *target) { return target->hasExternalFormalLinkage(); })) {
+    // Nothing finds a symbol by its name unless other files can see it, as they can a static local of an inline
+    // function.
+    if (llvm::none_of(targets, [](const auto *target) { return target->isExternallyVisible(); })) {
         return {};
     }
-    bool isPlainlyNamed = llvm::any_of(targets, isPlainlyNamedVariable);
+    bool hasPlainName = llvm::any_of(targets, isPlainlyNamed);
     auto isSymbolWith = [&](llvm::StringRef symbol, const std::string &name) {
         // Microsoft's mangled symbols start with `?`, and end each name with `@`.
-        return (isPlainlyNamed && symbol == name) || (symbol.starts_with("_Z") && isMangledWith(symbol, name)) ||
+        return (hasPlainName && symbol == name) || (symbol.starts_with("_Z") && isMangledWith(symbol, name)) ||
                (symbol.starts_with("?") && symbol.contains(name + "@"));
     };
     std::vector<SymbolInString> result;

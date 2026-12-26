@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true,
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [expr.cond]"
+  ],
+  "notes": "Each string that the argument can be is looked up."
+}

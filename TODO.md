@@ -18,6 +18,7 @@
 - A file without an include guard that one translation unit compiles more than once is refused (`contexts-differ`), also where the code means the same each time.
   Rename accepts it.
 - Refuse a precompiled header with a true reason, or read it, when `-include-pch` has no `-include` of its header beside it: today it is `input-has-errors`.
+- Rename gives no warning for a string with the new name that does not go directly to `dlsym`, such as `const char *name = "renamed"`, although the lookup would then find something.
 - Rename takes no `allowDynamicAccess`, which would turn `dynamic-access-possible` into a warning.
 - The refactorings that change a signature, or move or delete a function, change or take away its mangled name, and do not check whether a string given to `dlsym` or `GetProcAddress` holds it, as Rename does.
 - Rename refuses a name with C linkage (`not-renameable`) because code outside the workspace may use it, but the spec has a refactoring warn for that reason and never refuse.
