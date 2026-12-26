@@ -91,6 +91,13 @@ add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")
 
+add_executable(riktig-cpp-commit-message-test runner/CaseFiles.cpp runner/CommitMessageTest.cpp)
+target_link_libraries(riktig-cpp-commit-message-test PRIVATE riktigrefactor-cpp)
+target_compile_definitions(riktig-cpp-commit-message-test PRIVATE
+    RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}" RIKTIG_TEST_GXX="${RIKTIG_TEST_GXX}")
+add_test(NAME commit-message COMMAND riktig-cpp-commit-message-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/cases" "${CMAKE_CURRENT_SOURCE_DIR}/commit-message/approved.txt")
+
 add_executable(riktig-cpp-doctor-test runner/DoctorTest.cpp)
 target_link_libraries(riktig-cpp-doctor-test PRIVATE riktigrefactor-cpp)
 add_test(NAME doctor COMMAND riktig-cpp-doctor-test "${CMAKE_CURRENT_SOURCE_DIR}/doctor/approved.txt")

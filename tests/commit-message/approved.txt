@@ -1,0 +1,270 @@
+=== rename/basic/function-across-files
+. r Rename `add` -> `sum`
+
+Behavior-preserving Rename across 3 files (3 references).
+Code outside the workspace may be affected: warned visible-outside-workspace.
+
+Refactor: rename cpp math.cpp:3:5 {"newName":"sum"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/basic/class-with-constructor-and-destructor
+. r Rename `Counter` -> `Tally`
+
+Behavior-preserving Rename across 3 files (12 references).
+Code outside the workspace may be affected: warned visible-outside-workspace.
+
+Refactor: rename cpp main.cpp:7:9 {"newName":"Tally"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/basic/member-called-from-template
+. r Rename `Wallet::value` -> `Wallet::amount`
+
+Behavior-preserving Rename across 1 file (2 references).
+
+Refactor: rename cpp main.cpp:2:9 {"newName":"amount"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/basic/enum-member
+. r Rename `Color::Lime` -> `Color::Green`
+
+Behavior-preserving Rename across 1 file (3 references).
+
+Refactor: rename cpp main.cpp:1:25 {"newName":"Green"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/basic/lambda-capture
+. r Rename `main::delta` -> `main::step`
+
+Behavior-preserving Rename across 1 file (5 references).
+
+Refactor: rename cpp main.cpp:2:9 {"newName":"step"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/basic/local-variable
+. r Rename `main::count` -> `main::total`
+
+Behavior-preserving Rename across 1 file (3 references).
+
+Refactor: rename cpp main.cpp:2:9 {"newName":"total"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/names-in-strings/symbol-in-another-string
+! r Rename `counter` -> `total`
+
+Rename across 1 file (2 references).
+Behavior may change: warned string-matches-old-name.
+
+Refactor: rename cpp main.cpp:3:5 {"newName":"total"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== rename/templates/template-parameter
+. r Rename `Pair::T` -> `Pair::Element`
+
+Behavior-preserving Rename across 1 file (4 references).
+
+Refactor: rename cpp main.cpp:1:20 {"newName":"Element"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-iife/tail-return/in-a-lambda
+. r Extract IIFE in `main`
+
+Behavior-preserving Extract Non-capturing Lambda / IIFE.
+
+Refactor: extract-iife cpp main.cpp:3:9-6:28
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-method/member/destructor-defined-out-of-class
+. r Extract Method `Handle::extracted` from `Handle::~Handle`
+
+Behavior-preserving Extract Method.
+
+Refactor: extract-method cpp main.cpp:10:5-11:23 {"newName":"extracted"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-method/member/uses-this
+. r Extract Method `Counter::bumpTwice` from `Counter::twice`
+
+Behavior-preserving Extract Method.
+
+Refactor: extract-method cpp main.cpp:5:9-6:16 {"newName":"bumpTwice"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-method/member/return-type-hidden-in-the-class
+. r Extract Method `Account::currentBalance` from `Account::total`
+
+Behavior-preserving Extract Method.
+
+Refactor: extract-method cpp main.cpp:11:21-11:30 {"newName":"currentBalance"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-method/name/parameter-type-hidden-in-the-namespace
+. r Extract Method `inventory::halved` from `inventory::half`
+
+Behavior-preserving Extract Method.
+
+Refactor: extract-method cpp main.cpp:7:12-7:21 {"newName":"halved"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== make-method-static/basic/receiver-name-option
+. r Make Static `Order::add`
+
+Behavior-preserving Make Method Static.
+
+Refactor: make-method-static cpp main.cpp:3:10 {"receiverName":"order"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== make-method-static/basic/header-and-out-of-line-definition
+. r Make Static `shop::Counter::bump`
+
+Behavior-preserving Make Method Static.
+Code outside the workspace may be affected: warned visible-outside-workspace.
+
+Refactor: make-method-static cpp counter.cpp:5:15
+Refactor-Tool: riktig-cpp VERSION
+
+=== move-static-member/basic/static-method-to-class
+. r Move `Order::total` -> `Pricing::total`
+
+Behavior-preserving Move Static Member.
+
+Refactor: move-static-member cpp main.cpp:6:19 {"target":"Pricing"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== move-static-member/basic/namespace-function
+. r Move `util::twice` -> `shop::twice`
+
+Behavior-preserving Move Static Member.
+
+Refactor: move-static-member cpp main.cpp:6:5 {"target":"shop"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== convert-to-instance-method/basic/receiver-second-parameter
+. r Make Instance `Order::add` on `Order`
+
+Behavior-preserving Convert Static Method to Instance Method.
+
+Refactor: convert-to-instance-method cpp main.cpp:6:17 {"receiver":"order"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-object-from-arguments/basic/header-declaration-and-recursive-call
+. r Extract Object `Steps` from Arguments of `total`
+
+Behavior-preserving Extract Object from Arguments.
+Code outside the workspace may be affected: warned visible-outside-workspace.
+
+Refactor: extract-object-from-arguments cpp total.h:3:5 {"parameters":["count","step"],"typeName":"Steps"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== return-from-each-branch/basic/documentation-example
+. r Return from Each Branch in `score`
+
+Behavior-preserving Return from Each Branch.
+
+Refactor: return-from-each-branch cpp main.cpp:11:12
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-variable/basic/inside-lambda-body
+. r Extract Variable `twice` in `main`
+
+Behavior-preserving Extract Variable.
+
+Refactor: extract-variable cpp main.cpp:3:16-3:21 {"newName":"twice"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-constant/placement/member-function
+. r Extract Constant `capacity`
+
+Behavior-preserving Extract Constant.
+
+Refactor: extract-constant cpp main.cpp:4:16-4:18 {"newName":"capacity"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== extract-constant/placement/namespace-and-lambda
+. r Extract Constant `app::scale`
+
+Behavior-preserving Extract Constant.
+
+Refactor: extract-constant cpp main.cpp:4:41-4:43 {"newName":"scale"}
+Refactor-Tool: riktig-cpp VERSION
+
+=== replace-parameter-with-value/members/static-member-function
+. r Replace Parameter `factor` of `Math::scale` with Value
+
+Behavior-preserving Replace Parameter with Value.
+
+Refactor: replace-parameter-with-value cpp main.cpp:5:32
+Refactor-Tool: riktig-cpp VERSION
+
+=== inline-function/basic/static-member
+. r Inline Function `Math::square`
+
+Behavior-preserving Inline Function.
+
+Refactor: inline-function cpp main.cpp:8:19
+Refactor-Tool: riktig-cpp VERSION
+
+=== replace-duplicate-method/basic/header-and-source
+. r Replace `girth` with `perimeter`
+
+Behavior-preserving Replace Duplicate Method with Call.
+Code outside the workspace may be affected: warned visible-outside-workspace.
+
+Refactor: replace-duplicate-method cpp shapes.cpp:7:5 {"keep":{"file":"shapes.cpp","start":{"column":5,"line":3}}}
+Refactor-Tool: riktig-cpp VERSION
+
+=== replace-duplicate-method/basic/cursor-on-call
+. r Replace `flip` with `negate`
+
+Behavior-preserving Replace Duplicate Method with Call.
+
+Refactor: replace-duplicate-method cpp main.cpp:10:12 {"keep":{"file":"main.cpp","start":{"column":5,"line":1}}}
+Refactor-Tool: riktig-cpp VERSION
+
+=== remove-dead-assignment/basic/documentation-example
+. r Remove Dead Assignment `scratch` in `doubled`
+
+Behavior-preserving Remove Dead Assignment.
+
+Refactor: remove-dead-assignment cpp main.cpp:3:5
+Refactor-Tool: riktig-cpp VERSION
+
+=== inline-variable/basic/comment-above-declaration-kept
+. r Inline Variable `step` in `offset`
+
+Behavior-preserving Inline Variable.
+
+Refactor: inline-variable cpp main.cpp:3:9
+Refactor-Tool: riktig-cpp VERSION
+
+=== remove-unused-include/basic/unused-standard-header
+. r Remove Unused Include `<vector>`
+
+Behavior-preserving Remove Unused Include.
+
+Refactor: remove-unused-include cpp main.cpp:2:10
+Refactor-Tool: riktig-cpp VERSION
+
+=== remove-unused-include/basic/unused-header
+. r Remove Unused Include `"unused.h"`
+
+Behavior-preserving Remove Unused Include.
+
+Refactor: remove-unused-include cpp main.cpp:1:10
+Refactor-Tool: riktig-cpp VERSION
+
+=== introduce-guard-clause/basic/pointer-gets-leading-not
+. r Introduce Guard Clause in `run`
+
+Behavior-preserving Introduce Guard Clause.
+
+Refactor: introduce-guard-clause cpp main.cpp:8:5
+Refactor-Tool: riktig-cpp VERSION
+
+=== unroll-loop/basic/range-for-literals
+. r Unroll Loop in `main`
+
+Behavior-preserving Unroll Loop.
+
+Refactor: unroll-loop cpp main.cpp:5:5
+Refactor-Tool: riktig-cpp VERSION
+

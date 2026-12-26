@@ -14,6 +14,7 @@ It is a small server written for this tool, on LLVM's JSON library, so the tool 
 - One for each refactoring, named with `_` for `-`, such as `extract_method`, with the arguments `workspace`, `location`, `options` and `apply`.
   `workspace` is a `compile_commands.json` file or its directory, and should be an absolute path.
   Every refactoring is experimental, so `options.experimental` has to be `true`.
+  A result that is a success has a suggested [commit message](command-line.md) as `commit`; the server itself makes no commits.
 - `explain_refusal`: what a refusal or warning code means, and what to do about it.
 - `list_refactorings`: each refactoring's name, summary and kind of location.
 

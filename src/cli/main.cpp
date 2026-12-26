@@ -27,24 +27,24 @@ constexpr int ExitRefused = 1;
 constexpr int ExitError = 2;
 
 const char *usage = R"(Usage:
-  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--json]
-  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--json]
-  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--json]
-  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--json]
-  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--json]
-  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--json]
-  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--json]
-  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--json]
-  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--json]
-  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--json]
-  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
-  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--json]
+  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
   riktig-cpp explain-refusal <code> [--json]
   riktig-cpp mcp
   riktig-cpp skill
@@ -58,6 +58,7 @@ Positions are 1-based, and columns count Unicode scalar values; a range ends jus
 Every refactoring is experimental, and is refused without --experimental.
 replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
+--commit-message also prints a commit message for the change, or with --json adds it to the result as `commit`.
 Exit codes: 0 success, 1 refused, 2 error.
 --allow-caller-info-changes is taken by every refactoring but rename; a change of caller information is still refused.
 explain-refusal says what a refusal or warning code means, and what to do about it.
@@ -307,7 +308,7 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
         valueOptions.insert({"duplicate-file", "duplicate-at"});
     }
     Arguments arguments;
-    std::set<std::string> switches{"apply", "json", "experimental"};
+    std::set<std::string> switches{"apply", "commit-message", "json", "experimental"};
     if (takesCallerInfoOption(refactoring)) {
         switches.insert("allow-caller-info-changes");
     }
@@ -320,6 +321,7 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
     }
     bool apply = arguments.switches.contains("apply");
     bool json = arguments.switches.contains("json");
+    request.withCommitMessage = arguments.switches.contains("commit-message");
     auto outcome = runRequest(request);
     if (!outcome) {
         llvm::errs() << llvm::toString(outcome.takeError()) << "\nRun `riktig-cpp --help` for usage.\n";
@@ -354,6 +356,9 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
         for (const auto &file : *files) {
             printUnifiedDiff(llvm::outs(), file.displayPath, file.before, file.after);
         }
+    }
+    if (result.commit && !json) {
+        llvm::outs() << "\n" << result.commit->text();
     }
     return ExitSuccess;
 }
