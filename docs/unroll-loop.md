@@ -3,13 +3,17 @@
 Replaces a `for` loop that runs a small, known number of times (1 to 10) with one block per iteration.
 Each block declares a fresh copy of the loop variable and then runs the body unchanged, so uses of the variable behave as before.
 
+## Before
+
 ```cpp
-// Before
 for (int i = 0; i < 3; ++i) {
     out += std::to_string(i);
 }
+```
 
-// After
+## After
+
+```cpp
 {
     int i = 0;
     out += std::to_string(i);

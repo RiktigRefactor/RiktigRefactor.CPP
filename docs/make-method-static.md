@@ -2,13 +2,17 @@
 
 Make Method Static turns an instance member function into a static one on the same class, with the receiver as its first parameter:
 
+## Before
+
 ```cpp
-// Before
 double total(int qty) const { return price * qty; }
 double t = order.total(3);
 double u = p->total(3);
+```
 
-// After
+## After
+
+```cpp
 static double total(const Order &self, int qty) { return self.price * qty; }
 double t = Order::total(order, 3);
 double u = Order::total(*p, 3);

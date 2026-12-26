@@ -2,14 +2,18 @@
 
 Move Static Member moves a static member function or `constexpr` static data member to another class, or a namespace-scope function or `constexpr` variable to another namespace, and updates every reference:
 
+## Before
+
 ```cpp
-// Before
 struct Order {
     static double total(const Order &self, int qty) { return self.quantity * qty * rate; }
 };
 double t = Order::total(order, 3);
+```
 
-// After (--target Pricing)
+## After (`--target Pricing`)
+
+```cpp
 struct Pricing {
   public:
     static double total(const Order &self, int qty) { return self.quantity * qty * Order::rate; }

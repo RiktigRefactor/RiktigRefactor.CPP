@@ -2,13 +2,17 @@
 
 Extract Constant moves a selected literal out of a function body into a named `constexpr` variable, and writes the name in place of the literal:
 
+## Before
+
 ```cpp
-// Before
 int minutes(int seconds) {
     return seconds / 60;
 }
+```
 
-// After
+## After
+
+```cpp
 constexpr int seconds_per_minute = 60;
 
 int minutes(int seconds) {

@@ -2,12 +2,16 @@
 
 Convert Static Method to Instance Method is the inverse of Make Method Static: a static member function's parameter that is a reference to its own class becomes the receiver:
 
+## Before
+
 ```cpp
-// Before
 static double total(const Order &order, int qty) { return order.price * qty; }
 double t = Order::total(order, 3);
+```
 
-// After (--receiver order)
+## After (`--receiver order`)
+
+```cpp
 double total(int qty) const { return price * qty; }
 double t = order.total(3);
 ```

@@ -2,12 +2,16 @@
 
 Remove Unused Include deletes an `#include` line that nothing needs:
 
+## Before
+
 ```cpp
-// Before
 #include "shape.h"
 #include "unused_type.h"
+```
 
-// After
+## After
+
+```cpp
 #include "shape.h"
 ```
 

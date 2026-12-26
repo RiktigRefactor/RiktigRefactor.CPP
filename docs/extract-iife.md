@@ -2,11 +2,15 @@
 
 Extract Non-capturing Lambda / IIFE wraps a selected expression, or whole statements of one block, in an immediately-invoked lambda:
 
-```cpp
-// Before
-auto total = price * qty;
+## Before
 
-// After
+```cpp
+auto total = price * qty;
+```
+
+## After
+
+```cpp
 auto total = [](double price, int qty) { return price * qty; }(price, qty);
 ```
 
@@ -21,8 +25,11 @@ A lambda right after `[`, as in a subscript, also with a comment between them, i
 
 Selected statements may contain a `return` of the enclosing function when they are the end of its body and every path through them returns, throws or never ends:
 
+### Before
+
+With the last two statements of the body selected.
+
 ```cpp
-// Before, with the last two statements of the body selected
 int classify(int value) {
     int doubled = value * 2;
     if (doubled < 0) {
@@ -30,8 +37,11 @@ int classify(int value) {
     }
     return 0;
 }
+```
 
-// After
+### After
+
+```cpp
 int classify(int value) {
     int doubled = value * 2;
     return [](int doubled) -> int {

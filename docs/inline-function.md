@@ -2,11 +2,15 @@
 
 Inline Function replaces one call of a function with the function's body:
 
-```cpp
-// Before
-int fence = perimeter(w, h) + 1;
+## Before
 
-// After
+```cpp
+int fence = perimeter(w, h) + 1;
+```
+
+## After
+
+```cpp
 int width = w;
 int height = h;
 int fence = (2 * (width + height)) + 1;

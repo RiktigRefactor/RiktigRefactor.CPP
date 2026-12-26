@@ -3,15 +3,19 @@
 Remove Dead Assignment deletes an assignment statement `name = value;`, or a declaration `T name = value;`, of a local variable that is never read.
 It only does so when evaluating the value has no effect and cannot fail.
 
+## Before
+
 ```cpp
-// Before
 int doubled(int n) {
     int scratch = 0;
     scratch = 42;
     return n * 2;
 }
+```
 
-// After
+## After
+
+```cpp
 int doubled(int n) {
     int scratch = 0;
     return n * 2;
