@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [namespace.udir]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "A using-directive also brings in the names that the nominated namespace gets by another one, so the parameter's type is written as `::Count`."
+}

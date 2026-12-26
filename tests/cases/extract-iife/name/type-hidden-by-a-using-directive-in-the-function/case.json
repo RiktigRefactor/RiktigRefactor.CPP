@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [namespace.udir]",
+    "C++ [basic.lookup.unqual]"
+  ],
+  "notes": "The lambda is in the scope of the using-directive, so the parameter's type is written as `::Count`."
+}

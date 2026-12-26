@@ -1394,20 +1394,8 @@ std::optional<RefusalReason> MethodPlanner::verify() {
         if (auto refusal = verifyEndOfTheEnclosingFunction(unit.unit->getASTContext(), call)) {
             return refusal;
         }
-        if (definition->getNumParams() != parameters_.size()) {
-            return failed("The new function has another number of parameters.");
-        }
-        for (size_t index = 0; index < parameters_.size(); ++index) {
-            auto type = parameters_[index].variable->getType().getNonReferenceType();
-            if (parameters_[index].byReference) {
-                type = context_->getLValueReferenceType(type);
-            }
-            auto expected = type.getCanonicalType().getAsString();
-            auto actual = definition->getParamDecl(index)->getType().getCanonicalType().getAsString();
-            if (expected != actual) {
-                return failed("The parameter `" + parameters_[index].variable->getNameAsString() + "` has the type " +
-                              actual + " instead of " + expected + ".");
-            }
+        if (auto problem = problemWithParameterTypes(definition)) {
+            return failed(*problem);
         }
         const auto *method = dyn_cast<CXXMethodDecl>(definition);
         if (form_ == Form::FreeFunction) {

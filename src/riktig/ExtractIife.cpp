@@ -219,8 +219,11 @@ std::optional<RefusalReason> IifePlanner::verify() {
         if (!finder.call) {
             return failed("The new lambda call was not found.");
         }
-        // A compiler makes a lambda constexpr only when it sees nothing in it that never is a constant.
         const auto *callOperator = finder.call->getDirectCallee();
+        if (auto problem = problemWithParameterTypes(callOperator)) {
+            return failed(*problem);
+        }
+        // A compiler makes a lambda constexpr only when it sees nothing in it that never is a constant.
         llvm::SmallVector<PartialDiagnosticAt, 4> notes;
         if (mustBeConstexpr_ && (!callOperator->isConstexpr() || !Expr::isPotentialConstantExpr(callOperator, notes)) &&
             !alwaysUsesAMutableGlobalVariable(workspace_, callOperator)) {

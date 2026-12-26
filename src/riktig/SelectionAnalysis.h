@@ -64,6 +64,8 @@ class SelectionAnalysis {
     // Whether the call is written `return f(...);`: always, but for constructors and destructors, which can't.
     [[nodiscard]] bool callIsReturned() const;
     // Checks the return type and the paths of the new callable, as parsed from the result.
+    // After the change: whether each parameter has the type of its variable.
+    [[nodiscard]] std::optional<std::string> problemWithParameterTypes(const clang::FunctionDecl *newCallable) const;
     std::optional<RefusalReason> verifyReturns(const clang::FunctionDecl *newCallable) const;
 
     // Checks that a compiler still sees that the enclosing function can't run off its end, when the selection ends it
