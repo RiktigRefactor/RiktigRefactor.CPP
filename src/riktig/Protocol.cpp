@@ -57,6 +57,13 @@ llvm::json::Value toJson(const RefactoringResult &result) {
             warnings.push_back(std::move(entry));
         }
         object["warnings"] = std::move(warnings);
+        if (result.commit) {
+            object["commit"] = llvm::json::Object{
+                {.K = "subject", .V = llvm::json::fixUTF8(result.commit->subject)},
+                {.K = "body", .V = llvm::json::fixUTF8(result.commit->body)},
+                {.K = "trailer", .V = llvm::json::fixUTF8(result.commit->trailer)},
+            };
+        }
     } else {
         llvm::json::Array reasons;
         for (const auto &reason : result.reasons) {

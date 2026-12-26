@@ -284,37 +284,10 @@ RefactoringResult runNaively(const CaseDefinition &definition, const Markers &ma
     throw Failure{"Unknown refactoring " + definition.refactoring};
 }
 
-Object position(const std::string &text, unsigned offset) {
-    auto at = positionOfOffset(text, offset);
-    return Object{{"line", at.line}, {"column", at.column}};
-}
-
 // As the command line and the MCP server run it.
 RefactoringResult runRefactoring(const CaseDefinition &definition, const Markers &markers,
                                  const std::string &workspaceDirectory) {
-    const auto *refactoring = findRefactoring(definition.refactoring);
-    if (!refactoring) {
-        throw Failure{"Unknown refactoring " + definition.refactoring};
-    }
-    auto text = readFile(workspaceDirectory + "/" + markers.file);
-    Request request{
-        .refactoring = definition.refactoring,
-        .workspace = workspaceDirectory,
-        .location = {.file = markers.file,
-                     .start = positionOfOffset(text, markers.start),
-                     .end = std::nullopt,
-                     .selectionPattern = std::nullopt},
-        .options = definition.options,
-    };
-    if (refactoring->location == LocationKind::Range) {
-        request.location.end = positionOfOffset(text, markers.end);
-    }
-    request.options["experimental"] = true;
-    if (markers.keepFile) {
-        auto keepText = readFile(workspaceDirectory + "/" + *markers.keepFile);
-        request.options["keep"] = Object{{"file", *markers.keepFile}, {"start", position(keepText, markers.keep)}};
-    }
-    auto outcome = runRequest(request);
+    auto outcome = runRequest(requestOf(definition.refactoring, definition.options, markers, workspaceDirectory));
     if (!outcome) {
         throw Failure{llvm::toString(outcome.takeError())};
     }

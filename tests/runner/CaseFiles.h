@@ -4,6 +4,7 @@
 // running its program, and applying a refactoring's result.
 
 #include "Protocol.h"
+#include "Refactorings.h"
 
 #include "llvm/ADT/StringRef.h"
 
@@ -37,6 +38,10 @@ bool isSourceFile(llvm::StringRef file);
 
 // Copies the input files, removing the cursor or selection markers.
 Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::string &workspaceDirectory);
+
+// The request that a case makes, with the opt-in to experimental refactorings.
+Request requestOf(const std::string &refactoring, const llvm::json::Object &options, const Markers &markers,
+                  const std::string &workspaceDirectory);
 
 // One compilation of a source file, with arguments such as `-DWIDE`.
 struct CompileEntry {

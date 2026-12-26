@@ -42,12 +42,22 @@ struct Warning {
     std::optional<FileRange> location;
 };
 
+// A suggested commit message in Arlo's Commit Notation. The trailer holds every trailer line.
+struct CommitMessage {
+    std::string subject;
+    std::string body;
+    std::string trailer;
+
+    [[nodiscard]] std::string text() const { return subject + "\n\n" + body + "\n\n" + trailer + "\n"; }
+};
+
 struct RefactoringResult {
     bool succeeded = false;
     std::string workspaceRoot;
     std::vector<TextEdit> edits;
     std::vector<Warning> warnings;
     std::vector<RefusalReason> reasons;
+    std::optional<CommitMessage> commit; // of a success, when it was asked for
 
     static RefactoringResult refused(std::string workspaceRoot, RefusalReason reason);
     static RefactoringResult success(std::string workspaceRoot, std::vector<TextEdit> edits);

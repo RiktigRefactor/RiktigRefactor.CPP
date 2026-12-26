@@ -237,6 +237,8 @@ void testToolCalls() {
     auto preview = callOnce(workspace, "rename", renameArguments(workspace, false));
     check(preview.getBoolean("isError") == false, "a preview succeeds: " + text(preview));
     check(preview.getObject("structuredContent")->getArray("edits")->size() == 2, "a preview has the edits");
+    const auto *commit = preview.getObject("structuredContent")->getObject("commit");
+    check(commit && commit->getString("subject") == ". r Rename `twice` -> `doubled`", "and a commit message");
     check(read(workspace.main) == Program, "a preview writes nothing");
 
     auto gated = callOnce(workspace, "rename", renameArguments(workspace, true, false));
@@ -333,6 +335,36 @@ void testCommandLine() {
     auto applied = with({"--at", "1:5", "--apply"});
     check(applied.exitCode == 0 && llvm::StringRef(applied.output).trim() == "applied changes to 1 file(s)",
           "--apply says how many files changed: " + applied.output);
+}
+
+void testCommitMessage() {
+    TestWorkspace workspace;
+    auto rename = [&](std::vector<std::string> more) {
+        std::vector<std::string> arguments{"rename", "--workspace", workspace.root, "--file",  "main.cpp",
+                                           "--at",   "1:5",         "--new-name",   "doubled", "--experimental"};
+        arguments.insert(arguments.end(), more.begin(), more.end());
+        return run(workspace, arguments);
+    };
+    const char *subject = ". r Rename `twice` -> `doubled`";
+    auto plain = rename({});
+    check(!llvm::StringRef(plain.output).contains(subject), "no message unless asked: " + plain.output);
+    auto withMessage = rename({"--commit-message"});
+    std::string output = withMessage.output;
+    llvm::erase(output, '\r');
+    check(llvm::StringRef(output).contains(std::string("\n\n") + subject +
+                                           "\n\nBehavior-preserving Rename across 1 "
+                                           "file (2 references).\n\nRefactor: rename "
+                                           "cpp main.cpp:1:5 {\"newName\":\"doubled\"}\n"
+                                           "Refactor-Tool: riktig-cpp "),
+          "--commit-message prints the message after the diff: " + output);
+
+    auto withoutMessage = llvm::json::parse(rename({"--json"}).output);
+    check(withoutMessage && !withoutMessage->getAsObject()->get("commit"), "--json has no message unless asked");
+    auto result = llvm::json::parse(rename({"--json", "--commit-message"}).output);
+    const auto *commit = result ? result->getAsObject()->getObject("commit") : nullptr;
+    check(commit && commit->getString("subject") == subject && commit->getString("body") &&
+              commit->getString("trailer"),
+          "--json --commit-message has the message as commit");
 }
 
 // A preview is a unified diff of the changed lines and three lines around them.
@@ -470,6 +502,7 @@ int main(int argc, char **argv) {
     testToolCalls();
     testDeeplyNestedMessage();
     testCommandLine();
+    testCommitMessage();
     testPreview();
     testChangedFileIsNotWritten();
     testLinkOutOfTheWorkspaceIsNotWrittenThrough();

@@ -289,6 +289,7 @@ Object refactor(const Refactoring &refactoring, const Object &arguments) {
         .workspace = arguments.getString("workspace")->str(),
         .location = requestedLocation(*arguments.getObject("location")),
         .options = arguments.getObject("options") ? *arguments.getObject("options") : Object{},
+        .withCommitMessage = true,
     };
     auto outcome = runRequest(request);
     if (!outcome) {

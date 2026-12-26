@@ -88,6 +88,7 @@ A cursor just after a name is not in it.
 ## Results
 
 By default the command prints a diff and writes nothing; `--apply` writes the files, and `--json` prints the result as JSON.
+`--commit-message` prints a suggested commit message too.
 The exit code is 0 on success, 1 on a refusal, and 2 on a mistake in the request, such as an unknown file or option.
 
 Read the warnings and tell the user: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
@@ -107,4 +108,7 @@ Cut the case down to a small standalone program without the user's own code, fil
 
 ## Commits
 
-Commit refactorings separately from behavior changes.
+Commit refactorings separately from behavior changes, with the whole message, trailers included.
+On the command line, `--commit-message` prints it.
+An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
+It starts with `. r` for a change that is proven to preserve behavior, and with `! r` when a warning says that something may break.

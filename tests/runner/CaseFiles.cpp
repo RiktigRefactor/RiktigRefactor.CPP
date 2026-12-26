@@ -1,6 +1,7 @@
 #include "CaseFiles.h"
 
 #include "EditMap.h"
+#include "SourceText.h"
 
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/FormatVariadic.h"
@@ -106,6 +107,39 @@ Markers copyInputWithoutMarkers(const std::string &inputDirectory, const std::st
         throw Failure{"No /*|*/ cursor or /*[*/ ... /*]*/ selection in the input"};
     }
     return markers;
+}
+
+static llvm::json::Object position(const std::string &text, unsigned offset) {
+    auto at = positionOfOffset(text, offset);
+    return llvm::json::Object{{"line", at.line}, {"column", at.column}};
+}
+
+Request requestOf(const std::string &refactoring, const llvm::json::Object &options, const Markers &markers,
+                  const std::string &workspaceDirectory) {
+    const auto *known = findRefactoring(refactoring);
+    if (!known) {
+        throw Failure{"Unknown refactoring " + refactoring};
+    }
+    auto text = readFile(workspaceDirectory + "/" + markers.file);
+    Request request{
+        .refactoring = refactoring,
+        .workspace = workspaceDirectory,
+        .location = {.file = markers.file,
+                     .start = positionOfOffset(text, markers.start),
+                     .end = std::nullopt,
+                     .selectionPattern = std::nullopt},
+        .options = options,
+    };
+    if (known->location == LocationKind::Range) {
+        request.location.end = positionOfOffset(text, markers.end);
+    }
+    request.options["experimental"] = true;
+    if (markers.keepFile) {
+        auto keepText = readFile(workspaceDirectory + "/" + *markers.keepFile);
+        request.options["keep"] =
+            llvm::json::Object{{"file", *markers.keepFile}, {"start", position(keepText, markers.keep)}};
+    }
+    return request;
 }
 
 static std::vector<CompileEntry> entriesOrEveryFile(const std::string &workspaceDirectory,

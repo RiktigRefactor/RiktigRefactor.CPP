@@ -25,6 +25,7 @@ struct Option {
 
 struct Refactoring {
     std::string name;
+    std::string title;
     LocationKind location = LocationKind::Cursor;
     std::vector<Option> options;
     std::string summary;
@@ -47,6 +48,8 @@ struct Request {
     std::string workspace;
     RequestedLocation location;
     llvm::json::Object options;
+    // Working out the message can take as long as checking the change again.
+    bool withCommitMessage = false;
 };
 
 struct Outcome {

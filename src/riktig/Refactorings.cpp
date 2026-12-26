@@ -1,5 +1,6 @@
 #include "Refactorings.h"
 
+#include "CommitMessages.h"
 #include "Contexts.h"
 #include "ConvertToInstanceMethod.h"
 #include "EditMap.h"
@@ -49,6 +50,7 @@ std::vector<Refactoring> makeRefactorings() {
     return {
         {
             .name = "rename",
+            .title = "Rename",
             .location = LocationKind::Cursor,
             .options = {newName},
             .summary = "Renames a symbol and every reference to it in every translation unit of the workspace, "
@@ -61,6 +63,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "extract-iife",
+            .title = "Extract Non-capturing Lambda / IIFE",
             .location = LocationKind::Range,
             .options = {},
             .summary = "Wraps an expression or whole statements in an immediately-invoked non-capturing lambda.",
@@ -72,6 +75,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "extract-method",
+            .title = "Extract Method",
             .location = LocationKind::Range,
             .options = {newName},
             .summary = "Moves an expression or whole statements into a new function, or private member function, and "
@@ -83,6 +87,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "make-method-static",
+            .title = "Make Method Static",
             .location = LocationKind::Cursor,
             .options =
                 {
@@ -105,6 +110,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "move-static-member",
+            .title = "Move Static Member",
             .location = LocationKind::Cursor,
             .options =
                 {
@@ -126,6 +132,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "convert-to-instance-method",
+            .title = "Convert Static Method to Instance Method",
             .location = LocationKind::Cursor,
             .options =
                 {
@@ -145,6 +152,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "extract-object-from-arguments",
+            .title = "Extract Object from Arguments",
             .location = LocationKind::Cursor,
             .options =
                 {
@@ -177,6 +185,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "return-from-each-branch",
+            .title = "Return from Each Branch",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Returns the value from each branch instead of assigning a variable that is then returned.",
@@ -188,6 +197,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "extract-variable",
+            .title = "Extract Variable",
             .location = LocationKind::Range,
             .options = {newName},
             .summary = "Assigns a scalar expression to a new `auto` variable just before its statement and uses the "
@@ -199,6 +209,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "extract-constant",
+            .title = "Extract Constant",
             .location = LocationKind::Range,
             .options = {newName},
             .summary = "Moves a literal to a `constexpr` variable before its function.",
@@ -209,6 +220,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "replace-parameter-with-value",
+            .title = "Replace Parameter with Value",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Drops a parameter that every call passes the same literal, and declares it as the first local "
@@ -220,6 +232,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "inline-function",
+            .title = "Inline Function",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Replaces one call of a function that returns a scalar expression with that expression.",
@@ -230,6 +243,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "replace-duplicate-method",
+            .title = "Replace Duplicate Method with Call",
             .location = LocationKind::Cursor,
             .options =
                 {
@@ -250,6 +264,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "remove-dead-assignment",
+            .title = "Remove Dead Assignment",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Deletes an assignment to a local variable that is never read.",
@@ -260,6 +275,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "inline-variable",
+            .title = "Inline Variable",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Replaces the uses of a local variable that is assigned once with its value.",
@@ -270,6 +286,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "remove-unused-include",
+            .title = "Remove Unused Include",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Deletes an `#include` line that nothing needs.",
@@ -281,6 +298,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "introduce-guard-clause",
+            .title = "Introduce Guard Clause",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Un-nests an `if` by leaving the function or loop early.",
@@ -291,6 +309,7 @@ std::vector<Refactoring> makeRefactorings() {
         },
         {
             .name = "unroll-loop",
+            .title = "Unroll Loop",
             .location = LocationKind::Cursor,
             .options = {},
             .summary = "Replaces a small loop with a copy of its body per iteration.",
@@ -659,6 +678,15 @@ llvm::Expected<Outcome> runRequest(const Request &request) {
     }
     auto result = refactoring->name == "rename" ? runOnce(*workspace, refactor)
                                                 : runInEveryContext(*workspace, requested, refactor);
+    if (request.withCommitMessage && result.succeeded) {
+        result.commit = commitMessageOf(*workspace,
+                                        {.refactoring = *refactoring,
+                                         .file = target.file,
+                                         .at = target.at,
+                                         .keep = keep ? std::optional(offsetOf(*workspace, *keep)) : std::nullopt,
+                                         .options = request.options},
+                                        result);
+    }
     workspace->forgetParses();
     return outcome(std::move(result));
 }

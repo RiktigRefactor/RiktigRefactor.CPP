@@ -56,6 +56,7 @@ endif()
 
 add_library(riktigrefactor-cpp STATIC
     src/riktig/Bindings.cpp
+    src/riktig/CommitMessages.cpp
     src/riktig/ConstantEvaluation.cpp
     src/riktig/Contexts.cpp
     src/riktig/Doctor.cpp
