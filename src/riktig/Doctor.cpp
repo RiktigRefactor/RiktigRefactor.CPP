@@ -9,9 +9,9 @@
 #include "llvm/Support/FileUtilities.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
+#include "llvm/Support/Process.h"
 #include "llvm/Support/Program.h"
 
-#include <cstdlib>
 #include <regex>
 
 namespace riktig {
@@ -136,11 +136,7 @@ llvm::Expected<std::map<std::string, std::string>> fetchDistTagsWithCurl(const s
 }
 
 std::optional<std::string> variableFromProcess(const std::string &name) {
-    const char *value = std::getenv(name.c_str());
-    if (value == nullptr) {
-        return std::nullopt;
-    }
-    return std::string(value);
+    return llvm::sys::Process::GetEnv(name); // in UTF-8, also on Windows
 }
 
 void checkNewerVersion(DoctorReport &report) {

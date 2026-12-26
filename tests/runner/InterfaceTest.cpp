@@ -367,6 +367,29 @@ void testCommitMessage() {
           "--json --commit-message has the message as commit");
 }
 
+// Also on Windows, where the arguments of a process are not in UTF-8.
+void testArgumentsThatAreNotAscii() {
+    TestWorkspace workspace;
+    auto directory = join(workspace.root, "gr\u00f6\u00dfe \u4e2d");
+    llvm::sys::fs::create_directory(directory);
+    auto file = join(directory, "\u03c0.cpp");
+    write(file, Program);
+    Value commands = Array{Object{{.K = "directory", .V = directory},
+                                  {.K = "file", .V = "\u03c0.cpp"},
+                                  {.K = "arguments", .V = Array{"clang++", "-std=c++20", "-c", "\u03c0.cpp"}}}};
+    write(join(directory, "compile_commands.json"), llvm::formatv("{0}", commands).str());
+    auto applied = run(workspace, {"rename", "--workspace", directory, "--file", "\u03c0.cpp", "--selection-pattern",
+                                   "int (twice)\\(int .*?\\)", "--new-name", "doubled", "--experimental", "--apply"});
+    check(applied.exitCode == 0, "a path that is not ASCII is found: " + applied.errors);
+    check(read(file) == Renamed, "and its file is changed");
+
+    // A pattern that is also a wildcard for the files of the current directory stays as it is.
+    auto wildcard = run(workspace, {"rename", "--workspace", directory, "--file", "\u03c0.cpp", "--at", "1:5",
+                                    "--selection-pattern", "*", "--new-name", "tripled", "--experimental"});
+    check(llvm::StringRef(wildcard.errors).contains("invalid-selection-pattern"),
+          "a pattern is not expanded to file names: " + wildcard.errors);
+}
+
 // A preview is a unified diff of the changed lines and three lines around them.
 void testPreview() {
     TestWorkspace workspace;
@@ -503,6 +526,7 @@ int main(int argc, char **argv) {
     testDeeplyNestedMessage();
     testCommandLine();
     testCommitMessage();
+    testArgumentsThatAreNotAscii();
     testPreview();
     testChangedFileIsNotWritten();
     testLinkOutOfTheWorkspaceIsNotWrittenThrough();

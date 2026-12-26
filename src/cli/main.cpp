@@ -10,9 +10,11 @@
 #include "UnifiedDiff.h"
 
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/Support/ConvertUTF.h"
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include <algorithm>
 #include <exception>
 #include <map>
 #include <optional>
@@ -431,13 +433,13 @@ int explainRefusal(llvm::ArrayRef<std::string> given) {
 
 } // namespace
 
-int run(int argc, char **argv) {
-    if (argc < 2) {
+int run(const std::vector<std::string> &arguments) {
+    if (arguments.empty()) {
         llvm::errs() << usage;
         return ExitError;
     }
-    std::string command = argv[1];
-    std::vector<std::string> given(argv + 2, argv + argc);
+    const std::string &command = arguments.front();
+    std::vector<std::string> given(arguments.begin() + 1, arguments.end());
     if (command == "--help" || command == "-h") {
         llvm::outs() << usage;
         return ExitSuccess;
@@ -454,8 +456,8 @@ int run(int argc, char **argv) {
     if (command != "install" && command != "skill" && command != "report-issue" && command != "mcp") {
         return usageError("Unknown command " + command);
     }
-    Arguments arguments;
-    if (auto problem = readArguments(given, {}, {}, 0, arguments)) {
+    Arguments none;
+    if (auto problem = readArguments(given, {}, {}, 0, none)) {
         return usageError(*problem + " for " + command);
     }
     if (command == "install") {
@@ -470,9 +472,9 @@ int run(int argc, char **argv) {
     return ExitSuccess;
 }
 
-int main(int argc, char **argv) {
+int runOrReportCrash(const std::vector<std::string> &arguments) {
     try {
-        return run(argc, argv);
+        return run(arguments);
     } catch (const std::exception &exception) {
         llvm::errs() << "Unexpected error: " << exception.what() << "\n";
     } catch (...) {
@@ -481,3 +483,20 @@ int main(int argc, char **argv) {
     llvm::errs() << crashMessage(currentEnvironment().toolVersion);
     return ExitError;
 }
+
+#ifdef _WIN32
+// `main` would get the arguments in the code page of the system, which lacks most characters. LLVM's own conversion,
+// InitLLVM, also expands `*` and `?` to the names of files, which would break a selection pattern.
+int wmain(int argc, wchar_t **argv) {
+    std::vector<std::string> arguments;
+    for (int index = 1; index < argc; ++index) {
+        arguments.emplace_back();
+        if (!llvm::convertWideToUTF8(argv[index], arguments.back())) {
+            return usageError("An argument is not valid Unicode");
+        }
+    }
+    return runOrReportCrash(arguments);
+}
+#else
+int main(int argc, char **argv) { return runOrReportCrash({argv + std::min(argc, 1), argv + argc}); }
+#endif
