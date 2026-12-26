@@ -4,6 +4,7 @@
 
 [![Build and test](https://github.com/RiktigRefactor/riktigrefactor.cpp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/RiktigRefactor/riktigrefactor.cpp/actions/workflows/build-and-test.yml)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+[![npm](https://img.shields.io/npm/v/riktig-cpp)](https://www.npmjs.com/package/riktig-cpp)
 
 *Riktig* means "correct" in Swedish/Norwegian.
 
@@ -530,10 +531,10 @@ riktig-cpp skill
 
 Or run it without installing: `npx -y riktig-cpp skill`.
 npm installs a prebuilt binary for Linux (glibc), macOS or Windows, on x64 or arm64; nothing is compiled.
-`riktig-cpp` is not on npm yet: until it is, take a release archive.
+The releases so far are all prereleases.
 
+You can also install without npm.
 Each [GitHub release](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases) has an archive for Linux, macOS and Windows, on x64 and arm64.
-All the releases so far are prereleases.
 Download the archive for your system, unpack it, and put its `bin` directory on your `PATH`.
 Keep `bin` and `lib` together: the tool finds clang's built-in headers in `lib`.
 The standard library and other headers that your code includes must be installed, as for compiling it.
@@ -567,7 +568,6 @@ AI agents should show the person the complete text and file it only with their a
 
 Run `riktig-cpp doctor --workspace build/compile_commands.json` to check that the tool can work in a workspace, and why not.
 It changes nothing.
-Until `riktig-cpp` is on npm, `doctor` can't tell whether a newer version exists: look at the [releases](https://github.com/RiktigRefactor/riktigrefactor.cpp/releases).
 
 ## Building and testing
 
