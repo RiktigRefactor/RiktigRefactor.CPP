@@ -680,11 +680,13 @@ llvm::Expected<Outcome> runRequest(const Request &request) {
                                                 : runInEveryContext(*workspace, requested, refactor);
     if (request.withCommitMessage && result.succeeded) {
         result.commit = commitMessageOf(*workspace,
-                                        {.refactoring = *refactoring,
-                                         .file = target.file,
-                                         .at = target.at,
-                                         .keep = keep ? std::optional(offsetOf(*workspace, *keep)) : std::nullopt,
-                                         .options = request.options},
+                                        {
+                                            .refactoring = *refactoring,
+                                            .file = target.file,
+                                            .at = target.at,
+                                            .keep = keep ? std::optional(offsetOf(*workspace, *keep)) : std::nullopt,
+                                            .options = request.options,
+                                        },
                                         result);
     }
     workspace->forgetParses();
