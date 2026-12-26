@@ -19,8 +19,6 @@ It is a small server written for this tool, on LLVM's JSON library, so the tool 
 - `explain_refusal`: what a refusal or warning code means, and what to do about it.
 - `list_refactorings`: each refactoring's name, summary and kind of location.
 
-There is no `batch` tool, as the tool has no batch mode.
-
 Every location requires `selectionPattern`; see [selection patterns](command-line.md#selection-patterns).
 Without `apply: true` a call writes nothing.
 A file is not written when it has changed since the tool read it, or is reached through a symbolic link that leads out of the workspace.
