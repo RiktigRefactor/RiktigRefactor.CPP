@@ -38,6 +38,18 @@ jobs:
           os: windows
           arch: x64
 
+  static-llvm-linux:
+    # For the npm packages, which are installed and run on each operating system.
+    name: build-and-test linux-x64 static
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-and-test-with-static-llvm
+        with:
+          os: linux
+          arch: x64
+
   static-llvm-macos:
     # As static-llvm, but not on a push: macOS arm64 runners are scarce,
     # and the Release workflow already runs these tests on each push to main.

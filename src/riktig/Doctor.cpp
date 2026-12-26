@@ -29,7 +29,7 @@ struct ParsedVersion {
 };
 
 std::optional<ParsedVersion> parseVersion(const std::string &text) {
-    static const std::regex pattern(R"(^(\d+)\.(\d+)\.(\d+)(?:-main\.(\d+))?$)");
+    static const std::regex pattern(R"(^(\d+)\.(\d+)\.(\d+)(?:-ci\.(\d+))?$)");
     std::smatch match;
     if (!std::regex_match(text, match, pattern)) {
         return std::nullopt;

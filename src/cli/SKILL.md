@@ -11,6 +11,8 @@ It checks each change and refuses when it cannot show that the change preserves 
 Every refactoring is still experimental, so it might change behavior in cases that nobody has found yet, and needs `--experimental`.
 Review the diff, then build and run the tests after using one.
 
+Where `riktig-cpp` is not installed but npm is, run it as `npx -y riktig-cpp`.
+
 ## Refactorings
 
 | Command | Location | What it does |

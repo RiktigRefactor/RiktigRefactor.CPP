@@ -1,5 +1,5 @@
 name: Build and test with static LLVM
-description: Builds riktig-cpp against a static build of the LLVM and clang version in .mise.toml, as the release archives are, and runs the tests.
+description: Builds riktig-cpp against a static build of the LLVM and clang version in .mise.toml, as the release archives are, runs the tests, and packs, installs and runs the npm packages, leaving them in artifacts/npm.
 
 inputs:
   os:
@@ -144,3 +144,20 @@ runs:
           excluded=(--exclude-regex 'refuse/(first-argument-has-side-effect|arguments-with-side-effects)$|^extract-iife/refuse/object-returned-in-registers-keeps-its-address$|/constant-needs-no-definition$|/local-destroyed-while-leaving-noexcept-function$')
         fi
         mise exec -- ctest --test-dir build-release --output-on-failure --parallel "${excluded[@]}"
+    - name: Pack, install and run the npm packages
+      if: steps.no-llvm.outputs.skip != 'true'
+      shell: bash
+      env:
+        OS: ${{ inputs.os }}
+        ARCH: ${{ inputs.arch }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        case "$OS" in
+          windows) os=win32 ;;
+          macos) os=darwin ;;
+          *) os=$OS ;;
+        esac
+        version=${VERSION:-$(tr -d '[:space:]' < VERSION)}
+        mise exec -- node npm/pack.js main "$version" artifacts/npm
+        mise exec -- node npm/pack.js platform "$version" "$os-$ARCH" build-release artifacts/npm
+        mise exec -- node npm/test-package.js artifacts/npm
