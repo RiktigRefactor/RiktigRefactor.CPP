@@ -87,6 +87,11 @@ target_link_libraries(riktig-cpp-interface-test PRIVATE riktigrefactor-cpp)
 add_dependencies(riktig-cpp-interface-test riktig-cpp)
 add_test(NAME interface COMMAND riktig-cpp-interface-test $<TARGET_FILE:riktig-cpp>)
 
+add_executable(riktig-cpp-commit-test runner/CommitTest.cpp)
+target_link_libraries(riktig-cpp-commit-test PRIVATE riktigrefactor-cpp)
+add_dependencies(riktig-cpp-commit-test riktig-cpp)
+add_test(NAME commit COMMAND riktig-cpp-commit-test $<TARGET_FILE:riktig-cpp>)
+
 add_executable(riktig-cpp-report-issue-test runner/ReportIssueTest.cpp)
 target_link_libraries(riktig-cpp-report-issue-test PRIVATE riktigrefactor-cpp)
 add_test(NAME report-issue COMMAND riktig-cpp-report-issue-test "${CMAKE_CURRENT_SOURCE_DIR}/report-issue/approved.md")

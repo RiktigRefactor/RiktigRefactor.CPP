@@ -285,6 +285,7 @@ std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t context
     auto &sources = units.front()->getSourceManager();
     for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
         auto path = normalizedAbsolutePath(file->first.getName(), options.WorkingDir);
+        workspace.recordFileRead(path);
         if (!workspace.contains(path) || overlay.contains(path)) {
             continue;
         }

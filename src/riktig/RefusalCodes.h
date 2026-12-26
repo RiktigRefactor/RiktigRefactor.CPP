@@ -122,6 +122,10 @@ inline constexpr const char *InvalidSelectionPattern = "invalid-selection-patter
 inline constexpr const char *PatternNotFound = "pattern-not-found";
 inline constexpr const char *PatternAmbiguous = "pattern-ambiguous";
 
+// `--commit`
+inline constexpr const char *NotAGitRepository = "not-a-git-repository";
+inline constexpr const char *UncommittedChanges = "uncommitted-changes";
+
 inline constexpr const char *ExperimentalRefactoring = "experimental-refactoring";
 inline constexpr const char *InternalVerificationFailed = "internal-verification-failed";
 
@@ -131,6 +135,7 @@ namespace riktig::warning_codes {
 
 inline constexpr const char *VisibleOutsideWorkspace = "visible-outside-workspace";
 inline constexpr const char *CommentLost = "comment-lost";
+inline constexpr const char *CommitFailed = "commit-failed";
 inline constexpr const char *StringMatchesOldName = "string-matches-old-name";
 
 } // namespace riktig::warning_codes

@@ -1,16 +1,20 @@
 #include "Doctor.h"
 #include "Explanations.h"
+#include "GitCommit.h"
 #include "McpServer.h"
 #include "Refactorings.h"
+#include "RefusalCodes.h"
 #include "ReportIssue.h"
 #include "Results.h"
 #include "SkillText.h"
 #include "UnifiedDiff.h"
 
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/Support/ConvertUTF.h"
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include <algorithm>
 #include <exception>
 #include <map>
 #include <optional>
@@ -25,26 +29,27 @@ namespace {
 constexpr int ExitSuccess = 0;
 constexpr int ExitRefused = 1;
 constexpr int ExitError = 2;
+constexpr int ExitNotCommitted = 3;
 
 const char *usage = R"(Usage:
-  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--commit] [--json]
+  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--commit] [--json]
+  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--commit] [--json]
+  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
   riktig-cpp explain-refusal <code> [--json]
   riktig-cpp mcp
   riktig-cpp skill
@@ -58,8 +63,9 @@ Positions are 1-based, and columns count Unicode scalar values; a range ends jus
 Every refactoring is experimental, and is refused without --experimental.
 replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
+--commit implies --apply, then commits only the edited files, with the message of --commit-message.
 --commit-message also prints a commit message for the change, or with --json adds it to the result as `commit`.
-Exit codes: 0 success, 1 refused, 2 error.
+Exit codes: 0 success, 1 refused, 2 error, 3 --commit applied the change but git made no commit.
 --allow-caller-info-changes is taken by every refactoring but rename; a change of caller information is still refused.
 explain-refusal says what a refusal or warning code means, and what to do about it.
 mcp runs a Model Context Protocol server on stdin and stdout.
@@ -308,7 +314,7 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
         valueOptions.insert({"duplicate-file", "duplicate-at"});
     }
     Arguments arguments;
-    std::set<std::string> switches{"apply", "commit-message", "json", "experimental"};
+    std::set<std::string> switches{"apply", "commit", "commit-message", "json", "experimental"};
     if (takesCallerInfoOption(refactoring)) {
         switches.insert("allow-caller-info-changes");
     }
@@ -319,9 +325,10 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
     if (auto problem = readRequest(refactoring, arguments, request)) {
         return usageError(*problem);
     }
-    bool apply = arguments.switches.contains("apply");
+    bool commit = arguments.switches.contains("commit");
+    bool apply = commit || arguments.switches.contains("apply");
     bool json = arguments.switches.contains("json");
-    request.withCommitMessage = arguments.switches.contains("commit-message");
+    request.withCommitMessage = commit || arguments.switches.contains("commit-message");
     auto outcome = runRequest(request);
     if (!outcome) {
         llvm::errs() << llvm::toString(outcome.takeError()) << "\nRun `riktig-cpp --help` for usage.\n";
@@ -342,10 +349,32 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
         llvm::errs() << llvm::toString(files.takeError()) << "\n";
         return ExitError;
     }
+    std::vector<std::string> paths;
+    for (const auto &file : *files) {
+        paths.push_back(file.path);
+    }
+    if (commit) {
+        // Nothing is written when the change could not be committed by itself.
+        if (auto refusal = refusalBeforeCommitting(*outcome->workspace, paths)) {
+            printResult(RefactoringResult::refused(outcome->workspace->root(), std::move(*refusal)), json);
+            return ExitRefused;
+        }
+    }
+    int exitCode = ExitSuccess;
     if (apply) {
         if (auto error = writeFiles(*outcome->workspace, *files)) {
             llvm::errs() << llvm::toString(std::move(error)) << "\n";
             return ExitError;
+        }
+    }
+    if (commit) {
+        if (auto problem = commitFiles(*outcome->workspace, paths, *result.commit)) {
+            result.warnings.push_back(Warning{
+                .code = warning_codes::CommitFailed,
+                .message = "The change is applied, but git did not commit it: " + *problem,
+                .location = std::nullopt,
+            });
+            exitCode = ExitNotCommitted;
         }
     }
     printResult(result, json);
@@ -360,7 +389,7 @@ int refactor(const Refactoring &refactoring, llvm::ArrayRef<std::string> given) 
     if (result.commit && !json) {
         llvm::outs() << "\n" << result.commit->text();
     }
-    return ExitSuccess;
+    return exitCode;
 }
 
 int doctor(llvm::ArrayRef<std::string> given) {
@@ -404,13 +433,13 @@ int explainRefusal(llvm::ArrayRef<std::string> given) {
 
 } // namespace
 
-int run(int argc, char **argv) {
-    if (argc < 2) {
+int run(const std::vector<std::string> &arguments) {
+    if (arguments.empty()) {
         llvm::errs() << usage;
         return ExitError;
     }
-    std::string command = argv[1];
-    std::vector<std::string> given(argv + 2, argv + argc);
+    const std::string &command = arguments.front();
+    std::vector<std::string> given(arguments.begin() + 1, arguments.end());
     if (command == "--help" || command == "-h") {
         llvm::outs() << usage;
         return ExitSuccess;
@@ -427,8 +456,8 @@ int run(int argc, char **argv) {
     if (command != "install" && command != "skill" && command != "report-issue" && command != "mcp") {
         return usageError("Unknown command " + command);
     }
-    Arguments arguments;
-    if (auto problem = readArguments(given, {}, {}, 0, arguments)) {
+    Arguments none;
+    if (auto problem = readArguments(given, {}, {}, 0, none)) {
         return usageError(*problem + " for " + command);
     }
     if (command == "install") {
@@ -443,9 +472,9 @@ int run(int argc, char **argv) {
     return ExitSuccess;
 }
 
-int main(int argc, char **argv) {
+int runOrReportCrash(const std::vector<std::string> &arguments) {
     try {
-        return run(argc, argv);
+        return run(arguments);
     } catch (const std::exception &exception) {
         llvm::errs() << "Unexpected error: " << exception.what() << "\n";
     } catch (...) {
@@ -454,3 +483,20 @@ int main(int argc, char **argv) {
     llvm::errs() << crashMessage(currentEnvironment().toolVersion);
     return ExitError;
 }
+
+#ifdef _WIN32
+// `main` would get the arguments in the code page of the system, which lacks most characters. LLVM's own conversion,
+// InitLLVM, also expands `*` and `?` to the names of files, which would break a selection pattern.
+int wmain(int argc, wchar_t **argv) {
+    std::vector<std::string> arguments;
+    for (int index = 1; index < argc; ++index) {
+        arguments.emplace_back();
+        if (!llvm::convertWideToUTF8(argv[index], arguments.back())) {
+            return usageError("An argument is not valid Unicode");
+        }
+    }
+    return runOrReportCrash(arguments);
+}
+#else
+int main(int argc, char **argv) { return runOrReportCrash({argv + std::min(argc, 1), argv + argc}); }
+#endif

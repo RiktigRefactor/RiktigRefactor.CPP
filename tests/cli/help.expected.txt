@@ -1,22 +1,22 @@
 Usage:
-  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
-  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit-message] [--json]
+  riktig-cpp rename --workspace <compile_commands.json> --file <file> --at <line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-iife --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-method --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp make-method-static --workspace <compile_commands.json> --file <file> --at <line>:<column> [--receiver-name <name>] --experimental [--apply] [--commit] [--json]
+  riktig-cpp move-static-member --workspace <compile_commands.json> --file <file> --at <line>:<column> --target <qualified name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp convert-to-instance-method --workspace <compile_commands.json> --file <file> --at <line>:<column> --receiver <parameter> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-object-from-arguments --workspace <compile_commands.json> --file <file> --at <line>:<column> --parameters <name>,<name>... --type-name <name> [--parameter-name <name>] --experimental [--apply] [--commit] [--json]
+  riktig-cpp return-from-each-branch --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-variable --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp extract-constant --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-name <name> --experimental [--apply] [--commit] [--json]
+  riktig-cpp replace-parameter-with-value --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp inline-function --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp replace-duplicate-method --workspace <compile_commands.json> --file <file> --at <line>:<column> [--keep-file <file>] --keep-at <line>:<column> [--keep-selection-pattern <regex>] --experimental [--apply] [--commit] [--json]
+  riktig-cpp remove-dead-assignment --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp inline-variable --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
   riktig-cpp explain-refusal <code> [--json]
   riktig-cpp mcp
   riktig-cpp skill
@@ -30,8 +30,9 @@ Positions are 1-based, and columns count Unicode scalar values; a range ends jus
 Every refactoring is experimental, and is refused without --experimental.
 replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
+--commit implies --apply, then commits only the edited files, with the message of --commit-message.
 --commit-message also prints a commit message for the change, or with --json adds it to the result as `commit`.
-Exit codes: 0 success, 1 refused, 2 error.
+Exit codes: 0 success, 1 refused, 2 error, 3 --commit applied the change but git made no commit.
 --allow-caller-info-changes is taken by every refactoring but rename; a change of caller information is still refused.
 explain-refusal says what a refusal or warning code means, and what to do about it.
 mcp runs a Model Context Protocol server on stdin and stdout.

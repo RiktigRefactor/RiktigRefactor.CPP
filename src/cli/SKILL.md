@@ -91,7 +91,8 @@ A cursor just after a name is not in it.
 
 By default the command prints a diff and writes nothing; `--apply` writes the files, and `--json` prints the result as JSON.
 `--commit-message` prints a suggested commit message too.
-The exit code is 0 on success, 1 on a refusal, and 2 on a mistake in the request, such as an unknown file or option.
+`--commit` applies the change and commits only the edited files with that message.
+The exit code is 0 on success, 1 on a refusal, 2 on a mistake in the request, such as an unknown file or option, and 3 when `--commit` applied the change but git made no commit.
 
 Read the warnings and tell the user: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
 `string-matches-old-name` says that a string, which Rename leaves alone, is the old name by which the linker knows the symbol: check whether the program finds the symbol with it.
@@ -111,6 +112,9 @@ Cut the case down to a small standalone program without the user's own code, fil
 ## Commits
 
 Commit refactorings separately from behavior changes, with the whole message, trailers included.
-On the command line, `--commit-message` prints it.
+On the command line, `--commit` does that: it applies, then commits only the edited files.
+It refuses with `uncommitted-changes`, and writes nothing, while a file that it would edit, or another file that the workspace is built from, has changes that are not committed.
+When git makes no commit, the change stays applied and staged, with the warning `commit-failed` and exit code 3.
+`--commit-message` prints the message without committing.
 An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
 It starts with `. r` for a change that is proven to preserve behavior, and with `! r` when a warning says that something may break.

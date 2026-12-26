@@ -71,6 +71,7 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/ExtractMethod.cpp
     src/riktig/ExtractObjectFromArguments.cpp
     src/riktig/FunctionRefactoring.cpp
+    src/riktig/GitCommit.cpp
     src/riktig/Independence.cpp
     src/riktig/MakeMethodStatic.cpp
     src/riktig/MoveStaticMember.cpp
