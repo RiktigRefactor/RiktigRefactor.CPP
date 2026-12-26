@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "warnings": [
+    "string-matches-old-name"
+  ],
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [lex.string]"
+  ],
+  "notes": "The string is not looked up here, but it could reach a lookup that the tool does not follow, so there is a warning. Strings are not changed."
+}

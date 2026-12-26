@@ -56,7 +56,8 @@ struct ProgramOutcome {
 enum class Compiler { Clang, Gcc };
 bool isGccAvailable();
 ProgramOutcome buildAndRun(const std::string &workspaceDirectory, const std::string &languageStandard,
-                           Compiler compiler = Compiler::Clang, const std::vector<CompileEntry> &entries = {});
+                           Compiler compiler = Compiler::Clang, const std::vector<CompileEntry> &entries = {},
+                           const std::vector<std::string> &linkArguments = {});
 
 void applyResult(const RefactoringResult &result, const std::string &workspaceDirectory);
 std::string describeRefusal(const RefactoringResult &result);

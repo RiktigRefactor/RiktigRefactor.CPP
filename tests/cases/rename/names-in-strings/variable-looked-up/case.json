@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true,
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [lex.string]"
+  ],
+  "notes": "The dynamic linker knows a global variable by its plain name, and `dlsym` finds it by the string."
+}

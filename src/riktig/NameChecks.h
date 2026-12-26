@@ -37,4 +37,16 @@ std::optional<RefusalReason> checkNoSymbolOfOtherCode(const Workspace &workspace
                                                       const std::vector<const clang::NamedDecl *> &targets,
                                                       const std::set<std::string> &names);
 
+// A string of the workspace that is the symbol by which the linker knows something that is renamed, or would know it by
+// its new name.
+struct SymbolInString {
+    FileOffset location;
+    std::string symbol;
+    std::string lookedUpBy; // the function that finds a symbol by the string at run time, such as `dlsym`, if any
+    bool isOldName = false;
+};
+std::vector<SymbolInString> symbolsInStrings(const Workspace &workspace, const TranslationUnitList &units,
+                                             const std::vector<const clang::NamedDecl *> &targets,
+                                             const std::string &oldName, const std::string &newName);
+
 } // namespace riktig

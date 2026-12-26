@@ -54,9 +54,10 @@ struct CaseDefinition {
     Compiler compiler = Compiler::Clang;
     std::vector<std::string> warnings;
     std::vector<CompileEntry> commands; // empty: each .cpp file once
+    std::vector<std::string> linkArguments;
 };
 
-// Thrown when the machine lacks the compiler that the case needs.
+// Thrown when the machine lacks what the case needs, such as a compiler.
 struct Skipped {
     std::string message;
 };
@@ -100,6 +101,15 @@ CaseDefinition readCase(const std::string &caseDirectory) {
             throw Failure{"`compiler` in case.json can only be `gcc`"};
         }
         definition.compiler = Compiler::Gcc;
+    }
+    if (auto lookup = object->getString("dynamicSymbols")) {
+#ifdef _WIN32
+        if (*lookup == "dlsym") {
+            throw Skipped{"The case needs `dlsym`, which Windows does not have"};
+        }
+#else
+        definition.linkArguments.push_back("-rdynamic");
+#endif
     }
     if (auto *commands = object->getArray("commands")) {
         for (const auto &command : *commands) {
@@ -365,7 +375,8 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
     auto markers = copyInputWithoutMarkers(caseDirectory + "/input", workspaceDirectory);
     writeCompileCommands(workspaceDirectory, definition.languageStandard, definition.commands);
 
-    auto input = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler, definition.commands);
+    auto input = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler, definition.commands,
+                             definition.linkArguments);
     if (!input.passed) {
         throw Failure{"The input program does not pass its own assertion, so the test is wrong:\n" + input.log};
     }
@@ -399,8 +410,8 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
         }
         applyResult(result, workspaceDirectory);
         compareWithExpected(workspaceDirectory, caseDirectory + "/expected");
-        auto output =
-            buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler, definition.commands);
+        auto output = buildAndRun(workspaceDirectory, definition.languageStandard, definition.compiler,
+                                  definition.commands, definition.linkArguments);
         if (!output.passed) {
             throw Failure{"CORRECTNESS BUG: the refactored program does not pass its assertion:\n" + output.log};
         }
@@ -414,7 +425,8 @@ void runCase(const std::string &caseDirectory, const std::string &temporaryDirec
                           describeRefusal(naiveResult)};
         }
         applyResult(naiveResult, naiveDirectory);
-        auto naive = buildAndRun(naiveDirectory, definition.languageStandard, definition.compiler, definition.commands);
+        auto naive = buildAndRun(naiveDirectory, definition.languageStandard, definition.compiler, definition.commands,
+                                 definition.linkArguments);
         if (naive.passed) {
             throw Failure{"The naive implementation passes this edge case, so its assertion cannot detect the "
                           "problem"};
