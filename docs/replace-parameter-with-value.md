@@ -2,14 +2,18 @@
 
 Replace Parameter with Value removes a parameter that every caller sets to the same literal, and declares it as the first local variable of the function instead:
 
+## Before
+
 ```cpp
-// Before
 double discounted(double price, double rate) {
     return price * (1 - rate);
 }
 double total() { return discounted(100, 0.5) + discounted(30, 0.5); }
+```
 
-// After
+## After
+
+```cpp
 double discounted(double price) {
     double rate = 0.5;
     return price * (1 - rate);

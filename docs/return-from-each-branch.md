@@ -2,8 +2,9 @@
 
 Return from Each Branch turns the assignments that end the branches of an `if` / `else if` / `else` chain into `return` statements, and deletes the `return` that follows the chain:
 
+## Before
+
 ```cpp
-// Before
 int score(int points, bool bonus) {
     int result = 10;
     if (points < 5) {
@@ -15,8 +16,11 @@ int score(int points, bool bonus) {
     }
     return result;
 }
+```
 
-// After
+## After
+
+```cpp
 int score(int points, bool bonus) {
     int result = 10;
     if (points < 5) {

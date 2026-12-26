@@ -3,12 +3,16 @@
 Inline Variable replaces every use of a local variable with the value it was initialized with, and deletes the declaration.
 The cursor can be on the declaration or on any use.
 
+## Before
+
 ```cpp
-// Before
 int sum = a + b;
 int doubled = sum * 2;
+```
 
-// After
+## After
+
+```cpp
 int doubled = (a + b) * 2;
 ```
 

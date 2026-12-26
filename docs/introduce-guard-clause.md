@@ -2,8 +2,9 @@
 
 Introduce Guard Clause inverts an `if` that has no `else` and is the last statement of a body, so it leaves early, and un-nests what was its body.
 
+## Before
+
 ```cpp
-// Before
 void ship(bool paid) {
     check();
     if (paid) {
@@ -11,8 +12,11 @@ void ship(bool paid) {
         notify();
     }
 }
+```
 
-// After
+## After
+
+```cpp
 void ship(bool paid) {
     check();
     if (!paid) return;

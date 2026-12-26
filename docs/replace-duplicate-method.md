@@ -2,13 +2,17 @@
 
 Replace Duplicate Method with Call takes two functions that do the same thing, redirects every call of the duplicate to the function to keep, and deletes the duplicate:
 
+## Before
+
 ```cpp
-// Before
 int area(int width, int height) { return width * height; }
 int surface(int w, int h) { return w * h; }
 int roomSize() { return surface(3, 4); }
+```
 
-// After
+## After
+
+```cpp
 int area(int width, int height) { return width * height; }
 int roomSize() { return area(3, 4); }
 ```

@@ -2,12 +2,16 @@
 
 Extract Object from Arguments groups adjacent parameters of a function into a new aggregate type, and updates the declaration, the definition, every call and the uses in the body:
 
+## Before
+
 ```cpp
-// Before
 int total(int base, int count, int step);
 int r = total(1, 3, 2);
+```
 
-// After
+## After
+
+```cpp
 struct Steps {
     int count;
     int step;

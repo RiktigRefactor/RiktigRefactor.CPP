@@ -2,14 +2,18 @@
 
 Extract Method moves a selected expression, or whole statements of one block, into a new function and calls it in their place:
 
+## Before
+
 ```cpp
-// Before
 double invoice(double subtotal, double rate) {
     double tax = subtotal * rate;
     return subtotal + tax;
 }
+```
 
-// After
+## After
+
+```cpp
 static double computeTax(double subtotal, double rate) {
     return subtotal * rate;
 }

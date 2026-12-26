@@ -2,11 +2,15 @@
 
 Extract Variable declares a new local variable for a selected expression, immediately before the statement that holds it, and replaces the expression with the variable:
 
-```cpp
-// Before
-return price * qty + shipping;
+## Before
 
-// After
+```cpp
+return price * qty + shipping;
+```
+
+## After
+
+```cpp
 auto subtotal = price * qty;
 return subtotal + shipping;
 ```
