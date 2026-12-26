@@ -3,7 +3,6 @@
 ## Remaining work
 
 - Publish to npm for the first time (see [publishing to npm](CONTRIBUTING.md#publishing-to-npm)); then add the npm badge to the README, and take out what says it is not on npm yet.
-- The release archives and npm packages link LLVM and clang statically, but don't carry LLVM's license: add it.
 - A compile database that names `g++`, `c++`, a link elsewhere, or a missing compiler can be read with another GCC's headers (GCC 12 instead of 14 in the `gcc:14` image): resolve the compiler, and refuse if it is not found.
 - Rename refuses `preprocessor-region` when the name also appears in a region that conditional compilation skips (`absl::Duration` in abseil-cpp), so the 100k performance project renames `absl::TimeZone`.
   A rename in abseil-cpp (161 translation units) was killed for lack of memory on a 7 GB machine, so the benchmark needs the 16 GB CI runner for it; reduce the tool's memory use to run it locally.

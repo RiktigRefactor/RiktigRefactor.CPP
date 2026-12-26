@@ -42,6 +42,12 @@ function install(name, tarballsToInstall, ...flags) {
 }
 
 const tool = install("installed", [mainTarball, platformTarball]);
+// What the binary links in has licenses that go where it goes.
+const modules = process.platform === "win32" ? "node_modules" : path.join("lib", "node_modules");
+const installedPlatform = path.join(scratch, "installed", modules, "@riktigrefactor", `cpp-${process.platform}-${process.arch}`);
+for (const file of ["LICENSE", "licenses/LLVM-LICENSE.txt", "licenses/THIRD-PARTY-NOTICES.txt"]) {
+    assert.ok(fs.existsSync(path.join(installedPlatform, file)), `the platform package has ${file}`);
+}
 const skill = fs.readFileSync(path.join(root, "src", "cli", "SKILL.md"), "utf8");
 assert.strictEqual(output([tool, "skill"]), skill);
 assert.match(output([tool, "--help"]), /riktig-cpp rename/);
