@@ -492,6 +492,29 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
         }
     }
 
+    std::vector<Warning> stringWarnings;
+    for (const auto &string :
+         symbolsInStrings(workspace, before, planner.targetDeclarations(), planner.oldName(), request.newName)) {
+        auto location = rangeOf(workspace, string.location);
+        if (!string.lookedUpBy.empty()) {
+            return refuse(makeRefusal(
+                codes::DynamicAccessPossible,
+                "`" + string.lookedUpBy + "` finds a symbol by the name \"" + string.symbol + "\", " +
+                    (string.isOldName ? "which the rename would take away, and strings are not renamed."
+                                      : "which the renamed symbol would have, so it would find another one."),
+                location));
+        }
+        if (string.isOldName) {
+            stringWarnings.push_back(Warning{
+                .code = warning_codes::StringMatchesOldName,
+                .message = "The string \"" + string.symbol +
+                           "\" is the symbol's name for the linker, and is not renamed; if it is used to find the "
+                           "symbol at run time, that no longer works.",
+                .location = location,
+            });
+        }
+    }
+
     const auto &edits = planner.edits();
     auto overlay = applyEdits(workspace, edits);
     auto parsedAfter = parse(workspace, overlay);
@@ -545,6 +568,7 @@ RefactoringResult rename(const Workspace &workspace, const RenameRequest &reques
     auto result = successWith(workspace, edits);
     llvm::append_range(result.warnings, warningsForOutsideUsers(workspace, before, planner.targetDeclarations(),
                                                                 "would still use the old name"));
+    llvm::append_range(result.warnings, stringWarnings);
     return result;
 }
 

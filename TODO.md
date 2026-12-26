@@ -18,8 +18,11 @@
 - A file without an include guard that one translation unit compiles more than once is refused (`contexts-differ`), also where the code means the same each time.
   Rename accepts it.
 - Refuse a precompiled header with a true reason, or read it, when `-include-pch` has no `-include` of its header beside it: today it is `input-has-errors`.
-- Rename does not check whether the old name is in a string literal used for lookup, such as with `dlsym`; found by reading the code, not reproduced.
-  Look for a function's mangled name too.
+- Rename gives no warning for a string with the new name that does not go directly to `dlsym`, such as `const char *name = "renamed"`, although the lookup would then find something.
+- Rename takes no `allowDynamicAccess`, which would turn `dynamic-access-possible` into a warning.
+- The refactorings that change a signature, or move or delete a function, change or take away its mangled name, and do not check whether a string given to `dlsym` or `GetProcAddress` holds it, as Rename does.
+- Rename refuses a name with C linkage (`not-renameable`) because code outside the workspace may use it, but the spec has a refactoring warn for that reason and never refuse.
+  Accepting it needs a definition in the workspace, the checks that a global variable gets for its plain name, and a look at assembler files, linker scripts and `.def` files.
 - Make Method Static in a header refuses `binding-would-change` when some translation units see a forward declaration of the class first (`struct Mark;` in yaml-cpp), as the inserted class name then binds to a declaration at another place.
 - A selection in a header that 35 translation units read (yaml-cpp) takes about a quarter longer and a third more memory, because it is analyzed in each: reuse what two contexts have in common.
 - `__builtin_constant_p` of a const variable can change with GCC at `-O0`: GCC works out `x * 0`, `x - x` or `x ? 4 : 4` of a variable, and clang, whose evaluator the tool asks, does not.
