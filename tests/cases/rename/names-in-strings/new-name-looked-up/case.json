@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "optionalCounter"
+  },
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true,
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [lex.string]"
+  ],
+  "notes": "The program asks whether the symbol is there; with the new name, it would be."
+}

@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true,
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [dcl.inline]",
+    "C++ [basic.link]"
+  ],
+  "notes": "All files share the static local of an inline function, so the linker knows it by a mangled name."
+}

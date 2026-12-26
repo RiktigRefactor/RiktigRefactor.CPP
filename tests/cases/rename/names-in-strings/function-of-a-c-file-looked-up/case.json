@@ -1,0 +1,23 @@
+{
+  "options": {
+    "newName": "duration"
+  },
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true,
+  "languageStandard": "c17",
+  "commands": [
+    {
+      "file": "main.c",
+      "arguments": [
+        "-x",
+        "c"
+      ]
+    }
+  ],
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [dcl.link]",
+    "C++ [diff.mods.to.definitions]"
+  ],
+  "notes": "In a C file, every function that other files can see has a plain name for the linker."
+}

@@ -91,6 +91,7 @@ By default the command prints a diff and writes nothing; `--apply` writes the fi
 The exit code is 0 on success, 1 on a refusal, and 2 on a mistake in the request, such as an unknown file or option.
 
 Read the warnings and tell the user: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
+`string-matches-old-name` says that a string, which Rename leaves alone, is the old name by which the linker knows the symbol: check whether the program finds the symbol with it.
 A refusal has a code, a message, usually a location, and sometimes a suggestion.
 Change the selection or the code as it says, then retry; `riktig-cpp explain-refusal CODE` says more.
 Do not make the same change by hand to get around a refusal without telling the user that it is not verified.

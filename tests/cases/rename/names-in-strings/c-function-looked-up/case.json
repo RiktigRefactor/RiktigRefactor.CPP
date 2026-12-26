@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "compute"
+  },
+  "refuse": "not-renameable",
+  "naiveShouldFail": true,
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [dcl.link]"
+  ],
+  "notes": "A C function is known by its plain name; no function with C linkage is renamed."
+}

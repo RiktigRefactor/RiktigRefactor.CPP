@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "total"
+  },
+  "dynamicSymbols": "dlsym",
+  "spec": [
+    "C++ [basic.link]",
+    "C++ [lex.string]"
+  ],
+  "notes": "The dynamic linker knows no local variable, so the string can't mean this one."
+}
