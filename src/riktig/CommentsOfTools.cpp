@@ -46,9 +46,11 @@ const std::vector<Tool> &tools() {
                 R"(|@suppress\(|\bLINT\.(?:IfChange|ThenChange)\b)"
                 R"(|/\*\s*[A-Za-z_]\w*\s*=\s*\*/|\bNOTREACHED\b)"),
         },
-        {.name = "a compiler that warns",
-         .letterCase = Ignored,
-         .pattern = compiled(R"(\bfalls?[ \t-]*thr(?:u|ough))")},
+        {
+            .name = "a compiler that warns",
+            .letterCase = Ignored,
+            .pattern = compiled(R"(\bfalls?[ \t-]*thr(?:u|ough))"),
+        },
         {
             .name = "a formatter",
             .letterCase = Ignored,
@@ -66,9 +68,11 @@ const std::vector<Tool> &tools() {
             .pattern = compiled(R"(\bnosemgrep\b|\bgitleaks:allow\b|\bpragma:\s*allowlist\b|\b(?:lgtm|codeql)\s*\[)"
                                 R"(|\b(?:flawfinder|rats|its4):)"),
         },
-        {.name = "a spelling checker",
-         .letterCase = Ignored,
-         .pattern = compiled(R"(\b(?:cspell|spell-?checker)\s*:|\bcodespell:ignore\b)")},
+        {
+            .name = "a spelling checker",
+            .letterCase = Ignored,
+            .pattern = compiled(R"(\b(?:cspell|spell-?checker)\s*:|\bcodespell:ignore\b)"),
+        },
         {.name = "a license scanner", .letterCase = Matters, .pattern = compiled(R"(\bSPDX-[A-Z])")},
         {
             .name = "a documentation tool",
