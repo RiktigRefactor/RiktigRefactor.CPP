@@ -1,6 +1,7 @@
 #include "Workspace.h"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 
 #include "clang/Basic/Diagnostic.h"
@@ -257,11 +258,10 @@ class OneCommand : public clang::tooling::CompilationDatabase {
 
 // Each translation unit gets its own file manager whose working directory is the compile command's directory,
 // so relative file names can be made absolute after parsing.
-std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay) {
+void withClangTool(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay,
+                   std::vector<std::string> arguments,
+                   const std::function<void(clang::tooling::ClangTool &tool)> &use) {
     const auto &context = workspace.contexts()[contextIndex];
-    auto parsed = std::make_shared<ParsedUnit>();
-    parsed->contextIndex = contextIndex;
-    ErrorCollector collector(parsed->errors);
     auto memory = llvm::makeIntrusiveRefCnt<llvm::vfs::InMemoryFileSystem>();
     for (const auto &[path, content] : overlay) {
         memory->addFile(path, 0, llvm::MemoryBuffer::getMemBufferCopy(content, path));
@@ -274,17 +274,31 @@ std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t context
     OneCommand database(context.command);
     clang::tooling::ClangTool tool(database, {context.file}, std::make_shared<clang::PCHContainerOperations>(),
                                    fileSystem, files);
-    tool.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
-        {"-resource-dir=" + clangResourceDirectory(), "-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
-        clang::tooling::ArgumentInsertPosition::END));
-    tool.setDiagnosticConsumer(&collector);
+    arguments.insert(arguments.begin(), "-resource-dir=" + clangResourceDirectory());
+    tool.appendArgumentsAdjuster(
+        clang::tooling::getInsertArgumentAdjuster(arguments, clang::tooling::ArgumentInsertPosition::END));
+    use(tool);
+}
+
+std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay) {
+    auto parsed = std::make_shared<ParsedUnit>();
+    parsed->contextIndex = contextIndex;
+    ErrorCollector collector(parsed->errors);
     std::vector<std::unique_ptr<clang::ASTUnit>> units;
-    if (tool.buildASTs(units) != 0 || units.size() != 1) {
+    withClangTool(workspace, contextIndex, overlay, {"-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
+                  [&](clang::tooling::ClangTool &tool) {
+                      tool.setDiagnosticConsumer(&collector);
+                      if (tool.buildASTs(units) != 0) {
+                          units.clear();
+                      }
+                  });
+    if (units.size() != 1) {
         return parsed;
     }
+    const auto &directory = workspace.contexts()[contextIndex].command.Directory;
     auto &sources = units.front()->getSourceManager();
     for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
-        auto path = normalizedAbsolutePath(file->first.getName(), options.WorkingDir);
+        auto path = normalizedAbsolutePath(file->first.getName(), directory);
         workspace.recordFileRead(path);
         if (!workspace.contains(path) || overlay.contains(path)) {
             continue;
