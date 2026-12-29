@@ -1,0 +1,20 @@
+{
+  "options": {
+    "newText": "// b"
+  },
+  "refuse": "unsupported-language",
+  "spec": [
+    "C++ [diff.iso]"
+  ],
+  "notes": "The tool refactors C++ only.",
+  "languageStandard": "c17",
+  "commands": [
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-x",
+        "c"
+      ]
+    }
+  ]
+}

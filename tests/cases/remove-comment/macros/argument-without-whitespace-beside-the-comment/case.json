@@ -1,0 +1,7 @@
+{
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.stringize]"
+  ],
+  "notes": ""
+}

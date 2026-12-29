@@ -1,0 +1,7 @@
+{
+  "refuse": "not-one-whole-comment",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": ""
+}

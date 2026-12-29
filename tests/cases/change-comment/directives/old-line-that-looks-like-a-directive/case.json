@@ -1,0 +1,21 @@
+{
+  "options": {
+    "newText": "// wide"
+  },
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The line is a part of the comment in every configuration.",
+  "commands": [
+    {
+      "file": "main.cpp"
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    }
+  ]
+}

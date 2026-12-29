@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newText": "// plus"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.replace.general]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "The line comment would hide the rest of the macro."
+}

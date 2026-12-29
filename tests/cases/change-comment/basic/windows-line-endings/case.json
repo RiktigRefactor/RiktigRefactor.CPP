@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// the sum\n// of both"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The new text gets the line breaks of the file."
+}

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A blank line is below the comment, so the commit message names the namespace."
+}

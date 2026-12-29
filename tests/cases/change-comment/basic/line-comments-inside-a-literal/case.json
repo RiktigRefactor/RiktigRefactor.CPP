@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "/* a URL */"
+  },
+  "spec": [
+    "C++ [lex.string]",
+    "C++ [lex.comment]"
+  ],
+  "notes": "What looks like a comment in a string or raw string is none."
+}

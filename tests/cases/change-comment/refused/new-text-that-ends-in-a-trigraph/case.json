@@ -1,0 +1,20 @@
+{
+  "options": {
+    "newText": "// why??/"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [diff.cpp14.lex]"
+  ],
+  "notes": "`??/` is a backslash where there are trigraphs, which C++17 removed. Clang leaves them out for Windows unless the command asks for them.",
+  "languageStandard": "c++14",
+  "commands": [
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-trigraphs"
+      ]
+    }
+  ]
+}

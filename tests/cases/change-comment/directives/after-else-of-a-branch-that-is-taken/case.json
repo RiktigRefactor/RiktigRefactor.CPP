@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// not WIDE"
+  },
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The preprocessor reads the line of the `#else`, though it skips what comes after it."
+}

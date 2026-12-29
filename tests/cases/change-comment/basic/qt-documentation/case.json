@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "/*!\n    The sum.\n        Of both.\n*/"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A `/*!` comment without stars."
+}

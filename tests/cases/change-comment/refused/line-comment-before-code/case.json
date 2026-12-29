@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// adds"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The line comment would hide the code after it."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "///< in feet"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A `///<` comment is about the member before it."
+}

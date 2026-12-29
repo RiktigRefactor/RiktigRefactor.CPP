@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// a\n// b"
+  },
+  "refuse": "would-introduce-errors",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.predefined]"
+  ],
+  "notes": "The line number is a limitation, but the program would not compile."
+}

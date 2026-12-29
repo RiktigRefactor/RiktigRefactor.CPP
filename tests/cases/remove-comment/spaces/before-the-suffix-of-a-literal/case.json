@@ -1,0 +1,7 @@
+{
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.ext]"
+  ],
+  "notes": "`\"5\"_km` would be one literal with a suffix."
+}

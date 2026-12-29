@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "/* */"
+  },
+  "refuse": "not-one-whole-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.string]"
+  ],
+  "notes": "The slashes are in a string."
+}

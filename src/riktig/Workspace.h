@@ -89,6 +89,11 @@ class Workspace {
 // Parses every context. With an overlay, a translation unit that reads none of its files is not parsed again.
 ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay);
 
+// A hash of the tokens that the compiler gets from the preprocessor in one context, with the text that macros make of
+// their arguments, but without line numbers, dates and times. Nothing when the preprocessor gives up.
+std::optional<std::string> hashOfPreprocessedTokens(const Workspace &workspace, size_t contextIndex,
+                                                    const FileOverlay &overlay);
+
 std::string normalizedAbsolutePath(llvm::StringRef path, llvm::StringRef baseDirectory);
 
 } // namespace riktig

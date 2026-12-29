@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// here"
+  },
+  "refuse": "not-one-whole-comment",
+  "spec": [
+    "C++ [cpp.error]"
+  ],
+  "notes": "The specification counts the text of `#error` as no comment."
+}

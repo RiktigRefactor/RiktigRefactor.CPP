@@ -51,6 +51,13 @@ const char *const Cases[] = {
     "remove-unused-include/basic/unused-header",
     "introduce-guard-clause/basic/pointer-gets-leading-not",
     "unroll-loop/basic/range-for-literals",
+    "change-comment/basic/run-of-line-comments",
+    "change-comment/basic/old-comment-that-a-tool-reads",
+    "change-comment/basic/doxygen-comment-after-a-member",
+    "change-comment/directives/after-endif",
+    "remove-comment/basic/doxygen-comment",
+    "remove-comment/commit-message/attribute-and-template-below",
+    "remove-comment/commit-message/inside-a-namespace",
 };
 
 std::string messageOf(const std::string &caseDirectory, const std::string &refactoring) {

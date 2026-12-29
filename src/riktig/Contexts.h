@@ -5,6 +5,9 @@
 #include "Workspace.h"
 
 #include <functional>
+#include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 // A header, or a source file with several entries in compile_commands.json, is compiled in several contexts, and the
@@ -17,8 +20,12 @@ namespace riktig {
 RefactoringResult runInEveryContext(const Workspace &workspace, const std::vector<FileOffset> &requested,
                                     const std::function<RefactoringResult(const Workspace &)> &refactor);
 
-// For Rename, which looks at every declaration and reference of every translation unit at once. It has only the checks
-// of the edited files in common with the others: that none is generated, or also read under another name.
+// Refuses when a translation unit compiles one of the files as C.
+std::optional<RefusalReason> checkCompiledAsCPlusPlus(const Workspace &workspace, const TranslationUnitList &units,
+                                                      const std::set<std::string> &files);
+
+// For a refactoring that looks at every translation unit at once, such as Rename. It has only the checks of the edited
+// files in common with the others: that none is generated, or also read under another name.
 RefactoringResult runOnce(const Workspace &workspace,
                           const std::function<RefactoringResult(const Workspace &)> &refactor);
 

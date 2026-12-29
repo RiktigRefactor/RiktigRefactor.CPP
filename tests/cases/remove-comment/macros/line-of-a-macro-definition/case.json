@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [cpp.replace.general]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "The line goes with its backslash."
+}

@@ -106,6 +106,16 @@ std::optional<RefusalReason> checkEditedFiles(const Workspace &workspace, const 
     return refusal ? refusal : checkNotGenerated(workspace, editedFiles);
 }
 
+std::set<std::string> filesEditedBy(const Workspace &workspace, const RefactoringResult &result) {
+    std::set<std::string> files;
+    for (const auto &edit : result.edits) {
+        files.insert(workspace.absolutePath(edit.file));
+    }
+    return files;
+}
+
+} // namespace
+
 // C differs from C++ in ways that the refactorings do not look for, such as the lifetime of a compound literal and the
 // type of an operation on a bit-field.
 std::optional<RefusalReason> checkCompiledAsCPlusPlus(const Workspace &workspace, const TranslationUnitList &units,
@@ -125,16 +135,6 @@ std::optional<RefusalReason> checkCompiledAsCPlusPlus(const Workspace &workspace
     }
     return std::nullopt;
 }
-
-std::set<std::string> filesEditedBy(const Workspace &workspace, const RefactoringResult &result) {
-    std::set<std::string> files;
-    for (const auto &edit : result.edits) {
-        files.insert(workspace.absolutePath(edit.file));
-    }
-    return files;
-}
-
-} // namespace
 
 RefactoringResult runOnce(const Workspace &workspace,
                           const std::function<RefactoringResult(const Workspace &)> &refactor) {

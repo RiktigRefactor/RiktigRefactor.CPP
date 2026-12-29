@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newText": "// the sum"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "clang-tidy finds its mark anywhere in a comment.",
+  "warnings": [
+    "tool-may-read-comment"
+  ]
+}

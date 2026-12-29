@@ -35,6 +35,11 @@ Where `riktig-cpp` is not installed but npm is, run it as `npx -y riktig-cpp`.
 | `replace-parameter-with-value` | cursor on the parameter | Drops a parameter that every call passes the same literal, and declares it as the first local of the body. |
 | `return-from-each-branch` | cursor on the returned variable | Returns the value from each branch instead of assigning a variable that is then returned. |
 | `unroll-loop` | cursor on `for` | Replaces a small loop with a copy of its body per iteration. |
+| `change-comment --new-text TEXT` | range on one whole comment | Replaces a comment with `TEXT`, which has its delimiters; `--new-text -` reads it from stdin. |
+| `remove-comment` | range on one whole comment | Deletes a comment and the lines or whitespace that it leaves behind. |
+
+One whole comment is a block comment, or all `//` comments on consecutive lines in one column, where only the first may have code before it.
+The tool proves that a changed comment leaves the program the same, not that its text is true.
 
 ## When to use which
 
@@ -54,6 +59,7 @@ When the user asked only for a fix or a feature, make only the refactorings that
 | Specialize code for one case, then simplify it | `inline-function`, `unroll-loop` |
 | Remove a needless layer | `inline-function`, `inline-variable` |
 | Delete what is left over | `remove-dead-assignment`, `remove-unused-include` |
+| Correct or drop a comment | `change-comment`, `remove-comment` |
 
 See [when and why to refactor](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/refactorings/when-and-why.md).
 
@@ -95,6 +101,7 @@ By default the command prints a diff and writes nothing; `--apply` writes the fi
 The exit code is 0 on success, 1 on a refusal, 2 on a mistake in the request, such as an unknown file or option, and 3 when `--commit` applied the change but git made no commit.
 
 Read the warnings and tell the user: `visible-outside-workspace` says that code outside the workspace could be using what changed, and is not updated.
+`tool-may-read-comment` says that a linter, formatter or other tool may read the old or the new comment; run that tool.
 `string-matches-old-name` says that a string, which Rename leaves alone, is the old name by which the linker knows the symbol: check whether the program finds the symbol with it.
 A refusal has a code, a message, usually a location, and sometimes a suggestion.
 Change the selection or the code as it says, then retry; `riktig-cpp explain-refusal CODE` says more.
@@ -118,3 +125,4 @@ When git makes no commit, the change stays applied and staged, with the warning 
 `--commit-message` prints the message without committing.
 An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
 It starts with `. r` for a change that is proven to preserve behavior, and with `! r` when a warning says that something may break.
+`change-comment` and `remove-comment` have `c` instead of `r`.

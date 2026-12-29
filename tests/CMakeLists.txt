@@ -107,6 +107,19 @@ add_executable(riktig-cpp-doctor-test runner/DoctorTest.cpp)
 target_link_libraries(riktig-cpp-doctor-test PRIVATE riktigrefactor-cpp)
 add_test(NAME doctor COMMAND riktig-cpp-doctor-test "${CMAKE_CURRENT_SOURCE_DIR}/doctor/approved.txt")
 
+add_executable(riktig-cpp-comments-of-tools-test runner/CaseFiles.cpp runner/CommentsOfToolsTest.cpp)
+target_link_libraries(riktig-cpp-comments-of-tools-test PRIVATE riktigrefactor-cpp)
+target_compile_definitions(riktig-cpp-comments-of-tools-test PRIVATE
+    RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}" RIKTIG_TEST_GXX="${RIKTIG_TEST_GXX}")
+add_test(NAME comments-of-tools
+    COMMAND riktig-cpp-comments-of-tools-test "${CMAKE_SOURCE_DIR}/docs/change-comment.md")
+
+add_executable(riktig-cpp-every-comment-test runner/CaseFiles.cpp runner/EveryCommentTest.cpp)
+target_link_libraries(riktig-cpp-every-comment-test PRIVATE riktigrefactor-cpp)
+target_compile_definitions(riktig-cpp-every-comment-test PRIVATE
+    RIKTIG_TEST_CXX="${RIKTIG_CLANGXX}" RIKTIG_TEST_GXX="${RIKTIG_TEST_GXX}")
+add_test(NAME every-comment COMMAND riktig-cpp-every-comment-test "${CMAKE_CURRENT_SOURCE_DIR}/cases")
+
 file(GLOB_RECURSE case_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cases/*/case.json")
 foreach(case_file IN LISTS case_files)
     get_filename_component(case_directory "${case_file}" DIRECTORY)

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "/* and */"
+  },
+  "spec": [
+    "C++ [cpp.replace.general]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "A block comment that spans lines keeps the directive going, and so does one on one line."
+}

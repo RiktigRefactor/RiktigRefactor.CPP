@@ -56,6 +56,10 @@ endif()
 
 add_library(riktigrefactor-cpp STATIC
     src/riktig/Bindings.cpp
+    src/riktig/ChangeComment.cpp
+    src/riktig/CommentEdit.cpp
+    src/riktig/CommentedDeclaration.cpp
+    src/riktig/CommentsOfTools.cpp
     src/riktig/CommitMessages.cpp
     src/riktig/ConstantEvaluation.cpp
     src/riktig/Contexts.cpp
@@ -96,8 +100,10 @@ add_library(riktigrefactor-cpp STATIC
     src/riktig/SelectionAnalysis.cpp
     src/riktig/SharedRules.cpp
     src/riktig/SourceText.cpp
+    src/riktig/SourceTokens.cpp
     src/riktig/TailReturn.cpp
     src/riktig/Verification.cpp
+    src/riktig/WholeComments.cpp
     src/riktig/ReportIssue.cpp
     src/riktig/Workspace.cpp
 )

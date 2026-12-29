@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "/// The sum of both."
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "`///` comments form a run."
+}

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [cpp.stringize]"
+  ],
+  "notes": "The whitespace at the end of an argument is not in the string."
+}

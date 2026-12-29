@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// adds"
+  },
+  "refuse": "new-text-not-one-comment",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The new comment and the one below it would be one run."
+}

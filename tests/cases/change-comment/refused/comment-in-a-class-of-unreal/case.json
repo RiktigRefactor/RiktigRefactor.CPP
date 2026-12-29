@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// A sale."
+  },
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The Unreal Header Tool generates tooltips from comments."
+}

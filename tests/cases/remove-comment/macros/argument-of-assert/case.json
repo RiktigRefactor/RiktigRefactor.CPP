@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [assertions.assert]"
+  ],
+  "notes": "The text of the assertion stays the same."
+}

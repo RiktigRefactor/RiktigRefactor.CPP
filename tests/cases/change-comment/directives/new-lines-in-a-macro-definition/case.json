@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "/* plus\n   the other */"
+  },
+  "spec": [
+    "C++ [cpp.replace.general]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "A line break in a block comment does not end the directive."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// the sum"
+  },
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [lex.phases]"
+  ],
+  "notes": "Compilers disagree on where the other comment ends."
+}

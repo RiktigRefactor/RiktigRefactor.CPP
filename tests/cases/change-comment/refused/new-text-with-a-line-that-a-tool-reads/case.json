@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// adds\n// NOLINTNEXTLINE"
+  },
+  "refuse": "new-text-not-one-comment",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The line that clang-tidy reads is a comment of its own."
+}

@@ -1,20 +1,26 @@
 #include "Workspace.h"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/FileManager.h"
 #include "clang/Basic/SourceManager.h"
+#include "clang/Frontend/CompilerInstance.h"
+#include "clang/Frontend/FrontendAction.h"
 #include "clang/Frontend/PCHContainerOperations.h"
+#include "clang/Lex/Preprocessor.h"
 #include "clang/Tooling/ArgumentsAdjusters.h"
 #include "clang/Tooling/JSONCompilationDatabase.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
+#include "llvm/Support/SHA256.h"
 #include "llvm/Support/VirtualFileSystem.h"
 
 #ifndef RIKTIG_CLANG_RESOURCE_DIR
@@ -257,11 +263,10 @@ class OneCommand : public clang::tooling::CompilationDatabase {
 
 // Each translation unit gets its own file manager whose working directory is the compile command's directory,
 // so relative file names can be made absolute after parsing.
-std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay) {
+void withClangTool(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay,
+                   std::vector<std::string> arguments,
+                   const std::function<void(clang::tooling::ClangTool &tool)> &use) {
     const auto &context = workspace.contexts()[contextIndex];
-    auto parsed = std::make_shared<ParsedUnit>();
-    parsed->contextIndex = contextIndex;
-    ErrorCollector collector(parsed->errors);
     auto memory = llvm::makeIntrusiveRefCnt<llvm::vfs::InMemoryFileSystem>();
     for (const auto &[path, content] : overlay) {
         memory->addFile(path, 0, llvm::MemoryBuffer::getMemBufferCopy(content, path));
@@ -274,17 +279,31 @@ std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t context
     OneCommand database(context.command);
     clang::tooling::ClangTool tool(database, {context.file}, std::make_shared<clang::PCHContainerOperations>(),
                                    fileSystem, files);
-    tool.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
-        {"-resource-dir=" + clangResourceDirectory(), "-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
-        clang::tooling::ArgumentInsertPosition::END));
-    tool.setDiagnosticConsumer(&collector);
+    arguments.insert(arguments.begin(), "-resource-dir=" + clangResourceDirectory());
+    tool.appendArgumentsAdjuster(
+        clang::tooling::getInsertArgumentAdjuster(arguments, clang::tooling::ArgumentInsertPosition::END));
+    use(tool);
+}
+
+std::shared_ptr<ParsedUnit> parseUnit(const Workspace &workspace, size_t contextIndex, const FileOverlay &overlay) {
+    auto parsed = std::make_shared<ParsedUnit>();
+    parsed->contextIndex = contextIndex;
+    ErrorCollector collector(parsed->errors);
     std::vector<std::unique_ptr<clang::ASTUnit>> units;
-    if (tool.buildASTs(units) != 0 || units.size() != 1) {
+    withClangTool(workspace, contextIndex, overlay, {"-Xclang", "-detailed-preprocessing-record", "-fsyntax-only"},
+                  [&](clang::tooling::ClangTool &tool) {
+                      tool.setDiagnosticConsumer(&collector);
+                      if (tool.buildASTs(units) != 0) {
+                          units.clear();
+                      }
+                  });
+    if (units.size() != 1) {
         return parsed;
     }
+    const auto &directory = workspace.contexts()[contextIndex].command.Directory;
     auto &sources = units.front()->getSourceManager();
     for (auto file = sources.fileinfo_begin(); file != sources.fileinfo_end(); ++file) {
-        auto path = normalizedAbsolutePath(file->first.getName(), options.WorkingDir);
+        auto path = normalizedAbsolutePath(file->first.getName(), directory);
         workspace.recordFileRead(path);
         if (!workspace.contains(path) || overlay.contains(path)) {
             continue;
@@ -312,7 +331,62 @@ bool readsAny(const Workspace &workspace, const ParsedUnit &unit, const FileOver
     return false;
 }
 
+class HashTokens : public clang::PreprocessorFrontendAction {
+  public:
+    explicit HashTokens(std::optional<std::string> &hash) : hash_(hash) {}
+
+  protected:
+    void ExecuteAction() override {
+        auto &preprocessor = getCompilerInstance().getPreprocessor();
+        llvm::SHA256 hash;
+        preprocessor.EnterMainSourceFile();
+        clang::Token token;
+        llvm::SmallString<64> buffer;
+        for (preprocessor.Lex(token); token.isNot(clang::tok::eof); preprocessor.Lex(token)) {
+            llvm::StringRef text;
+            if (!token.isAnnotation()) {
+                buffer.clear();
+                text = preprocessor.getSpelling(token, buffer);
+            }
+            hash.update(std::to_string(token.getKind()) + " " + std::to_string(text.size()) + " ");
+            hash.update(text);
+        }
+        if (!preprocessor.getDiagnostics().hasFatalErrorOccurred()) {
+            hash_ = llvm::toHex(hash.final());
+        }
+    }
+
+  private:
+    std::optional<std::string> &hash_;
+};
+
+class HashTokensFactory : public clang::tooling::FrontendActionFactory {
+  public:
+    explicit HashTokensFactory(std::optional<std::string> &hash) : hash_(hash) {}
+
+    std::unique_ptr<clang::FrontendAction> create() override { return std::make_unique<HashTokens>(hash_); }
+
+  private:
+    std::optional<std::string> &hash_;
+};
+
 } // namespace
+
+std::optional<std::string> hashOfPreprocessedTokens(const Workspace &workspace, size_t contextIndex,
+                                                    const FileOverlay &overlay) {
+    std::optional<std::string> hash;
+    HashTokensFactory factory(hash);
+    clang::IgnoringDiagConsumer ignored;
+    // A line number can become a part of a name or a string.
+    std::vector<std::string> withoutPlaceAndTime{
+        "-D__LINE__=1", "-D__DATE__=\"\"", "-D__TIME__=\"\"", "-D__TIMESTAMP__=\"\"", "-w",
+    };
+    withClangTool(workspace, contextIndex, overlay, withoutPlaceAndTime, [&](clang::tooling::ClangTool &tool) {
+        tool.setDiagnosticConsumer(&ignored);
+        tool.run(&factory);
+    });
+    return hash;
+}
 
 ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
     // The unedited workspace, and the last two results of edits: a refactoring may try a second form.

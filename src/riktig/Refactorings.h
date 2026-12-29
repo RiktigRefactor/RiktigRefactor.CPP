@@ -13,7 +13,8 @@
 
 namespace riktig {
 
-enum class OptionType { Text, Names, Location };
+// `LongText` can be empty, and the command line reads it from stdin for `-`.
+enum class OptionType { Text, LongText, Names, Location };
 
 struct Option {
     std::string name; // in a request's `options`

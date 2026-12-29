@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "  \n"
+  },
+  "refuse": "new-text-not-one-comment",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "To delete a comment is another refactoring."
+}

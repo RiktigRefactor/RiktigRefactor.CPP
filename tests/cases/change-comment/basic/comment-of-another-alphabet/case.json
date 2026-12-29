@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// 表\n// 和"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "Columns count characters, not bytes."
+}

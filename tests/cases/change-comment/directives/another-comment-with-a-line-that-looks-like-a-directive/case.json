@@ -1,0 +1,21 @@
+{
+  "options": {
+    "newText": "// very wide"
+  },
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "",
+  "commands": [
+    {
+      "file": "main.cpp"
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    }
+  ]
+}
