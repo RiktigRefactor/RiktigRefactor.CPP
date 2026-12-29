@@ -1,0 +1,8 @@
+{
+  "refuse": "not-one-whole-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": ""
+}

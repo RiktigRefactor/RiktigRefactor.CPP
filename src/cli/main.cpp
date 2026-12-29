@@ -12,6 +12,8 @@
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/ConvertUTF.h"
 #include "llvm/Support/FormatVariadic.h"
+#include "llvm/Support/JSON.h"
+#include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include <algorithm>
@@ -50,6 +52,8 @@ const char *usage = R"(Usage:
   riktig-cpp remove-unused-include --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
   riktig-cpp introduce-guard-clause --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
   riktig-cpp unroll-loop --workspace <compile_commands.json> --file <file> --at <line>:<column> --experimental [--apply] [--commit] [--json]
+  riktig-cpp change-comment --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --new-text <comment> --experimental [--apply] [--commit] [--json]
+  riktig-cpp remove-comment --workspace <compile_commands.json> --file <file> --range <line>:<column>-<line>:<column> --experimental [--apply] [--commit] [--json]
   riktig-cpp explain-refusal <code> [--json]
   riktig-cpp mcp
   riktig-cpp skill
@@ -61,6 +65,7 @@ The workspace is a compile_commands.json file, or the directory holding it.
 Positions are 1-based, and columns count Unicode scalar values; a range ends just after its last character.
 --selection-pattern <regex> checks the location, or with one capturing group and no position, gives it.
 Every refactoring is experimental, and is refused without --experimental.
+--new-text - reads the new comment from stdin, as UTF-8.
 replace-duplicate-method deletes the function at --at, and calls the one at --keep-at instead.
 By default the tool prints a unified diff; --apply writes the changes, and --json prints the protocol result.
 --commit implies --apply, then commits only the edited files, with the message of --commit-message.
@@ -271,6 +276,19 @@ std::optional<std::string> readRequest(const Refactoring &refactoring, const Arg
                 array.push_back(name.trim().str());
             }
             request.options[option.name] = std::move(array);
+        } else if (values.contains(option.flag) && option.type == OptionType::LongText) {
+            auto text = values[option.flag];
+            if (text == "-") {
+                auto input = llvm::MemoryBuffer::getSTDIN();
+                if (!input) {
+                    return "Cannot read stdin: " + input.getError().message();
+                }
+                text = (*input)->getBuffer().str();
+            }
+            if (!llvm::json::isUTF8(text)) {
+                return "--" + option.flag + " is not valid UTF-8";
+            }
+            request.options[option.name] = std::move(text);
         } else if (values.contains(option.flag)) {
             request.options[option.name] = values[option.flag];
         }

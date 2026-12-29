@@ -1,5 +1,6 @@
 #include "CommitMessages.h"
 
+#include "CommentedDeclaration.h"
 #include "RawTokens.h"
 #include "RefusalCodes.h"
 #include "ReportIssue.h"
@@ -133,6 +134,17 @@ class Names {
         return nullptr;
     }
 
+    [[nodiscard]] const NamedDecl *commentedAt(const FileOffset &place, const std::string &text) const {
+        for (const auto &unit : units_) {
+            const auto *declaration =
+                unit.inclusions.contains(place.file) ? commentedDeclaration(unit, place, text) : nullptr;
+            if (declaration) {
+                return declaration;
+            }
+        }
+        return nullptr;
+    }
+
     // The declaration of a name that the refactoring has added, so nothing else in the workspace has it.
     [[nodiscard]] const NamedDecl *added(llvm::StringRef name) const {
         for (const auto &unit : units_) {
@@ -151,6 +163,10 @@ class Names {
     ParsedWorkspace parsed_;
     TranslationUnitList units_;
 };
+
+bool changesCommentsOnly(const Refactoring &refactoring) {
+    return refactoring.name == "change-comment" || refactoring.name == "remove-comment";
+}
 
 class SubjectWriter {
   public:
@@ -210,6 +226,11 @@ class SubjectWriter {
         }
         if (name == "remove-unused-include") {
             return title + " " + quoted(includedHeader());
+        }
+        if (changesCommentsOnly(request_.refactoring)) {
+            const auto *declaration = names_.commentedAt(place_, text_);
+            return title + " in " +
+                   quoted(declaration ? qualifiedName(declaration) : workspace_.displayPath(request_.file));
         }
         return title + aroundTheTarget("in");
     }
@@ -391,8 +412,13 @@ CommitMessage commitMessageOf(const Workspace &workspace, const AcceptedRequest 
     if (isProven && !warned.empty()) {
         body += "\nCode outside the workspace may be affected: " + warnings;
     }
+    if (llvm::any_of(result.warnings,
+                     [](const Warning &warning) { return warning.code == warning_codes::ToolMayReadComment; })) {
+        body += std::string("\nOther tools may be affected: warned ") + warning_codes::ToolMayReadComment + ".";
+    }
+    std::string intention = changesCommentsOnly(request.refactoring) ? "c " : "r ";
     return CommitMessage{
-        .subject = (isProven ? ". r " : "! r ") + SubjectWriter(workspace, request, result).subject(),
+        .subject = (isProven ? ". " : "! ") + intention + SubjectWriter(workspace, request, result).subject(),
         .body = std::move(body),
         .trailer = trailerOf(workspace, request),
     };

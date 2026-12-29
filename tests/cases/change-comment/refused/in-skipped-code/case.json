@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// older"
+  },
+  "refuse": "preprocessor-region",
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "No translation unit compiles the code around the comment."
+}

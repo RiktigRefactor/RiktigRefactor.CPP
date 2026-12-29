@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// Never overflows,\n// since x is small."
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The further lines of the new comment start in the column of the comment."
+}

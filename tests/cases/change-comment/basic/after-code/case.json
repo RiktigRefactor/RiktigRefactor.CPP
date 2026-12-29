@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// Never overflows here."
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The new comment stays after the code."
+}

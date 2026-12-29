@@ -67,6 +67,8 @@ See [the MCP server](mcp.md).
 - `visible-outside-workspace`: a declaration that is renamed, removed, moved, or given another signature is in a header, has external linkage and is not private, so code outside the workspace could be using it.
   The tool does not update such code; it never refuses for this reason.
 - `comment-lost`: a comment in code that the refactoring deletes or replaces is dropped.
+  Change Comment and Remove Comment don't report it for the comment that they are about.
+- `tool-may-read-comment`: the old or the new comment of Change Comment or Remove Comment looks like one that a [linter, formatter or other tool](change-comment.md#comments-that-other-tools-read) reads.
 
 ## Reporting an issue
 
@@ -99,3 +101,5 @@ The newer-version check needs `curl`, and is skipped when `CI`, `NO_UPDATE_NOTIF
 - [Inline Variable](inline-variable.md): `inline-variable`
 - [Remove Unused Import (C++: `#include`)](remove-unused-include.md): `remove-unused-include`
 - [Introduce Guard Clause](introduce-guard-clause.md): `introduce-guard-clause`
+- [Change Comment](change-comment.md): `change-comment` (`--range`, `--new-text`, or `--new-text -` for stdin)
+- [Remove Comment](change-comment.md): `remove-comment` (`--range`)

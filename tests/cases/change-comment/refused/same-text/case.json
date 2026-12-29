@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// adds"
+  },
+  "refuse": "comment-unchanged",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": ""
+}

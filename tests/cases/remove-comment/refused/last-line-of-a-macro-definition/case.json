@@ -1,0 +1,8 @@
+{
+  "refuse": "code-would-change",
+  "spec": [
+    "C++ [cpp.replace.general]",
+    "C++ [lex.phases]"
+  ],
+  "notes": "The next line would become a part of the macro."
+}

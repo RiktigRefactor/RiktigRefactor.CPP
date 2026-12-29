@@ -513,6 +513,56 @@ void testFileWithSeveralNamesIsNotEdited() {
     check(read(workspace.main) == Program, "and is unchanged");
 }
 
+void testNewCommentFromStdin() {
+    TestWorkspace workspace;
+    write(workspace.main, "// one\nint main() { return 0; }\n");
+    std::vector<std::string> change{"change-comment",      "--workspace", workspace.root, "--file",     "main.cpp",
+                                    "--selection-pattern", "(// one)",    "--apply",      "--new-text", "-",
+                                    "--experimental"};
+    auto applied = run(workspace, change, "// \u4e00\n// two\n");
+    check(applied.exitCode == 0, "a comment is read from stdin: " + applied.errors);
+    check(read(workspace.main) == "// \u4e00\n// two\nint main() { return 0; }\n",
+          "both lines are written: " + read(workspace.main));
+
+    change[6] = "(// \u4e00\n// two)";
+    auto empty = run(workspace, change);
+    check(empty.exitCode == 1 && llvm::StringRef(empty.errors).contains("new-text-not-one-comment"),
+          "an empty new text is refused: " + empty.errors);
+    auto invalid = run(workspace, change, "// \xE9");
+    check(invalid.exitCode == 2, "stdin that is not UTF-8 is an error: " + invalid.errors);
+
+    auto changed = callOnce(
+        workspace, "change_comment",
+        Object{
+            {.K = "workspace", .V = workspace.root},
+            {.K = "location", .V = Object{{.K = "file", .V = "main.cpp"}, {.K = "selectionPattern", .V = change[6]}}},
+            {.K = "options", .V = Object{{.K = "experimental", .V = true}, {.K = "newText", .V = "/* a */"}}},
+            {.K = "apply", .V = true}});
+    check(read(workspace.main) == "/* a */\nint main() { return 0; }\n",
+          "the MCP server takes newText: " + text(changed));
+}
+
+// In another encoding, the last byte of a character can be a backslash, or make one with the line break.
+void testNewCommentThatTheEncodingCannotHold() {
+    TestWorkspace workspace;
+    auto change = [&](llvm::StringRef source, llvm::StringRef command, llvm::StringRef newText) {
+        write(workspace.main, source);
+        Value commands = Array{Object{
+            {.K = "directory", .V = workspace.root}, {.K = "file", .V = "main.cpp"}, {.K = "command", .V = command}}};
+        write(join(workspace.root, "compile_commands.json"), llvm::formatv("{0}", commands).str());
+        return run(workspace, {"change-comment", "--workspace", workspace.root, "--file", "main.cpp",
+                               "--selection-pattern", "(// one)", "--new-text", newText.str(), "--experimental"})
+            .errors;
+    };
+    const std::string plain = "// one\nint main() { return 0; }\n";
+    const std::string latin1 = plain + "// caf\xE9\n";
+    auto isRefused = [](llvm::StringRef errors) { return errors.contains("code-would-change"); };
+    check(isRefused(change(latin1, "clang++ -c main.cpp", "// \u00e9")), "the file is not in UTF-8");
+    check(change(latin1, "clang++ -c main.cpp", "// two").empty(), "ASCII is the same in both encodings");
+    check(isRefused(change(plain, "cl /c main.cpp", "// \u00e9")), "MSVC reads the code page of the system");
+    check(change(plain, "cl /utf-8 /c main.cpp", "// \u00e9").empty(), "MSVC is told that it is UTF-8");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -532,5 +582,7 @@ int main(int argc, char **argv) {
     testLinkOutOfTheWorkspaceIsNotWrittenThrough();
     testPrecompiledHeaderIsReadAsItsSource();
     testFileWithSeveralNamesIsNotEdited();
+    testNewCommentFromStdin();
+    testNewCommentThatTheEncodingCannotHold();
     return failures == 0 ? 0 : 1;
 }

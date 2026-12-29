@@ -4,6 +4,7 @@
 // RIKTIG_KEEP_TEMP=1 keeps the temporary directory for inspection.
 
 #include "CaseFiles.h"
+#include "ChangeComment.h"
 #include "ExtractConstant.h"
 #include "ExtractVariable.h"
 #include "InlineFunction.h"
@@ -280,6 +281,16 @@ RefactoringResult runNaively(const CaseDefinition &definition, const Markers &ma
     if (definition.refactoring == "introduce-guard-clause") {
         return introduceGuardClause(
             *workspace, IntroduceGuardClauseRequest{markers.file, cursor, /*naive=*/true, /*experimental=*/true});
+    }
+    if (definition.refactoring == "change-comment" || definition.refactoring == "remove-comment") {
+        CommentRequest request{.file = markers.file,
+                               .from = cursor,
+                               .to = positionOfOffset(text, markers.end),
+                               .newText = definition.options.getString("newText").value_or("").str(),
+                               .naive = true,
+                               .experimental = true};
+        return definition.refactoring == "change-comment" ? changeComment(*workspace, request)
+                                                          : removeComment(*workspace, request);
     }
     throw Failure{"Unknown refactoring " + definition.refactoring};
 }

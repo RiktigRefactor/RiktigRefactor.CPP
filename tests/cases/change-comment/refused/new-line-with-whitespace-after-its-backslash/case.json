@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// adds \\ \n// both"
+  },
+  "refuse": "new-text-not-one-comment",
+  "spec": [
+    "C++ [lex.phases]"
+  ],
+  "notes": "GCC and Clang take the next line for a part of the comment, and MSVC does not."
+}

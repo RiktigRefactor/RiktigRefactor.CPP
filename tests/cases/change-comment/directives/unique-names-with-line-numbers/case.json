@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// the\n// first"
+  },
+  "spec": [
+    "C++ [cpp.predefined]",
+    "C++ [cpp.concat]"
+  ],
+  "notes": "A name made of the line number changes with it, as the specification's limitations say."
+}

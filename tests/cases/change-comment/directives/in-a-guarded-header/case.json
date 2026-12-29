@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// The sum."
+  },
+  "spec": [
+    "C++ [cpp.cond]",
+    "C++ [cpp.include]"
+  ],
+  "notes": "An include guard is no other configuration, and several translation units read the header."
+}

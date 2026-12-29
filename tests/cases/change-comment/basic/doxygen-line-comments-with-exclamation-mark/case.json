@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "//! The sum."
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "`//!` comments form a run without the `//` above and the `///` below; whitespace at the end of the range is ignored."
+}

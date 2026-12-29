@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// types"
+  },
+  "refuse": "not-one-whole-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.header]"
+  ],
+  "notes": "The slashes are in the name of a header, which a lexer that does not know the directive takes for a comment."
+}

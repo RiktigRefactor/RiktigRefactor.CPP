@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// b"
+  },
+  "refuse": "invalid-location",
+  "spec": [
+    "C++ [cpp.include]"
+  ],
+  "notes": "No translation unit reads the header, so nothing can be compared."
+}

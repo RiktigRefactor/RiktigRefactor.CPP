@@ -1,0 +1,7 @@
+{
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.token]"
+  ],
+  "notes": "Without a space the words would be one name."
+}

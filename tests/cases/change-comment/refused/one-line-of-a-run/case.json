@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// the sum"
+  },
+  "refuse": "not-one-whole-comment",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The rest would be half a sentence."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// as grass"
+  },
+  "spec": [
+    "C++ [cpp.include]"
+  ],
+  "notes": "The comment is compiled twice, and is a comment each time."
+}

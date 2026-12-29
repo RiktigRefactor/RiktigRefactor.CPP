@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// a\u001ab"
+  },
+  "refuse": "new-text-not-one-comment",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "MSVC takes U+001A for the end of the file."
+}

@@ -1,0 +1,25 @@
+{
+  "options": {
+    "newText": "// b"
+  },
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [lex.string]",
+    "C++ [diff.cpp03.lex]"
+  ],
+  "notes": "The slashes are in a raw string since C++11. Before that, `R` is a name, and a comment is between two strings.",
+  "commands": [
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-std=c++98"
+      ]
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-std=c++20"
+      ]
+    }
+  ]
+}

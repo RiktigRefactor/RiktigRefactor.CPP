@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newText": "// fall through"
+  },
+  "spec": [
+    "C++ [lex.comment]",
+    "C++ [stmt.switch]"
+  ],
+  "notes": "GCC reads the comment for -Wimplicit-fallthrough, which is only a warning.",
+  "warnings": [
+    "tool-may-read-comment"
+  ]
+}

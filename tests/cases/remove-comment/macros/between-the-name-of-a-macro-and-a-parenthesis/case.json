@@ -1,0 +1,7 @@
+{
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [cpp.replace.general]"
+  ],
+  "notes": "Without a space, the macro would have parameters."
+}

@@ -29,6 +29,8 @@ Refactorings
   remove-unused-include (experimental, needs --experimental)
   introduce-guard-clause (experimental, needs --experimental)
   unroll-loop (experimental, needs --experimental)
+  change-comment (experimental, needs --experimental)
+  remove-comment (experimental, needs --experimental)
 
 Git
   not checked: no --workspace given
@@ -67,6 +69,8 @@ Refactorings
   remove-unused-include (experimental, needs --experimental)
   introduce-guard-clause (experimental, needs --experimental)
   unroll-loop (experimental, needs --experimental)
+  change-comment (experimental, needs --experimental)
+  remove-comment (experimental, needs --experimental)
 
 Git
   git is on the path and the workspace is in a git repository
@@ -161,6 +165,14 @@ Workspace
     {
       "experimental": true,
       "name": "unroll-loop"
+    },
+    {
+      "experimental": true,
+      "name": "change-comment"
+    },
+    {
+      "experimental": true,
+      "name": "remove-comment"
     }
   ],
   "skill": {

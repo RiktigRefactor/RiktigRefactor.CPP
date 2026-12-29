@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "/* in metres */"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A block comment with code after it."
+}

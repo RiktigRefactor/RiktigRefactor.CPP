@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// WIDE"
+  },
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "A comment on the line of a directive."
+}

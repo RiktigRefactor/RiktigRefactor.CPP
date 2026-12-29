@@ -1,0 +1,21 @@
+{
+  "options": {
+    "newText": "/* wide\n#else\n*/"
+  },
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "Comments are replaced before directives run, also in code that is skipped, so the line is a directive in no configuration.",
+  "commands": [
+    {
+      "file": "main.cpp"
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    }
+  ]
+}

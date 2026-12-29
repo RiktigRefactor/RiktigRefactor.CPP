@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// one\r\n        // two\r\n        // three"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The further lines lose the indentation that they have in common, and the line breaks become those of the file."
+}

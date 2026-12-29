@@ -1,0 +1,12 @@
+{
+  "spec": [
+    "C++ [cpp.stringize]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "`CHECK` makes a string of its argument only in the other configuration.",
+  "commands": [
+    {
+      "file": "main.cpp"
+    }
+  ]
+}

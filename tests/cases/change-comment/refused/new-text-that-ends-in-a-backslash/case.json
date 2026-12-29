@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// adds \\"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.phases]"
+  ],
+  "notes": "The comment would go on in the next line."
+}

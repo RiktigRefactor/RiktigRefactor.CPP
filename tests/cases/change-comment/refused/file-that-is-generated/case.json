@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// b"
+  },
+  "refuse": "generated-code",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The next build would write the old comment again."
+}

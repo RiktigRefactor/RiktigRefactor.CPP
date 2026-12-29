@@ -1,0 +1,22 @@
+{
+  "options": {
+    "newText": "// very wide"
+  },
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [lex.string]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "A raw string is a token before directives run.",
+  "commands": [
+    {
+      "file": "main.cpp"
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    }
+  ]
+}

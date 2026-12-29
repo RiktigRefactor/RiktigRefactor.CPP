@@ -1,0 +1,20 @@
+{
+  "options": {
+    "newText": "// very wide"
+  },
+  "spec": [
+    "C++ [cpp.cond]"
+  ],
+  "notes": "One translation unit that compiles the comment is enough.",
+  "commands": [
+    {
+      "file": "main.cpp"
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    }
+  ]
+}

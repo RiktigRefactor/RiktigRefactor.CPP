@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "/* red */"
+  },
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "glib-mkenums generates code that depends on the comment."
+}

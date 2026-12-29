@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// Rows of the same size come in any order."
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "All of the run is one comment."
+}

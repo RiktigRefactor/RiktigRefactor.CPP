@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newText": "// why??/"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [diff.cpp14.lex]"
+  ],
+  "notes": "`??/` is a backslash where there are trigraphs, which C++17 removed.",
+  "languageStandard": "c++14"
+}

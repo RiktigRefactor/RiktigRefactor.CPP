@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [cpp.stringize]"
+  ],
+  "notes": "Outside a macro, the space goes too."
+}

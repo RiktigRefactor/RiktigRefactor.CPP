@@ -1,0 +1,22 @@
+{
+  "options": {
+    "newText": "/* wide\n%:endif\n*/"
+  },
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [cpp.cond]",
+    "C++ [lex.digraph]"
+  ],
+  "notes": "`%:` is another spelling of `#`.",
+  "commands": [
+    {
+      "file": "main.cpp"
+    },
+    {
+      "file": "main.cpp",
+      "arguments": [
+        "-DWIDE"
+      ]
+    }
+  ]
+}

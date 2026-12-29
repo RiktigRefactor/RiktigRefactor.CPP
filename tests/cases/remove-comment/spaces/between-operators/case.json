@@ -1,0 +1,7 @@
+{
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.pptoken]"
+  ],
+  "notes": "`a --b` would not compile."
+}

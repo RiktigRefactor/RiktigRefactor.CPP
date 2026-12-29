@@ -116,6 +116,13 @@ inline constexpr const char *UsesLocalDeclaration = "uses-local-declaration";
 inline constexpr const char *AccessWouldBeLost = "access-would-be-lost";
 inline constexpr const char *DirectiveInTheWay = "directive-in-the-way";
 
+// Change Comment and Remove Comment
+inline constexpr const char *NotOneWholeComment = "not-one-whole-comment";
+inline constexpr const char *NewTextNotOneComment = "new-text-not-one-comment";
+inline constexpr const char *CommentUnchanged = "comment-unchanged";
+inline constexpr const char *CommentReadByLanguage = "comment-read-by-language";
+inline constexpr const char *CodeWouldChange = "code-would-change";
+
 // The checks of `selectionPattern`, common to all languages.
 inline constexpr const char *SelectionPatternMismatch = "selection-pattern-mismatch";
 inline constexpr const char *InvalidSelectionPattern = "invalid-selection-pattern";
@@ -137,5 +144,6 @@ inline constexpr const char *VisibleOutsideWorkspace = "visible-outside-workspac
 inline constexpr const char *CommentLost = "comment-lost";
 inline constexpr const char *CommitFailed = "commit-failed";
 inline constexpr const char *StringMatchesOldName = "string-matches-old-name";
+inline constexpr const char *ToolMayReadComment = "tool-may-read-comment";
 
 } // namespace riktig::warning_codes

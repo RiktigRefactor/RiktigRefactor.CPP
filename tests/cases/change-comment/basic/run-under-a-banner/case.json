@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// Arithmetic"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "A banner belongs to the `//` comments."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// result stays 0"
+  },
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [lex.comment]"
+  ],
+  "notes": "The line after the backslash is a part of the comment."
+}

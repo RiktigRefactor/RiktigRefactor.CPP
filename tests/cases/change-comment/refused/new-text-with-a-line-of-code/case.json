@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// adds\na = 0;"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": ""
+}

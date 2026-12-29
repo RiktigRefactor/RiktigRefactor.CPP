@@ -1,5 +1,6 @@
 #include "Refactorings.h"
 
+#include "ChangeComment.h"
 #include "CommitMessages.h"
 #include "Contexts.h"
 #include "ConvertToInstanceMethod.h"
@@ -319,6 +320,42 @@ std::vector<Refactoring> makeRefactorings() {
                              "steer.",
             .commonRefusals = {"not-an-unrollable-loop", "iteration-count", "loop-variable-modified"},
         },
+        {
+            .name = "change-comment",
+            .title = "Change Comment",
+            .location = LocationKind::Range,
+            .options =
+                {
+                    {
+                        .name = "newText",
+                        .flag = "new-text",
+                        .type = OptionType::LongText,
+                        .required = true,
+                        .description = "The new comment with its delimiters, such as `// Sorted by date.`, on one line "
+                                       "or several.",
+                    },
+                },
+            .summary = "Replaces a comment with another one, and proves that the program stays the same.",
+            .useWhen = "a comment is wrong, stale, or says what the code says. The tool does not check that the new "
+                       "text is true.",
+            .covers = "Exactly one whole comment: a block comment, or all `//` comments on consecutive lines in the "
+                      "same column.",
+            .preconditions = "The new text is one whole comment too, and the compiler reads the same code.",
+            .commonRefusals = {"not-one-whole-comment", "new-text-not-one-comment", "preprocessor-region"},
+        },
+        {
+            .name = "remove-comment",
+            .title = "Remove Comment",
+            .location = LocationKind::Range,
+            .options = {},
+            .summary = "Deletes a comment and the lines or whitespace that it leaves behind, and proves that the "
+                       "program stays the same.",
+            .useWhen = "a comment says what the code says, or is no longer true.",
+            .covers = "Exactly one whole comment: a block comment, or all `//` comments on consecutive lines in the "
+                      "same column.",
+            .preconditions = "The compiler reads the same code.",
+            .commonRefusals = {"not-one-whole-comment", "code-would-change", "preprocessor-region"},
+        },
     };
 }
 
@@ -389,7 +426,7 @@ std::optional<llvm::Error> checkOptions(const Refactoring &refactoring, const ll
         const auto *value = options.get(option.name);
         bool empty = value && ((value->getAsString() && value->getAsString()->empty()) ||
                                (value->getAsArray() && value->getAsArray()->empty()));
-        if (option.required && (!value || empty)) {
+        if (option.required && (!value || (empty && option.type != OptionType::LongText))) {
             return requestError(refactoring.name + " needs the option `" + option.name + "` (--" +
                                 (option.type == OptionType::Location ? option.flag + "-at" : option.flag) + ").");
         }
@@ -546,6 +583,14 @@ RefactoringResult dispatch(const Workspace &workspace, llvm::StringRef name, con
     if (name == "inline-variable") {
         return inlineVariable(workspace, {.file = file, .at = at, .experimental = experimental});
     }
+    if (name == "change-comment") {
+        return changeComment(
+            workspace,
+            {.file = file, .from = at, .to = to, .newText = textOption(options, "newText"), .experimental = true});
+    }
+    if (name == "remove-comment") {
+        return removeComment(workspace, {.file = file, .from = at, .to = to, .experimental = experimental});
+    }
     if (name == "remove-unused-include") {
         return removeUnusedInclude(workspace, {.file = file, .at = at, .experimental = experimental});
     }
@@ -676,8 +721,9 @@ llvm::Expected<Outcome> runRequest(const Request &request) {
             requested.push_back(offsetOf(*workspace, *location));
         }
     }
-    auto result = refactoring->name == "rename" ? runOnce(*workspace, refactor)
-                                                : runInEveryContext(*workspace, requested, refactor);
+    // These look at every translation unit themselves.
+    bool runsOnce = llvm::is_contained({"rename", "change-comment", "remove-comment"}, refactoring->name);
+    auto result = runsOnce ? runOnce(*workspace, refactor) : runInEveryContext(*workspace, requested, refactor);
     if (request.withCommitMessage && result.succeeded) {
         result.commit = commitMessageOf(*workspace,
                                         {

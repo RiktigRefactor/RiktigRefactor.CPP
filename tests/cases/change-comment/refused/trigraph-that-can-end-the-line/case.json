@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// because"
+  },
+  "refuse": "unsupported-layout",
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [diff.cpp14.lex]"
+  ],
+  "notes": "`??/` at the end of a line is a backslash where there are trigraphs, and then the comment goes on in the next line."
+}

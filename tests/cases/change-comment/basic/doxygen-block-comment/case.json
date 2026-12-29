@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "/**\n * The sum.\n *\n *   indented further\n */"
+  },
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "The lines that start with `*` get one more space than the comment."
+}

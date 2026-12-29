@@ -1,10 +1,10 @@
 # Hazards
 
-How Extract Method answers every entry of the [hazard catalogue](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md).
-The other refactorings have no answers here yet.
+How Extract Method, and [Change Comment and Remove Comment](#change-comment-and-remove-comment), answer every entry of the [hazard catalogue](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md).
+The others have no answers here yet.
 
 - **Cannot arise**, **Refused**, **Preserved** and **Limitation** are the kinds of answer the catalogue defines.
-- Test cases are directories under `tests/cases/extract-method`.
+- Test cases are directories under `tests/cases/extract-method`, unless a section says otherwise.
 - `MethodPlanner` is in `src/riktig/ExtractMethod.cpp`, and `SelectionAnalysis`, which Extract Non-capturing Lambda / IIFE shares, in `src/riktig/SelectionAnalysis.cpp`.
 
 ## What the answers rely on
@@ -164,6 +164,18 @@ Cases: `expression/product-of-sizeof-and-size-t`, `name/in-conditionally-exclude
 **Limitation**: stack traces, debuggers and profilers show one more function.
 **Limitation**: the name that `typeid(...).name()` gives a local class or a lambda declared in the selection includes the name of the function it is declared in (see [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md#reflection-and-dynamic-access)).
 Cases: `selection/function-name`, `refuse/pretty-function-in-a-lambda`, `refuse/source-location-default-member-initializer-in-a-lambda`, `selection/alloca`, `selection/inline-assembly`.
+
+## Change Comment and Remove Comment
+
+[Their page](change-comment.md) has the details.
+Test cases are directories under `tests/cases`.
+
+| Hazard | Answer |
+| --- | --- |
+| H-1 to H-18 | **Cannot arise.** `planCommentEdit` compares the tokens and directives of the file before preprocessing, and `CommentChange::verify` those of every translation unit after it, so every name, call and expression is the one that it was. |
+| H-19 Code the tool does not see in this configuration | **Preserved.** Conditional compilation does not decide what is a comment, and the tokens before preprocessing are those of every configuration: `change-comment/directives/new-line-that-looks-like-a-directive`, `old-line-that-looks-like-a-directive`, `raw-string-with-a-line-that-looks-like-a-directive`. In a directive and in the arguments of what any file defines as a macro, a space stays: `remove-comment/macros/argument-of-a-macro-of-another-configuration`. **Refused** where language versions read the comment in different ways, and where every translation unit skips the code around it: `change-comment/refused/raw-string-in-one-language-version-only`, `in-skipped-code`. **Limitation**: a macro that no file read by a translation unit defines. |
+| H-20 Where code runs, seen from inside | **Preserved** for the text that a macro makes of its argument: `remove-comment/macros/argument-that-becomes-a-string`, `argument-of-assert`. **Limitation**: line numbers change, also in names made of them: `change-comment/directives/unique-names-with-line-numbers`. |
+| H-21 Comments that something reads | **Refused** where a program makes code of the comment: `change-comment/refused/comment-of-glib-mkenums`, `new-comment-of-glib-mkenums`, `comment-in-a-class-of-unreal`. **Warning** for a comment that another tool reads: `change-comment/basic/old-comment-that-a-tool-reads`. A text that ends the comment early or hides code is refused: `change-comment/refused/new-text-that-ends-early`, `line-comment-before-code`, `new-text-that-ends-in-a-backslash`, `new-text-that-ends-in-a-trigraph`. Tokens stay apart: `remove-comment/spaces/between-words`, `between-operators`, `before-the-suffix-of-a-literal`. The test `every-comment` removes and replaces every comment of the test cases, and compares the output of clang's preprocessor. |
 
 ## Adversarial passes
 

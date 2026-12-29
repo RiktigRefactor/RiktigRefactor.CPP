@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "C++ [lex.comment]"
+  ],
+  "notes": "Only the larger group of blank lines stays."
+}

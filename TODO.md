@@ -11,7 +11,9 @@
 - Extract Constant and Extract Variable: take `additionalOccurrences` (`--also`).
 - Move Static Member can't name a target in an unnamed namespace, and refuses it as `invalid-target`.
 - Rename knows the symbols of the C library from clang's builtins and a list in `NameChecks.cpp`; a global variable that takes the name of a symbol in another library that no header in the program declares is not refused.
-- Answer the hazard catalogue in `docs/hazards.md` for the refactorings other than Extract Method.
+- Answer the hazard catalogue in `docs/hazards.md` for the refactorings other than Extract Method, Change Comment and Remove Comment.
+- Change Comment and Remove Comment refuse a comment in code that every translation unit skips, and a header that is also compiled as C.
+- Remove Comment keeps a space before the comma in `EXPECT_EQ(a /* b */, c)`, which only a macro with `...` needs.
 - Run the every-place tests (`RIKTIG_EVERY_PLACE=1`) after the changes to Extract Method and Extract Non-capturing Lambda / IIFE.
 - MCP: a call that never ends blocks the server, as with code on which clang itself never finishes.
   A thread can't be stopped safely from outside, so a time limit needs each call to run in a process of its own.

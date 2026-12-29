@@ -7,15 +7,20 @@
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/FileManager.h"
 #include "clang/Basic/SourceManager.h"
+#include "clang/Frontend/CompilerInstance.h"
+#include "clang/Frontend/FrontendAction.h"
 #include "clang/Frontend/PCHContainerOperations.h"
+#include "clang/Lex/Preprocessor.h"
 #include "clang/Tooling/ArgumentsAdjusters.h"
 #include "clang/Tooling/JSONCompilationDatabase.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
+#include "llvm/Support/SHA256.h"
 #include "llvm/Support/VirtualFileSystem.h"
 
 #ifndef RIKTIG_CLANG_RESOURCE_DIR
@@ -326,7 +331,62 @@ bool readsAny(const Workspace &workspace, const ParsedUnit &unit, const FileOver
     return false;
 }
 
+class HashTokens : public clang::PreprocessorFrontendAction {
+  public:
+    explicit HashTokens(std::optional<std::string> &hash) : hash_(hash) {}
+
+  protected:
+    void ExecuteAction() override {
+        auto &preprocessor = getCompilerInstance().getPreprocessor();
+        llvm::SHA256 hash;
+        preprocessor.EnterMainSourceFile();
+        clang::Token token;
+        llvm::SmallString<64> buffer;
+        for (preprocessor.Lex(token); token.isNot(clang::tok::eof); preprocessor.Lex(token)) {
+            llvm::StringRef text;
+            if (!token.isAnnotation()) {
+                buffer.clear();
+                text = preprocessor.getSpelling(token, buffer);
+            }
+            hash.update(std::to_string(token.getKind()) + " " + std::to_string(text.size()) + " ");
+            hash.update(text);
+        }
+        if (!preprocessor.getDiagnostics().hasFatalErrorOccurred()) {
+            hash_ = llvm::toHex(hash.final());
+        }
+    }
+
+  private:
+    std::optional<std::string> &hash_;
+};
+
+class HashTokensFactory : public clang::tooling::FrontendActionFactory {
+  public:
+    explicit HashTokensFactory(std::optional<std::string> &hash) : hash_(hash) {}
+
+    std::unique_ptr<clang::FrontendAction> create() override { return std::make_unique<HashTokens>(hash_); }
+
+  private:
+    std::optional<std::string> &hash_;
+};
+
 } // namespace
+
+std::optional<std::string> hashOfPreprocessedTokens(const Workspace &workspace, size_t contextIndex,
+                                                    const FileOverlay &overlay) {
+    std::optional<std::string> hash;
+    HashTokensFactory factory(hash);
+    clang::IgnoringDiagConsumer ignored;
+    // A line number can become a part of a name or a string.
+    std::vector<std::string> withoutPlaceAndTime{
+        "-D__LINE__=1", "-D__DATE__=\"\"", "-D__TIME__=\"\"", "-D__TIMESTAMP__=\"\"", "-w",
+    };
+    withClangTool(workspace, contextIndex, overlay, withoutPlaceAndTime, [&](clang::tooling::ClangTool &tool) {
+        tool.setDiagnosticConsumer(&ignored);
+        tool.run(&factory);
+    });
+    return hash;
+}
 
 ParsedWorkspace parse(const Workspace &workspace, const FileOverlay &overlay) {
     // The unedited workspace, and the last two results of edits: a refactoring may try a second form.

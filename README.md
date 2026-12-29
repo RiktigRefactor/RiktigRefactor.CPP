@@ -33,6 +33,8 @@ This is the C++ implementation of the [RiktigRefactor specification](https://git
     * [Replace Parameter with Value](#replace-parameter-with-value)
     * [Return from Each Branch](#return-from-each-branch)
     * [Unroll Loop](#unroll-loop)
+    * [Change Comment](#change-comment)
+    * [Remove Comment](#remove-comment)
   * [Using it](#using-it)
     * [Install](#install)
     * [Run](#run)
@@ -67,6 +69,8 @@ The tool has these refactorings:
 | [Inline Variable](docs/inline-variable.md) | 🟡 |
 | [Remove Unused Import (C++: `#include`)](docs/remove-unused-include.md) | 🟡 |
 | [Introduce Guard Clause](docs/introduce-guard-clause.md) | 🟡 |
+| [Change Comment](docs/change-comment.md) | 🟡 |
+| [Remove Comment](docs/change-comment.md) | 🟡 |
 
 ✅ available · 🚧 in development · 🟡 experimental: may change behavior of your program · ❌ not yet · N/A not applicable to C++
 
@@ -519,6 +523,62 @@ Unroll Loop replaces a loop that runs a small, known number of times with one bl
 <!-- endSnippet -->
 
 See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
+
+### Change Comment
+
+Change Comment replaces a comment with another one, and proves that the program stays the same.
+The tool makes no claim that the new text is true.
+
+#### Before
+
+<!-- snippet: change-comment-before -->
+<a id='snippet-change-comment-before'></a>
+```cpp
+/*[*/// get the rows
+// and sort them/*]*/
+std::ranges::sort(rows, {}, &std::string::size);
+```
+<sup><a href='/tests/cases/change-comment/basic/documentation-example/input/main.cpp#L8-L12' title='Snippet source file'>snippet source</a> | <a href='#snippet-change-comment-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: change-comment-after -->
+<a id='snippet-change-comment-after'></a>
+```cpp
+// Rows of the same size can come in any order.
+std::ranges::sort(rows, {}, &std::string::size);
+```
+<sup><a href='/tests/cases/change-comment/basic/documentation-example/expected/main.cpp#L8-L11' title='Snippet source file'>snippet source</a> | <a href='#snippet-change-comment-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/change-comment.md](docs/change-comment.md).
+
+### Remove Comment
+
+Remove Comment deletes a comment, with the lines or the whitespace that it leaves behind, and proves that the program stays the same.
+
+#### Before
+
+<!-- snippet: remove-comment-before -->
+<a id='snippet-remove-comment-before'></a>
+```cpp
+return rows.back().size(); /*[*/// last one/*]*/
+```
+<sup><a href='/tests/cases/remove-comment/basic/documentation-example/input/main.cpp#L9-L11' title='Snippet source file'>snippet source</a> | <a href='#snippet-remove-comment-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: remove-comment-after -->
+<a id='snippet-remove-comment-after'></a>
+```cpp
+return rows.back().size();
+```
+<sup><a href='/tests/cases/remove-comment/basic/documentation-example/expected/main.cpp#L9-L11' title='Snippet source file'>snippet source</a> | <a href='#snippet-remove-comment-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/change-comment.md](docs/change-comment.md).
 
 ## Using it
 

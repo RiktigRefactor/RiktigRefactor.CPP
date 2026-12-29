@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "C++ [lex.phases]",
+    "C++ [cpp.cond]"
+  ],
+  "notes": "The line is a part of the comment."
+}
