@@ -5,7 +5,7 @@ Everything else is updated by hand:
 
 - The tools in `.mise.toml` and `mise.lock`.
   `mise lock --bump` moves those requested as `latest`; for the others, change the version and run `mise lock`.
-  Keep the .NET SDK in `mise.lock` in step with `global.json`.
+  The .NET SDK is not there: Mise installs the one in `global.json`.
 - `gh` in `.mise.release.toml` and `mise.release.lock`, which only `./release` uses.
   Change the version and run `mise -E release lock gh`.
 - clang and LLVM, as below.
