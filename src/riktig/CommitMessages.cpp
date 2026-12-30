@@ -213,7 +213,7 @@ class SubjectWriter {
         }
         if (name == "replace-duplicate-method") {
             const auto *kept = request_.keep ? names_.at(*request_.keep) : nullptr;
-            return "Replace " + target() + " with " + quoted(kept ? qualifiedName(kept) : "");
+            return "Replace Duplicate " + target() + " with " + quoted(kept ? qualifiedName(kept) : "");
         }
         if (name == "replace-parameter-with-value") {
             return "Replace Parameter " + variableOf("of") + " with Value";

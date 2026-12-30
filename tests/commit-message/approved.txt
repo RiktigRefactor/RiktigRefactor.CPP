@@ -204,7 +204,7 @@ Refactor: inline-function cpp main.cpp:8:19
 Refactor-Tool: riktig-cpp VERSION
 
 === replace-duplicate-method/basic/header-and-source
-. r Replace `girth` with `perimeter`
+. r Replace Duplicate `girth` with `perimeter`
 
 Behavior-preserving Replace Duplicate Method with Call.
 Code outside the workspace may be affected: warned visible-outside-workspace.
@@ -213,7 +213,7 @@ Refactor: replace-duplicate-method cpp shapes.cpp:7:5 {"keep":{"file":"shapes.cp
 Refactor-Tool: riktig-cpp VERSION
 
 === replace-duplicate-method/basic/cursor-on-call
-. r Replace `flip` with `negate`
+. r Replace Duplicate `flip` with `negate`
 
 Behavior-preserving Replace Duplicate Method with Call.
 
