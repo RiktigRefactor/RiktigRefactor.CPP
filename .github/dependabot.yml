@@ -11,7 +11,7 @@ updates:
     schedule:
       interval: weekly
     commit-message:
-      prefix: ". e "
+      prefix: "^ r "
   - package-ecosystem: github-actions
     directories:
       - /
